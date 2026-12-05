@@ -40,6 +40,7 @@ public final class AxiomModule implements CreativeModule {
     private static final Map<UUID, Long> PENDING = new ConcurrentHashMap<>();
     private static final Set<UUID> ACTIVE = ConcurrentHashMap.newKeySet();
     private static int ticker;
+    private static int dispatchTicker;
 
     @Override
     public String id() {
@@ -133,6 +134,7 @@ public final class AxiomModule implements CreativeModule {
             AxiomTunnel.clearAll();
             AxiomBlueprintShare.clear();
             ticker = 0;
+            dispatchTicker = 0;
         });
     }
 
@@ -151,6 +153,16 @@ public final class AxiomModule implements CreativeModule {
         final AxiomConfig config = AxiomConfigs.get();
         if (!config.enabled) {
             return;
+        }
+        // Axiom clients stop sending edits when their dispatch budget hits
+        // zero. AxiomPaper replenishes it every tick; we top it up once per
+        // second, which is enough for normal building while keeping traffic low.
+        if (++dispatchTicker % 20 == 0) {
+            for (ServerPlayer player : players) {
+                if (ACTIVE.contains(player.getUUID())) {
+                    AxiomActions.sendDispatch(player, 1024, 20480);
+                }
+            }
         }
         for (ServerPlayer player : players) {
             if (ACTIVE.contains(player.getUUID()) || PENDING.containsKey(player.getUUID())

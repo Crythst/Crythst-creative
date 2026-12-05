@@ -201,9 +201,14 @@ public final class AxiomActions {
         buffer.writeInt(all ? 256 : 64);
         buffer.writeVarInt(0);
         send(player, AxiomPayloads.RawS2C.RESTRICTIONS, buffer);
+        sendDispatch(player, 1024, 20480);
+    }
+
+    /** Replenishes the client's dispatch budget. {@code add} is clamped by {@code max}. */
+    public static void sendDispatch(ServerPlayer player, int add, int max) {
         final FriendlyByteBuf dispatch = new FriendlyByteBuf(Unpooled.buffer());
-        dispatch.writeVarInt(0);
-        dispatch.writeVarInt(128);
+        dispatch.writeVarInt(add);
+        dispatch.writeVarInt(max);
         send(player, AxiomPayloads.RawS2C.UPDATE_DISPATCH, dispatch);
     }
 
