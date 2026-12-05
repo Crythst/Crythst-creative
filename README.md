@@ -24,6 +24,9 @@ Implemented:
   stripes) plus `/plot world`, `/plot auto` and `/plot claim`;
 - plot world-property flags: forced time, weather, game mode and flight, with
   restoration on leave;
+- plot worlds suppress vanilla biome decoration/structures (trees, grass, ores,
+  villages) so only the configured plot terrain and optional generation
+  schematics appear;
 - dimension allowlist: overworld and the plot world are enabled by default; the
   Nether and End are opt-in (`/creative dimensions add minecraft:the_nether`);
 - config through Crythst's `ConfigFile` API

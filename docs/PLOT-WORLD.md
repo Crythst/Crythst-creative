@@ -101,3 +101,13 @@ The per-plot flags that behave like world properties are applied by
 When a player leaves a plot, the original game mode, flight ability, actual
 world clock and actual weather are restored. More invasive flags such as
 redstone/growth/explosion suppression still need block-level hooks.
+
+## Vanilla decoration / structures
+
+Crythst's `crythst:simple` generator only writes terrain; vanilla
+`ChunkGenerator.applyBiomeDecoration` would otherwise add the biome's trees,
+grass, ores and structures on top of the plot grid. `CrythstChunkGeneratorMixin`
+cancels both biome decoration and structure generation for
+`crythst_creative:plot`. If you intentionally want vanilla decoration, that
+needs a separate opt-in generator; PlotSquared itself also disables decorations
+for its plot worlds.

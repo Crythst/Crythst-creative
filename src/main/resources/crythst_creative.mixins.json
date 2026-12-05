@@ -3,7 +3,8 @@
   "package": "io.mikaple.crythst.creative.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ServerLevelGameEventMixin"
+    "ServerLevelGameEventMixin",
+    "CrythstChunkGeneratorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
