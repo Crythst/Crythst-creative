@@ -8,6 +8,7 @@ import io.mikaple.crythst.creative.core.history.HistoryEntry;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.plot.Plot;
+import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotManager;
 import io.mikaple.crythst.creative.core.session.CreativeSession;
 import io.mikaple.crythst.integration.minecraft.world.WorldEditor;
@@ -109,8 +110,8 @@ public final class EditEngine {
         if (changes.isEmpty()) {
             return new Result(0, visited, skipped, limited, 0);
         }
-        final WorldEditResult result = new WorldEditor(level, WorldEditOptions.defaults())
-                .apply(changes);
+        final WorldEditResult result = PlotInfrastructureGuard.bypass(
+                () -> new WorldEditor(level, WorldEditOptions.defaults()).apply(changes));
         if (result.changed() > 0 && !session.fastMode()) {
             session.record(new HistoryEntry(level.dimension(), description, history));
         }
@@ -150,7 +151,8 @@ public final class EditEngine {
             history.add(new HistoryChange(pos, current, before, change.state(),
                     change.blockEntityData()));
         }
-        final WorldEditResult result = new WorldEditor(level, options).apply(allowed);
+        final WorldEditResult result = PlotInfrastructureGuard.bypass(
+                () -> new WorldEditor(level, options).apply(allowed));
         if (result.changed() > 0 && !session.fastMode()) {
             session.record(new HistoryEntry(level.dimension(), description, history));
         }
@@ -181,8 +183,8 @@ public final class EditEngine {
         if (changes.isEmpty()) {
             return Result.EMPTY;
         }
-        final WorldEditResult result = new WorldEditor(level, WorldEditOptions.defaults())
-                .apply(changes);
+        final WorldEditResult result = PlotInfrastructureGuard.bypass(
+                () -> new WorldEditor(level, WorldEditOptions.defaults()).apply(changes));
         return new Result(result.changed(), changes.size(), 0,
                 result.limitReached(), result.elapsedNanos());
     }

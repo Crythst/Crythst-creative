@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.plot;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -28,6 +29,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -115,7 +117,16 @@ public final class PlotCommands {
                 .then(Commands.literal("flag").executes(PlotCommands::listFlags)
                         .then(Commands.literal("list").executes(PlotCommands::listFlags)
                                 .then(Commands.argument("category", StringArgumentType.word())
-                                        .executes(PlotCommands::listFlags)))
+                                        .suggests((context, builder) -> {
+                                            for (String category : PlotFlagRegistry.byCategory().keySet()) {
+                                                builder.suggest(category);
+                                            }
+                                            return builder.buildFuture();
+                                        })
+                                        .executes(PlotCommands::listFlags)
+                                        .then(Commands.argument("page",
+                                                        IntegerArgumentType.integer(1))
+                                                .executes(PlotCommands::listFlags))))
                         .then(Commands.literal("info")
                                 .then(flagArgument().executes(PlotCommands::flagInfo)))
                         .then(Commands.literal("get")
@@ -244,6 +255,7 @@ public final class PlotCommands {
                     }
                     final Plot plot = manager.claim(bounds, player.getUUID(),
                             player.getScoreboardName());
+                    setPlotWall(player.level(), plot, true);
                     teleportToPlot(player, plot);
                     Messages.send(player, Messages.success("Claimed " + plot.describe()));
                     return 1;
@@ -531,23 +543,74 @@ public final class PlotCommands {
         return 1;
     }
 
+    private static final int FLAGS_PER_PAGE = 8;
+
     private static int listFlags(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final String filter = context.getNodes().stream()
+        String filter = context.getNodes().stream()
                 .anyMatch(node -> node.getNode().getName().equals("category"))
                 ? StringArgumentType.getString(context, "category").toLowerCase(Locale.ROOT)
                 : null;
+        int requestedPage = context.getNodes().stream()
+                .anyMatch(node -> node.getNode().getName().equals("page"))
+                ? IntegerArgumentType.getInteger(context, "page")
+                : 1;
+        // `/plot flag list 2` arrives as a word argument; treat all-digit
+        // categories as a page so both syntaxes work.
+        if (filter != null && !filter.isEmpty()
+                && filter.chars().allMatch(Character::isDigit)) {
+            requestedPage = Integer.parseInt(filter);
+            filter = null;
+        }
+
+        final List<Map.Entry<String, List<PlotFlag>>> categories = new ArrayList<>();
         for (Map.Entry<String, List<PlotFlag>> category : PlotFlagRegistry.byCategory().entrySet()) {
             if (filter != null && !category.getKey().startsWith(filter)) {
                 continue;
             }
-            Messages.send(player, Component.literal("[" + category.getKey() + "]")
-                    .withStyle(ChatFormatting.AQUA));
-            for (PlotFlag flag : category.getValue()) {
-                Messages.send(player, Component.literal("  " + flag.id() + " = "
-                        + flag.defaultValue()).withStyle(ChatFormatting.GRAY));
+            if (!category.getValue().isEmpty()) {
+                categories.add(category);
             }
+        }
+        final List<PlotFlag> flags = new ArrayList<>();
+        for (Map.Entry<String, List<PlotFlag>> category : categories) {
+            flags.addAll(category.getValue());
+        }
+        final int pages = Math.max(1, (flags.size() + FLAGS_PER_PAGE - 1) / FLAGS_PER_PAGE);
+        final int page = Math.min(requestedPage, pages);
+        final int from = (page - 1) * FLAGS_PER_PAGE;
+        final int to = Math.min(flags.size(), from + FLAGS_PER_PAGE);
+
+        Messages.send(player, Component.translatableWithFallback(
+                "crythst_creative.plot.flag.list.header",
+                "Plot flags (%s/%s)", page, pages).withStyle(ChatFormatting.AQUA));
+        String lastCategory = null;
+        for (int i = from; i < to; i++) {
+            final PlotFlag flag = flags.get(i);
+            if (!flag.category().equals(lastCategory)) {
+                lastCategory = flag.category();
+                Messages.send(player, Component.literal("  ")
+                        .append(Component.translatableWithFallback(
+                                PlotFlag.categoryKey(flag.category()), flag.category()))
+                        .withStyle(ChatFormatting.DARK_AQUA));
+            }
+            final Component description = Component.translatableWithFallback(
+                    flag.descriptionKey(), flag.description());
+            Messages.send(player, Component.literal("    ")
+                    .append(Component.translatableWithFallback(flag.nameKey(), flag.id())
+                            .withStyle(ChatFormatting.AQUA))
+                    .append(Component.literal(" = " + flag.defaultValue())
+                            .withStyle(ChatFormatting.GRAY))
+                    .withStyle(style -> style.withHoverEvent(
+                            new HoverEvent.ShowText(description))));
+        }
+        if (page < pages) {
+            Messages.send(player, Component.translatableWithFallback(
+                    "crythst_creative.plot.flag.list.next",
+                    "Next page: /plot flag list%s %s",
+                    filter == null ? "" : " " + filter, page + 1)
+                    .withStyle(ChatFormatting.GRAY));
         }
         return 1;
     }
@@ -558,9 +621,10 @@ public final class PlotCommands {
         final String name = StringArgumentType.getString(context, "flag");
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
-        Messages.send(player, Component.literal(flag.id()).withStyle(ChatFormatting.AQUA));
-        Messages.send(player, Component.literal(flag.description())
-                .withStyle(ChatFormatting.GRAY));
+        Messages.send(player, Component.translatableWithFallback(flag.nameKey(), flag.id())
+                .withStyle(ChatFormatting.AQUA));
+        Messages.send(player, Component.translatableWithFallback(
+                flag.descriptionKey(), flag.description()).withStyle(ChatFormatting.GRAY));
         Messages.send(player, Component.literal("type=" + flag.type()
                 + " default=" + flag.defaultValue()
                 + " allowed=" + flag.allowedValues()).withStyle(ChatFormatting.DARK_GRAY));
@@ -673,8 +737,8 @@ public final class PlotCommands {
             changes.add(BlockChange.of(pos, state));
         }
         if (!changes.isEmpty()) {
-            new WorldEditor(level,
-                    io.mikaple.crythst.api.world.WorldEditOptions.defaults()).apply(changes);
+            PlotInfrastructureGuard.bypass(() -> new WorldEditor(level,
+                    io.mikaple.crythst.api.world.WorldEditOptions.defaults()).apply(changes));
         }
     }
 

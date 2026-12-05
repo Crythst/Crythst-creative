@@ -67,6 +67,23 @@ public final class PlotWorld {
         return wallX || wallZ ? Kind.WALL : Kind.PLOT;
     }
 
+    /** Kind of a world column in the current plot settings. */
+    public static Kind kindAtWorld(int blockX, int blockZ, CreativeConfig.PlotWorld settings) {
+        final int size = cellSize(settings);
+        final int localX = Math.floorMod(blockX - settings.roadOffsetX, size);
+        final int localZ = Math.floorMod(blockZ - settings.roadOffsetZ, size);
+        return kindAt(localX, localZ, settings);
+    }
+
+    /** Whether this column is plot boundary/wall or a road. */
+    public static boolean isInfrastructure(Level level, BlockPos pos) {
+        if (!isPlotWorld(level)) {
+            return false;
+        }
+        final Kind kind = kindAtWorld(pos.getX(), pos.getZ(), settings());
+        return kind == Kind.WALL || kind == Kind.ROAD;
+    }
+
     public static Cell cellAt(int blockX, int blockZ) {
         return cellAt(blockX, blockZ, settings());
     }

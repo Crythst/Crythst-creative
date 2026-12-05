@@ -103,6 +103,21 @@ public record PlotFlag(
                 Set.of(), Set.of(), category);
     }
 
+    /** Translation key for the human-readable flag name. */
+    public String nameKey() {
+        return "crythst_creative.plot.flag." + id;
+    }
+
+    /** Translation key for the flag description. */
+    public String descriptionKey() {
+        return nameKey() + ".desc";
+    }
+
+    /** Translation key for a flag category. */
+    public static String categoryKey(String category) {
+        return "crythst_creative.plot.flag.category." + category;
+    }
+
     /** All accepted names: canonical id first, then aliases. */
     public Set<String> names() {
         final LinkedHashSet<String> names = new LinkedHashSet<>();

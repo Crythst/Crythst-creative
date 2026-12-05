@@ -43,6 +43,17 @@ class PlotWorldGeneratorTest {
     }
 
     @Test
+    void classifiesPlotWallAndRoadColumns() {
+        final CreativeConfig.PlotWorld defaults = new CreativeConfig.PlotWorld();
+        final int eastWall = defaults.roadOffsetX + PlotWorld.pathLower(defaults)
+                + defaults.plotSize + 1;
+        assertEquals(PlotWorld.Kind.WALL, PlotWorld.kindAtWorld(eastWall,
+                defaults.roadOffsetZ + PlotWorld.pathLower(defaults) + 5, defaults));
+        assertEquals(PlotWorld.Kind.ROAD, PlotWorld.kindAtWorld(
+                defaults.roadOffsetX, defaults.roadOffsetZ, defaults));
+    }
+
+    @Test
     void generatedChunkHasFloorAndAirAbove() {
         final CreativeConfig.PlotWorld defaults = new CreativeConfig.PlotWorld();
         final PlotWorldGenerator generator = PlotWorldGenerator.fromConfig(defaults,

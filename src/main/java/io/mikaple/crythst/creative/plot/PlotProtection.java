@@ -34,6 +34,10 @@ public final class PlotProtection {
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
+        if (PlotWorld.isInfrastructure(serverPlayer.level(), hit.getBlockPos())
+                && !PlotPermissions.canBypass(serverPlayer)) {
+            return InteractionResult.FAIL;
+        }
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(hit.getBlockPos()).orElse(null);
         if (plot == null) {
@@ -67,6 +71,10 @@ public final class PlotProtection {
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
+        if (PlotWorld.isInfrastructure(serverPlayer.level(), pos)
+                && !PlotPermissions.canBypass(serverPlayer)) {
+            return InteractionResult.FAIL;
+        }
         final Plot plot = PlotManager.get(serverPlayer.level()).at(pos).orElse(null);
         if (plot == null) {
             return InteractionResult.PASS;
@@ -89,6 +97,10 @@ public final class PlotProtection {
         if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return true;
+        }
+        if (PlotWorld.isInfrastructure(serverPlayer.level(), pos)
+                && !PlotPermissions.canBypass(serverPlayer)) {
+            return false;
         }
         final Plot plot = PlotManager.get(serverPlayer.level()).at(pos).orElse(null);
         if (plot == null) {

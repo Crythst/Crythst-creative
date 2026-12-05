@@ -146,3 +146,23 @@ protection use the name-aware checks.
 Server operators (gamemaster permission level and above) bypass plot
 protection. The explicit node `crythst.creative.plot.bypass` has the same
 effect for non-op administrators.
+
+## Claimed walls, infrastructure and mob spawning
+
+Claiming a plot (both `/plot claim` and `/plot auto`) replaces its boundary
+tops with the configured `claimedWallBlock` (default `minecraft:quartz_slab`).
+Deleting the plot restores the normal `wallBlock`.
+
+Roads and plot boundary walls are protected infrastructure:
+
+- players without `crythst.creative.plot.bypass` cannot break, place on or
+  interact with them;
+- mobs, explosions, fire and other non-command block removal cannot remove
+  them (`LevelMixin`);
+- operators and the explicit bypass node can still edit them, including
+  commands that write through `EditEngine`.
+
+Plot worlds do not run natural mob spawning, including the initial per-chunk
+animal spawn during chunk generation. Custom spawners such as patrols,
+phantoms and wandering traders are disabled too. Blocks configured as mob
+spawners keep working.

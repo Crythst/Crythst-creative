@@ -1,14 +1,19 @@
 # Plot flag names
 
 Canonical names follow `domain.subject.action` and state the real type and
-semantics. Old PlotSquared 7.x ids are aliases. `break`, `place` and `use` are
+semantics. Every flag has translation keys under
+`crythst_creative.plot.flag.<id>` and
+`crythst_creative.plot.flag.<id>.desc` in `en_us` and `zh_cn`. `/plot flag
+list` paginates eight flags per page and includes a hover description. Old PlotSquared 7.x ids are aliases. `break`, `place` and `use` are
 **block allowlists**, not booleans; that is why the canonical names end in
 `.allowlist`.
 
 Use:
 
 ```text
-/plot flag list [category]
+/plot flag list
+/plot flag list build
+/plot flag list build 2
 /plot flag info pvp
 /plot flag set damage.player-vs-player.allow true
 /plot flag set build.block.place.allowlist stone,dirt,#planks
