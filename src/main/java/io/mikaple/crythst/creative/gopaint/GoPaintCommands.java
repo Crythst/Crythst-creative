@@ -52,9 +52,13 @@ public final class GoPaintCommands {
                 .then(Commands.literal("pattern")
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
                                 .suggests(CommandSuggestions::pattern)
-                                .executes(GoPaintCommands::pattern)));
+                                .executes(GoPaintCommands::pattern)))
+                .then(Commands.literal("mask")
+                        .then(Commands.argument("mask", CreativeTokenArgument.token())
+                                .suggests(CommandSuggestions::mask)
+                                .executes(GoPaintCommands::mask)));
         final var node = dispatcher.register(root);
-        for (String alias : List.of("gp", "paint")) {
+        for (String alias : List.of("gp", "paint", "//gp", "//gopaint")) {
             final var aliasNode = Commands.literal(alias)
                     .requires(source -> CreativePermissions.allowed(source,
                             CreativePermissions.GOPAINT))
@@ -75,6 +79,17 @@ public final class GoPaintCommands {
                         + " brush=" + brush.brushType()
                         + " radius=" + brush.radius()
                         + " pattern=" + brush.pattern()));
+        return 1;
+    }
+
+    private static int mask(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final String text = CreativeTokenArgument.getToken(context, "mask");
+        io.mikaple.crythst.creative.core.mask.BlockMask.parse(text,
+                CommandSupport.blocks(context));
+        CommandSupport.session(context).setPrimaryMask(text);
+        Messages.send(CommandSupport.player(context),
+                Messages.success("goPaint mask: " + text));
         return 1;
     }
 

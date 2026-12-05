@@ -88,12 +88,14 @@ the remaining phases.
   `//dashes`, `//arcbrush`/`//ab`, plus `#cc`/`#color`/`#type` masks and
   patterns. The full Arceon brush/tool catalog is still being ported.
 - **ezEdits** (`ezedits`): `//ezsmooth`, `//eznoise`, `//ezinflate`,
-  `//ezdeflate`, `//eznoisegen heightmap` and `//ezsurface rockify` over the
-  shared selection/edit engine; additional ezEdits commands can use the same
-  core.
+  `//ezdeflate`, `//eznoisegen heightmap`, `//ezsurface rockify` and
+  `//eztexture axisgradient` over the shared selection/edit engine;
+  additional ezEdits commands can use the same core. The shared brush
+  registry also exposes `spike`, `boulder` and `erodeblend`.
 - **goPaint** (`gopaint`): `/gopaint`/`/gp` controls over the shared brush
   settings, including surface mode (`#surface` mask), brush selection, radius
-  and pattern.
+  and pattern, plus `/gopaint mask` and `//gp` aliases; the shared brush
+  registry also exposes `spike`, `boulder` and `erodeblend`.
 
 All new permission roots are under `crythst.creative.<module>` and fall back to
 gamemaster/OP.

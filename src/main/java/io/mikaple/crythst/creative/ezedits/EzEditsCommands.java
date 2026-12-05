@@ -2,11 +2,13 @@ package io.mikaple.crythst.creative.ezedits;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.command.CreativeTokenArgument;
+import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.message.Messages;
@@ -66,7 +68,18 @@ public final class EzEditsCommands {
                 .then(Commands.literal("surface")
                         .then(Commands.literal("rockify")
                                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                        .executes(context -> rockify(context)))));
+                                        .executes(context -> rockify(context)))))
+                .then(Commands.literal("texture")
+                        .then(Commands.literal("axisgradient")
+                                .then(Commands.argument("mask", CreativeTokenArgument.token())
+                                        .then(Commands.argument("palette",
+                                                        CreativeTokenArgument.token())
+                                                .executes(context -> axisGradient(context, "y"))
+                                                .then(Commands.argument("axis",
+                                                                StringArgumentType.word())
+                                                        .executes(context -> axisGradient(context,
+                                                                StringArgumentType.getString(context,
+                                                                        "axis"))))))));
         final var node = dispatcher.register(root);
         addAlias(dispatcher, "//ezsm", node.getChild("smooth"));
         addAlias(dispatcher, "//inflate", node.getChild("inflate"));
@@ -75,6 +88,8 @@ public final class EzEditsCommands {
         addAlias(dispatcher, "//eznoisegen", node.getChild("noisegen"));
         addAlias(dispatcher, "//ezsurface", node.getChild("surface"));
         addAlias(dispatcher, "//ezsu", node.getChild("surface"));
+        addAlias(dispatcher, "//eztexture", node.getChild("texture"));
+        addAlias(dispatcher, "//ezt", node.getChild("texture"));
         for (String alias : List.of("ezedits", "ez")) {
             dispatcher.register(Commands.literal(alias)
                     .requires(source -> CreativePermissions.allowed(source,
@@ -273,6 +288,62 @@ public final class EzEditsCommands {
         final EditEngine.Result result = EditEngine.applyPositions(
                 CommandSupport.session(context), levelOf(player), positions, pattern, null,
                 1_000_000, "eznoisegen");
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static int axisGradient(CommandContext<CommandSourceStack> context, String axis)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockMask mask = BlockMask.parse(
+                CreativeTokenArgument.getToken(context, "mask"), CommandSupport.blocks(context));
+        final BlockPattern palette = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "palette"), CommandSupport.blocks(context));
+        if (palette.entries().isEmpty()) {
+            return 0;
+        }
+        final String direction = axis.toLowerCase(java.util.Locale.ROOT);
+        final int min = switch (direction) {
+            case "x" -> selection.minX();
+            case "z" -> selection.minZ();
+            default -> selection.minY();
+        };
+        final int max = switch (direction) {
+            case "x" -> selection.maxX();
+            case "z" -> selection.maxZ();
+            default -> selection.maxY();
+        };
+        final int span = Math.max(1, max - min);
+        final List<BlockChange> changes = new ArrayList<>();
+        long visited = 0;
+        for (int y = selection.minY(); y <= selection.maxY(); y++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                    final BlockPos pos = new BlockPos(x, y, z);
+                    final BlockState state = player.level().getBlockState(pos);
+                    visited++;
+                    if (!mask.test(BlockMask.lookup(player.level()), pos, state)) {
+                        continue;
+                    }
+                    final int value = switch (direction) {
+                        case "x" -> x;
+                        case "z" -> z;
+                        default -> y;
+                    };
+                    final double t = (double) (value - min) / span;
+                    final int index = Math.min(palette.entries().size() - 1,
+                            Math.max(0, (int) Math.floor(t * palette.entries().size())));
+                    final BlockState target = palette.entries().get(index).state();
+                    if (!target.equals(state)) {
+                        changes.add(new BlockChange(pos, target, null, state));
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyChanges(
+                CommandSupport.session(context), player.level(), changes, visited, 0, false,
+                "eztexture axisgradient");
         Messages.send(player, Messages.success(result.summary()));
         return 1;
     }

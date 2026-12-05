@@ -26,6 +26,10 @@ public final class BrushRegistry {
         register(new SplatterBrush(), "splatter", "sb", "sd", "sv", "svd", "sover");
         register(new DrainBrush(), "drain", "dr");
         register(new SnowBrush(), "snow");
+        // Arceon-style aliases and extra shapes.
+        register(new ErodeBrush(false), "erodeblend", "erode-blend");
+        register(new SpikeBrush(), "spike");
+        register(new BoulderBrush(), "boulder", "rock");
     }
 
     private BrushRegistry() {

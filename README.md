@@ -85,6 +85,7 @@ Plugin command surfaces:
 ```text
 /ast | /armorstand | /armorstandtools
 /arceon | /arc
+//brush spike|boulder|erodeblend ...
 //colorreplace <from> <to> | //typereplace <from> <to>
 //wax | //fixconnect | //smear <amount> [direction]
 //roof <pattern> <width> [height] | //spike <pattern> <s1> <s2>
@@ -94,7 +95,9 @@ Plugin command surfaces:
 //ezinflate <radius> | //ezdeflate <radius>
 //eznoisegen heightmap <pattern> [height]
 //ezsurface rockify <pattern>
+//eztexture axisgradient <mask> <palette> [x|y|z]
 /gopaint | /gp surface <true|false> | /gp brush <name> | /gp size <radius>
+/gopaint mask <mask>
 ```
 
 Plugin-style aliases are registered as well: `/worldedit`, `/fawe`,
