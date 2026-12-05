@@ -84,10 +84,13 @@ the remaining phases.
 - **Armor Stand Tools** (`ast`): `/ast` command tree for spawning, poses,
   equipment, flags, copy/paste and movement of nearby armor stands.
 - **Arceon** (`arceon`): `/arceon`, `//wiki`, `//suggest`, `//colorreplace`,
-  `//typereplace`, `//wax`, `//fixconnect`, `//smear` and `//arcbrush`/`//ab`
-  as a brush entry. The full Arceon brush/tool catalog is still being ported.
-- **ezEdits** (`ezedits`): `//ezsmooth` and `//eznoise` over the shared
-  selection/edit engine; additional ezEdits commands can use the same core.
+  `//typereplace`, `//wax`, `//fixconnect`, `//smear`, `//roof`, `//spike`,
+  `//dashes`, `//arcbrush`/`//ab`, plus `#cc`/`#color`/`#type` masks and
+  patterns. The full Arceon brush/tool catalog is still being ported.
+- **ezEdits** (`ezedits`): `//ezsmooth`, `//eznoise`, `//ezinflate`,
+  `//ezdeflate`, `//eznoisegen heightmap` and `//ezsurface rockify` over the
+  shared selection/edit engine; additional ezEdits commands can use the same
+  core.
 - **goPaint** (`gopaint`): `/gopaint`/`/gp` controls over the shared brush
   settings, including surface mode (`#surface` mask), brush selection, radius
   and pattern.

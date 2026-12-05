@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.core.mask;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.mikaple.crythst.creative.core.message.CommandErrors;
+import io.mikaple.crythst.creative.core.pattern.ArceonPalette;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.core.pattern.LegacyBlockIds;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -202,6 +203,9 @@ public interface BlockMask {
         }
 
         private BlockMask parseToken(String token, String lower) throws CommandSyntaxException {
+            if (ArceonPalette.isSpecial(token)) {
+                return (level, x, y, z, state) -> ArceonPalette.matches(state, token);
+            }
             if (LegacyBlockIds.looksNumeric(token)) {
                 final BlockState legacy = LegacyBlockIds.parse(token, blocks);
                 if (legacy == null) {

@@ -69,6 +69,10 @@ public final class BlockPattern {
                     throw CommandErrors.BAD_PATTERN.create();
                 }
             }
+            if (ArceonPalette.isSpecial(stateText)) {
+                entries.addAll(ArceonPalette.entries(stateText, blocks, weight));
+                continue;
+            }
             if (LegacyBlockIds.looksNumeric(stateText)) {
                 final BlockState legacy = LegacyBlockIds.parse(stateText, blocks);
                 if (legacy == null) {

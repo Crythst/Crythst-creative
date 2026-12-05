@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Core ezEdits commands implemented on top of the shared selection/edit engine. */
 public final class EzEditsCommands {
@@ -44,8 +45,36 @@ public final class EzEditsCommands {
                                         IntegerArgumentType.getInteger(context, "radius")))))
                 .then(Commands.literal("noise")
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                .executes(EzEditsCommands::noise)));
+                                .executes(EzEditsCommands::noise)))
+                .then(Commands.literal("inflate")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 8))
+                                .executes(context -> inflateDeflate(context,
+                                        IntegerArgumentType.getInteger(context, "radius"), true))))
+                .then(Commands.literal("deflate")
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 8))
+                                .executes(context -> inflateDeflate(context,
+                                        IntegerArgumentType.getInteger(context, "radius"), false))))
+                .then(Commands.literal("noisegen")
+                        .then(Commands.literal("heightmap")
+                                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                                        .executes(context -> noiseGen(context, 0))
+                                        .then(Commands.argument("height",
+                                                        IntegerArgumentType.integer(1))
+                                                .executes(context -> noiseGen(context,
+                                                        IntegerArgumentType.getInteger(context,
+                                                                "height")))))))
+                .then(Commands.literal("surface")
+                        .then(Commands.literal("rockify")
+                                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                                        .executes(context -> rockify(context)))));
         final var node = dispatcher.register(root);
+        addAlias(dispatcher, "//ezsm", node.getChild("smooth"));
+        addAlias(dispatcher, "//inflate", node.getChild("inflate"));
+        addAlias(dispatcher, "//deflate", node.getChild("deflate"));
+        addAlias(dispatcher, "//ng", node.getChild("noisegen"));
+        addAlias(dispatcher, "//eznoisegen", node.getChild("noisegen"));
+        addAlias(dispatcher, "//ezsurface", node.getChild("surface"));
+        addAlias(dispatcher, "//ezsu", node.getChild("surface"));
         for (String alias : List.of("ezedits", "ez")) {
             dispatcher.register(Commands.literal(alias)
                     .requires(source -> CreativePermissions.allowed(source,
@@ -128,6 +157,164 @@ public final class EzEditsCommands {
                 1_000_000, "eznoise");
         Messages.send(player, Messages.success(result.summary()));
         return 1;
+    }
+
+    private static void addAlias(CommandDispatcher<CommandSourceStack> dispatcher,
+                                 String alias,
+                                 com.mojang.brigadier.tree.CommandNode<CommandSourceStack> target) {
+        if (target == null) {
+            return;
+        }
+        final var builder = Commands.literal(alias).redirect(target);
+        if (target.getCommand() != null) {
+            builder.executes(target.getCommand());
+        }
+        dispatcher.register(builder);
+    }
+
+    private static int inflateDeflate(CommandContext<CommandSourceStack> context, int radius,
+                                      boolean inflate) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final ServerLevel level = player.level();
+        final List<BlockPos> positions = new ArrayList<>();
+        final Set<BlockPos> seen = new java.util.HashSet<>();
+        for (int y = selection.minY(); y <= selection.maxY(); y++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                    final BlockPos pos = new BlockPos(x, y, z);
+                    final BlockState state = level.getBlockState(pos);
+                    if (inflate) {
+                        if (state.isAir()) {
+                            continue;
+                        }
+                        for (int dy = -radius; dy <= radius; dy++) {
+                            for (int dz = -radius; dz <= radius; dz++) {
+                                for (int dx = -radius; dx <= radius; dx++) {
+                                    final BlockPos target = pos.offset(dx, dy, dz);
+                                    if (selection.contains(target)
+                                            && level.getBlockState(target).isAir()
+                                            && seen.add(target)) {
+                                        positions.add(target);
+                                    }
+                                }
+                            }
+                        }
+                    } else if (!state.isAir() && hasAirNeighbor(level, pos, radius)) {
+                        if (seen.add(pos)) {
+                            positions.add(pos);
+                        }
+                    }
+                }
+            }
+        }
+        if (inflate) {
+            final BlockPattern pattern = BlockPattern.parse(
+                    "minecraft:stone", CommandSupport.blocks(context));
+            // Reuse the nearest non-air block state by sampling the selection edge.
+            final BlockState fill = firstSolid(level, selection);
+            final BlockPattern effective = fill == null ? pattern : BlockPattern.of(fill);
+            final EditEngine.Result result = EditEngine.applyPositions(
+                    CommandSupport.session(context), level, positions, effective, null,
+                    1_000_000, "ezinflate");
+            Messages.send(player, Messages.success(result.summary()));
+        } else {
+            final EditEngine.Result result = EditEngine.applyPositions(
+                    CommandSupport.session(context), level, positions,
+                    BlockPattern.of(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()),
+                    null, 1_000_000, "ezdeflate");
+            Messages.send(player, Messages.success(result.summary()));
+        }
+        return 1;
+    }
+
+    private static boolean hasAirNeighbor(ServerLevel level, BlockPos pos, int radius) {
+        final int r = Math.max(1, radius);
+        return level.getBlockState(pos.above(r)).isAir()
+                || level.getBlockState(pos.below(r)).isAir()
+                || level.getBlockState(pos.north(r)).isAir()
+                || level.getBlockState(pos.south(r)).isAir()
+                || level.getBlockState(pos.east(r)).isAir()
+                || level.getBlockState(pos.west(r)).isAir();
+    }
+
+    private static BlockState firstSolid(ServerLevel level, Selection selection) {
+        for (int y = selection.minY(); y <= selection.maxY(); y++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                    final BlockState state = level.getBlockState(new BlockPos(x, y, z));
+                    if (!state.isAir()) {
+                        return state;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static int noiseGen(CommandContext<CommandSourceStack> context, int height)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final List<BlockPos> positions = new ArrayList<>();
+        final int base = selection.minY();
+        final int max = height > 0 ? Math.min(selection.maxY(), base + height) : selection.maxY();
+        for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+            for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                final double wave = (Math.sin(x * 0.35) + Math.cos(z * 0.35) + 2.0) / 4.0;
+                final int top = base + (int) Math.round((max - base) * wave);
+                for (int y = base; y <= top; y++) {
+                    positions.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), levelOf(player), positions, pattern, null,
+                1_000_000, "eznoisegen");
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static int rockify(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final List<BlockChange> changes = new ArrayList<>();
+        long visited = 0;
+        for (int y = selection.minY(); y <= selection.maxY(); y++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                    final BlockPos pos = new BlockPos(x, y, z);
+                    final BlockState state = player.level().getBlockState(pos);
+                    visited++;
+                    if (state.isAir() || !player.level().getBlockState(pos.above()).isAir()) {
+                        continue;
+                    }
+                    if (Math.random() < 0.45) {
+                        changes.add(new BlockChange(pos,
+                                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                                null, state));
+                    } else if (Math.random() < 0.5) {
+                        changes.add(new BlockChange(pos.above(),
+                                pattern.next(player.level().getRandom()), null,
+                                player.level().getBlockState(pos.above())));
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyChanges(
+                CommandSupport.session(context), player.level(), changes, visited, 0, false,
+                "ezsurface rockify");
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static ServerLevel levelOf(ServerPlayer player) {
+        return player.level();
     }
 
     private static int apply(CommandContext<CommandSourceStack> context, ServerLevel level,

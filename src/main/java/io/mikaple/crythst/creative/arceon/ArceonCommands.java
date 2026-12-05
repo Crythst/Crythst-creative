@@ -9,10 +9,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.command.CreativeTokenArgument;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
+import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.core.selection.Selection;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -29,7 +31,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -60,6 +64,9 @@ public final class ArceonCommands {
         registerTool(dispatcher, "wax", "wax");
         registerTool(dispatcher, "fixconnect", "fixconnect");
         registerTool(dispatcher, "smear", "smear");
+        registerTool(dispatcher, "roof", "roof");
+        registerTool(dispatcher, "spike", "spike");
+        registerTool(dispatcher, "dashes", "dashes");
         registerTool(dispatcher, "wiki", "wiki");
         registerTool(dispatcher, "suggest", "suggest");
 
@@ -107,6 +114,9 @@ public final class ArceonCommands {
                 //typereplace <from> <to> [selection]
                 //wax | //fixconnect
                 //smear <amount> [north|south|east|west|up|down]
+                //roof <pattern> <width> [height]
+                //spike <pattern> <size1> <size2>
+                //dashes <pattern> <dash> <gap>
                 //arcbrush / //ab  -> brush tool
                 //wiki | //suggest
                 """);
@@ -262,6 +272,93 @@ public final class ArceonCommands {
             }
         }
         return apply(context, player, player.level(), changes, visited, "smear");
+    }
+
+    private static int roof(CommandContext<CommandSourceStack> context, Integer heightArg)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final int width = IntegerArgumentType.getInteger(context, "width");
+        final int height = heightArg == null ? Math.max(1, width / 2) : heightArg;
+        final Set<BlockPos> positions = new LinkedHashSet<>();
+        final int centerZ = (selection.minZ() + selection.maxZ()) / 2;
+        for (int x = selection.minX(); x <= selection.maxX(); x++) {
+            for (int d = 0; d <= width; d++) {
+                final int rise = Math.max(0, (width - d) * height / Math.max(1, width));
+                positions.add(new BlockPos(x, selection.maxY() + 1 + rise, centerZ + d));
+                positions.add(new BlockPos(x, selection.maxY() + 1 + rise, centerZ - d));
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), player.level(), positions, pattern, null,
+                1_000_000, "arceon roof");
+        send(context, result.summary());
+        return 1;
+    }
+
+    private static int spike(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final int size1 = IntegerArgumentType.getInteger(context, "size1");
+        final int size2 = IntegerArgumentType.getInteger(context, "size2");
+        final Set<BlockPos> positions = new LinkedHashSet<>();
+        final int centerX = (selection.minX() + selection.maxX()) / 2;
+        final int centerZ = (selection.minZ() + selection.maxZ()) / 2;
+        final int minY = selection.minY();
+        final int maxY = selection.maxY();
+        for (int y = minY; y <= maxY; y++) {
+            final double t = (double) (y - minY) / Math.max(1, maxY - minY);
+            final double radius = size1 + (size2 - size1) * t;
+            final int r = Math.max(1, (int) Math.round(radius));
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (dx * dx + dz * dz <= r * r) {
+                        positions.add(new BlockPos(centerX + dx, y, centerZ + dz));
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), player.level(), positions, pattern, null,
+                1_000_000, "arceon spike");
+        send(context, result.summary());
+        return 1;
+    }
+
+    private static int dashes(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final int dash = IntegerArgumentType.getInteger(context, "dash");
+        final int gap = IntegerArgumentType.getInteger(context, "gap");
+        final Set<BlockPos> positions = new LinkedHashSet<>();
+        final int y = (selection.minY() + selection.maxY()) / 2;
+        final boolean alongX = selection.sizeX() >= selection.sizeZ();
+        final int length = alongX ? selection.sizeX() : selection.sizeZ();
+        for (int i = 0; i < length; i++) {
+            if (i % Math.max(1, dash + gap) >= dash) {
+                continue;
+            }
+            if (alongX) {
+                positions.add(new BlockPos(selection.minX() + i, y,
+                        (selection.minZ() + selection.maxZ()) / 2));
+            } else {
+                positions.add(new BlockPos((selection.minX() + selection.maxX()) / 2, y,
+                        selection.minZ() + i));
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), player.level(), positions, pattern, null,
+                1_000_000, "arceon dashes");
+        send(context, result.summary());
+        return 1;
     }
 
     private static int apply(CommandContext<CommandSourceStack> context, ServerPlayer player,

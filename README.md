@@ -87,7 +87,13 @@ Plugin command surfaces:
 /arceon | /arc
 //colorreplace <from> <to> | //typereplace <from> <to>
 //wax | //fixconnect | //smear <amount> [direction]
+//roof <pattern> <width> [height] | //spike <pattern> <s1> <s2>
+//dashes <pattern> <dash> <gap>
+#cc[lime] / #color[lime] / #type[stone] masks and patterns
 //ezsmooth [radius] | //eznoise <pattern>
+//ezinflate <radius> | //ezdeflate <radius>
+//eznoisegen heightmap <pattern> [height]
+//ezsurface rockify <pattern>
 /gopaint | /gp surface <true|false> | /gp brush <name> | /gp size <radius>
 ```
 
