@@ -82,6 +82,16 @@ public final class AxiomTunnel {
                 ? AxiomZstd.decompress(payload, uncompressedSize) : payload;
         if (packetId.equals(AxiomPayloads.RawC2S.SET_BUFFER.id())) {
             AxiomBufferHandler.handle(player, decoded);
+        } else if (packetId.equals(AxiomPayloads.RawC2S.SET_BLOCK.id())) {
+            AxiomActions.setBlock(player, decoded);
+        } else if (packetId.equals(AxiomPayloads.RawC2S.REQUEST_CHUNK_DATA.id())) {
+            AxiomChunkResponse.handle(player, decoded);
+        } else if (packetId.equals(AxiomPayloads.RawC2S.REQUEST_ENTITY_DATA.id())) {
+            AxiomEntityActions.requestData(player, decoded);
+        } else if (packetId.equals(AxiomPayloads.RawC2S.SPAWN_ENTITY.id())) {
+            AxiomEntityActions.spawn(player, decoded);
+        } else if (packetId.equals(AxiomPayloads.RawC2S.MANIPULATE_ENTITY.id())) {
+            AxiomEntityActions.manipulate(player, decoded);
         }
     }
 }

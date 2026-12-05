@@ -28,8 +28,10 @@ Implemented:
 
 Not implemented yet:
 
-- Axiom server protocol beyond handshake + tunnel + `set_buffer`: set_block,
-  blueprint sharing and entity/world packets are still pending;
+- Axiom server protocol: handshake, tunnel, `set_buffer`/`set_block`, player
+  actions, chunk/entity data, entity spawn/manipulate/delete, restrictions,
+  in-memory blueprint sharing, marker NBT and annotation relay are implemented;
+  world-property registry and tick_blocks/fix_area are still partial;
 - plot merge/unmerge (road removal/rebuild);
 - Axiom blueprint upload/request; file-based `//schem` read/write is available.
 

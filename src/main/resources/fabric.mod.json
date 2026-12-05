@@ -7,6 +7,7 @@
   "authors": ["${mod_author}"],
   "license": "${license}",
   "environment": "${mod_environment}",
+  "mixins": ["crythst_creative.mixins.json"],
   "entrypoints": {
     "main": ["io.mikaple.crythst.creative.CrythstCreative"]
   },

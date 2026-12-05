@@ -114,6 +114,15 @@ public final class EditEngine {
     public static Result applyChanges(CreativeSession session, ServerLevel level,
                                       List<BlockChange> requested, long visited,
                                       long skipped, boolean limited, String description) {
+        return applyChanges(session, level, requested, visited, skipped, limited, description,
+                WorldEditOptions.defaults());
+    }
+
+    /** Variant with explicit backend options (for example Axiom neighbor updates). */
+    public static Result applyChanges(CreativeSession session, ServerLevel level,
+                                      List<BlockChange> requested, long visited,
+                                      long skipped, boolean limited, String description,
+                                      WorldEditOptions options) {
         Objects.requireNonNull(session, "session");
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(requested, "requested");
@@ -128,8 +137,7 @@ public final class EditEngine {
             history.add(new HistoryChange(pos, current, before, change.state(),
                     change.blockEntityData()));
         }
-        final WorldEditResult result = new WorldEditor(level, WorldEditOptions.defaults())
-                .apply(requested);
+        final WorldEditResult result = new WorldEditor(level, options).apply(requested);
         if (result.changed() > 0) {
             session.record(new HistoryEntry(level.dimension(), description, history));
         }

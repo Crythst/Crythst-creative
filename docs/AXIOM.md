@@ -1,6 +1,6 @@
 # Axiom server bridge
 
-Status: **handshake + tunnel + set_buffer**; blueprints/entities are pending.
+Status: **handshake, tunnel, set_buffer/set_block, player actions, chunk/entity data, entity spawn/manipulate/delete, restrictions, blueprint upload/request, marker NBT and annotation relay**.
 
 The mod registers these `axiom:*` payloads:
 
@@ -12,9 +12,17 @@ The mod registers these `axiom:*` payloads:
 | `axiom:goodbye` | S→C reason | yes |
 | `axiom:tunnel` | C→S | yes |
 | `axiom:set_buffer` | C→S | yes |
-| `axiom:set_block` | C→S | no |
+| `axiom:set_block` | C→S | yes |
 | `axiom:request_chunk_data` | C→S | no |
-| blueprints/entities/properties | both | no |
+| `axiom:upload_blueprint` / `axiom:request_blueprint` | C→S | yes (in-memory sharing) |
+| `axiom:response_blueprint` / `axiom:blueprint_manifest` | S→C | yes |
+| entities (`spawn`/`manipulate`/`delete`/`request_entity_data`) | C→S | yes |
+| `axiom:request_chunk_data` | C→S | yes (loaded chunks) |
+| player actions (`set_gamemode`/`set_fly_speed`/`teleport`/`set_world_time`/`set_no_physical_trigger`) | C→S | yes |
+| `axiom:set_world_property` | C→S/S→C | ack only, no property registry |
+| `axiom:marker_nbt_request` | C→S | yes |
+| `axiom:annotation_update` | C→S/S→C | relay only, no persistence |
+| `axiom:tick_blocks` / `axiom:fix_area` | C→S | no |
 
 The handshake follows Axiom 6.x:
 
@@ -47,9 +55,10 @@ Config: `config/crythst/axiom.json` through Crythst's `ConfigFile` API.
 
 ## Next
 
-- `axiom:set_block` and blueprint request/upload with size/path/NBT limits;
-- entities/world properties/annotations/markers;
-- optional client-side channel list/restrictions packet.
+- real Axiom 6.1.5 client integration test;
+- persistent blueprint sharing and full annotation/marker/world-property state;
+- chunk/response fragmentation for very large requests;
+- `axiom:tick_blocks` / `axiom:fix_area`.
 
 Do not copy the Axiom client jar (All Rights Reserved) or GPL PlotSquared
 integration code from the MIT Paper plugin.

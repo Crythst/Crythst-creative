@@ -1,7 +1,13 @@
 package io.mikaple.crythst.creative.axiom;
 
 import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomActions;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomAnnotationActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomBufferHandler;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomBlueprintShare;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomChunkResponse;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomEntityActions;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomMarkerActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomPayloads;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomTunnel;
 import io.mikaple.crythst.creative.core.CreativeModule;
@@ -67,18 +73,65 @@ public final class AxiomModule implements CreativeModule {
                         AxiomTunnel.handle(context.player(), payload.data());
                     }
                 });
+        registerC2S(AxiomPayloads.RawC2S.SET_BLOCK, AxiomActions::setBlock);
+        registerC2S(AxiomPayloads.RawC2S.SET_GAMEMODE, AxiomActions::setGamemode);
+        registerC2S(AxiomPayloads.RawC2S.SET_FLY_SPEED, AxiomActions::setFlySpeed);
+        registerC2S(AxiomPayloads.RawC2S.TELEPORT, AxiomActions::teleport);
+        registerC2S(AxiomPayloads.RawC2S.SET_WORLD_TIME, AxiomActions::setWorldTime);
+        registerC2S(AxiomPayloads.RawC2S.SET_NO_PHYSICAL_TRIGGER,
+                AxiomActions::setNoPhysicalTrigger);
+        registerC2S(AxiomPayloads.RawC2S.SET_WORLD_PROPERTY, AxiomActions::setWorldProperty);
+        registerC2S(AxiomPayloads.RawC2S.REQUEST_CHUNK_DATA, AxiomChunkResponse::handle);
+        registerC2S(AxiomPayloads.RawC2S.REQUEST_ENTITY_DATA, AxiomEntityActions::requestData);
+        registerC2S(AxiomPayloads.RawC2S.SPAWN_ENTITY, AxiomEntityActions::spawn);
+        registerC2S(AxiomPayloads.RawC2S.MANIPULATE_ENTITY, AxiomEntityActions::manipulate);
+        registerC2S(AxiomPayloads.RawC2S.DELETE_ENTITY, AxiomEntityActions::delete);
+        registerC2S(AxiomPayloads.RawC2S.UPLOAD_BLUEPRINT, AxiomBlueprintShare::upload);
+        registerC2S(AxiomPayloads.RawC2S.REQUEST_BLUEPRINT, AxiomBlueprintShare::request);
+        registerC2S(AxiomPayloads.RawC2S.MARKER_NBT_REQUEST, AxiomMarkerActions::request);
+        registerC2S(AxiomPayloads.RawC2S.ANNOTATION_UPDATE, AxiomAnnotationActions::update);
+        for (var type : java.util.List.of(
+                AxiomPayloads.RawS2C.RESTRICTIONS,
+                AxiomPayloads.RawS2C.UPDATE_DISPATCH,
+                AxiomPayloads.RawS2C.RESPONSE_CHUNK_DATA,
+                AxiomPayloads.RawS2C.RESPONSE_ENTITY_DATA,
+                AxiomPayloads.RawS2C.RESPONSE_BLUEPRINT,
+                AxiomPayloads.RawS2C.BLUEPRINT_MANIFEST,
+                AxiomPayloads.RawS2C.ACK_WORLD_PROPERTIES,
+                AxiomPayloads.RawS2C.SET_WORLD_PROPERTY,
+                AxiomPayloads.RawS2C.REGISTER_WORLD_PROPERTIES,
+                AxiomPayloads.RawS2C.MARKER_DATA,
+                AxiomPayloads.RawS2C.MARKER_NBT_RESPONSE,
+                AxiomPayloads.RawS2C.ANNOTATION_UPDATE,
+                AxiomPayloads.RawS2C.ADD_SERVER_HEIGHTMAP)) {
+            PayloadTypeRegistry.clientboundPlay().register(type,
+                    AxiomPayloads.RawS2C.codec(type));
+        }
         ServerTickEvents.END_SERVER_TICK.register(server -> tick(server.getPlayerList()
                 .getPlayers()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             PENDING.remove(handler.player.getUUID());
             ACTIVE.remove(handler.player.getUUID());
             AxiomTunnel.clear(handler.player.getUUID());
+            AxiomActions.clear(handler.player.getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PENDING.clear();
             ACTIVE.clear();
             AxiomTunnel.clearAll();
+            AxiomBlueprintShare.clear();
             ticker = 0;
+        });
+    }
+
+    private static void registerC2S(net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<AxiomPayloads.RawC2S> type,
+                                    java.util.function.BiConsumer<ServerPlayer, byte[]> handler) {
+        PayloadTypeRegistry.serverboundPlay().register(type,
+                AxiomPayloads.RawC2S.codec(type));
+        ServerPlayNetworking.registerGlobalReceiver(type, (payload, context) -> {
+            if (ACTIVE.contains(context.player().getUUID())) {
+                handler.accept(context.player(), payload.data());
+            }
         });
     }
 
@@ -132,7 +185,25 @@ public final class AxiomModule implements CreativeModule {
                 config.blueprintVersion, config.tunnelSplitSize,
                 config.maximumTunnelPacketSize, List.of(
                         AxiomPayloads.RawC2S.SET_BUFFER.id(),
-                        AxiomPayloads.RawC2S.TUNNEL.id())));
+                        AxiomPayloads.RawC2S.TUNNEL.id(),
+                        AxiomPayloads.RawC2S.SET_BLOCK.id(),
+                        AxiomPayloads.RawC2S.SET_GAMEMODE.id(),
+                        AxiomPayloads.RawC2S.SET_FLY_SPEED.id(),
+                        AxiomPayloads.RawC2S.TELEPORT.id(),
+                        AxiomPayloads.RawC2S.SET_WORLD_TIME.id(),
+                        AxiomPayloads.RawC2S.SET_NO_PHYSICAL_TRIGGER.id(),
+                        AxiomPayloads.RawC2S.SET_WORLD_PROPERTY.id(),
+                        AxiomPayloads.RawC2S.REQUEST_CHUNK_DATA.id(),
+                        AxiomPayloads.RawC2S.REQUEST_ENTITY_DATA.id(),
+                        AxiomPayloads.RawC2S.SPAWN_ENTITY.id(),
+                        AxiomPayloads.RawC2S.MANIPULATE_ENTITY.id(),
+                        AxiomPayloads.RawC2S.DELETE_ENTITY.id(),
+                        AxiomPayloads.RawC2S.UPLOAD_BLUEPRINT.id(),
+                        AxiomPayloads.RawC2S.REQUEST_BLUEPRINT.id(),
+                        AxiomPayloads.RawC2S.MARKER_NBT_REQUEST.id(),
+                        AxiomPayloads.RawC2S.ANNOTATION_UPDATE.id())));
+        AxiomActions.sendRestrictions(player);
+        AxiomBlueprintShare.sendManifest(player.level().getServer());
         CrythstCreative.LOGGER.info("Axiom handshake completed for {}", player.getScoreboardName());
     }
 
