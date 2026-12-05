@@ -17,10 +17,10 @@ import java.util.UUID;
  * Applies the PlotSquared flags that behave like per-player world properties:
  * time, weather, gamemode and flight.
  *
- * <p>Actual per-plot redstone/growth/explosion rules need block-level hooks;
- * those are handled by the protection listeners and future mixins. This
- * service owns the player-state part so it can restore the world values when a
- * player leaves a plot.</p>
+ * <p>Only flags that were actually forced by a plot are restored when the
+ * player leaves it. In particular, entering and leaving an ordinary plot must
+ * not overwrite the player's current flight state; that was causing flight to
+ * reset when crossing a plot road or an unclaimed cell.</p>
  */
 public final class PlotFlagRuntime {
     private static final Map<UUID, Applied> APPLIED = new HashMap<>();
@@ -40,25 +40,34 @@ public final class PlotFlagRuntime {
                 }
                 continue;
             }
-            final String staticKey = staticKey(player, plot);
-            if (previous != null && previous.plotId == plot.id()
-                    && previous.dimension.equals(player.level().dimension())) {
-                if (!staticKey.equals(previous.staticKey)) {
-                    APPLIED.put(player.getUUID(), new Applied(plot.id(),
-                            player.level().dimension(), previous.originalMode,
-                            previous.originalMayfly, previous.originalFlying, staticKey));
-                    applyStatic(player, plot);
-                }
-                applyDynamic(player, plot);
-                continue;
+
+            // Crossing a boundary first restores only the state the previous
+            // plot actually forced; unforced flight/gamemode are left alone.
+            if (previous != null && (previous.plotId != plot.id()
+                    || !previous.dimension.equals(player.level().dimension()))) {
+                restore(player, previous);
+                APPLIED.remove(player.getUUID());
             }
-            final Applied base = previous == null
-                    ? new Applied(plot.id(), player.level().dimension(), player.gameMode(),
-                    player.getAbilities().mayfly, player.getAbilities().flying, staticKey)
-                    : new Applied(plot.id(), player.level().dimension(), previous.originalMode,
-                    previous.originalMayfly, previous.originalFlying, staticKey);
+
+            final String staticKey = staticKey(player, plot);
+            final Applied current = APPLIED.get(player.getUUID());
+            if (current != null) {
+                if (!staticKey.equals(current.staticKey)) {
+                    restore(player, current);
+                    APPLIED.remove(player.getUUID());
+                } else {
+                    applyDynamic(player, plot);
+                    continue;
+                }
+            }
+
+            final Applied base = new Applied(plot.id(), player.level().dimension(),
+                    player.gameMode(), player.getAbilities().mayfly,
+                    player.getAbilities().flying, false, false, staticKey);
             APPLIED.put(player.getUUID(), base);
-            applyStatic(player, plot);
+            final StaticResult result = applyStatic(player, plot);
+            APPLIED.put(player.getUUID(), base.withForced(
+                    result.gamemodeForced(), result.flightForced()));
             applyDynamic(player, plot);
         }
     }
@@ -80,7 +89,7 @@ public final class PlotFlagRuntime {
                 ? PlotWorld.settings().worldGamemode : "default");
     }
 
-    private static void applyStatic(ServerPlayer player, Plot plot) {
+    private static StaticResult applyStatic(ServerPlayer player, Plot plot) {
         final boolean ownerSide = plot.canBuild(player.getUUID(), player.getScoreboardName());
         String gamemode = plot.flagValue(ownerSide
                 ? "player.gamemode.owner" : "player.gamemode.guest");
@@ -88,21 +97,32 @@ public final class PlotFlagRuntime {
                 && PlotWorld.isPlotWorld(player.level())) {
             gamemode = PlotWorld.settings().worldGamemode;
         }
+        boolean gamemodeForced = false;
         if (gamemode != null && !gamemode.equals("default")) {
             final GameType type = GameType.byName(gamemode);
             if (type != null) {
-                player.setGameMode(type);
+                gamemodeForced = true;
+                if (player.gameMode() != type) {
+                    player.setGameMode(type);
+                }
             }
         }
+
         final String flight = plot.flagValue("movement.flight.mode");
+        boolean flightForced = false;
         if (flight != null && !flight.equals("default")) {
+            flightForced = true;
             final boolean allowed = Boolean.parseBoolean(flight);
-            player.getAbilities().mayfly = allowed;
-            if (!allowed) {
-                player.getAbilities().flying = false;
+            if (player.getAbilities().mayfly != allowed
+                    || (!allowed && player.getAbilities().flying)) {
+                player.getAbilities().mayfly = allowed;
+                if (!allowed) {
+                    player.getAbilities().flying = false;
+                }
+                player.onUpdateAbilities();
             }
-            player.onUpdateAbilities();
         }
+        return new StaticResult(gamemodeForced, flightForced);
     }
 
     private static void applyDynamic(ServerPlayer player, Plot plot) {
@@ -129,19 +149,15 @@ public final class PlotFlagRuntime {
     }
 
     private static void restore(ServerPlayer player, Applied applied) {
-        GameType restoreMode = applied.originalMode;
-        if (PlotWorld.isPlotWorld(player.level())) {
-            final GameType worldMode = GameType.byName(PlotWorld.settings().worldGamemode);
-            if (worldMode != null) {
-                restoreMode = worldMode;
-            }
+        if (applied.gamemodeForced && applied.originalMode != null
+                && player.gameMode() != applied.originalMode) {
+            player.setGameMode(applied.originalMode);
         }
-        if (restoreMode != null && player.gameMode() != restoreMode) {
-            player.setGameMode(restoreMode);
+        if (applied.flightForced) {
+            player.getAbilities().mayfly = applied.originalMayfly;
+            player.getAbilities().flying = applied.originalFlying;
+            player.onUpdateAbilities();
         }
-        player.getAbilities().mayfly = applied.originalMayfly;
-        player.getAbilities().flying = applied.originalFlying;
-        player.onUpdateAbilities();
         sendActualTime(player);
         sendActualWeather(player);
     }
@@ -184,9 +200,17 @@ public final class PlotFlagRuntime {
                 player.level().getThunderLevel(1.0F));
     }
 
+    private record StaticResult(boolean gamemodeForced, boolean flightForced) {
+    }
+
     private record Applied(long plotId,
                            net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
                            GameType originalMode, boolean originalMayfly,
-                           boolean originalFlying, String staticKey) {
+                           boolean originalFlying, boolean gamemodeForced,
+                           boolean flightForced, String staticKey) {
+        Applied withForced(boolean gamemode, boolean flight) {
+            return new Applied(plotId, dimension, originalMode, originalMayfly,
+                    originalFlying, gamemode, flight, staticKey);
+        }
     }
 }

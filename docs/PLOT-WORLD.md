@@ -231,3 +231,10 @@ The region is created on claim, updated when a plot is loaded from saved data,
 and removed when the plot is deleted. `WorldRuntime`/`RegionStore` persist the
 tick settings across restarts; `RegionTickControl` freeze/rate/sprint/step
 state is transient.
+
+### Flight across plot boundaries
+
+`PlotFlagRuntime` only restores a gamemode or flight state when the previous
+plot actually forced it. Crossing a road, an unclaimed cell or a plot with the
+default flight/gamemode flags therefore leaves the player's current flight
+state untouched. This fixes flight resets when moving between plots.
