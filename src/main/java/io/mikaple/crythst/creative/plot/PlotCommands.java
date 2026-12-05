@@ -9,6 +9,9 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.tree.CommandNode;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.command.CommandSuggestions;
+import io.mikaple.crythst.creative.core.command.CreativeTokenArgument;
+import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
@@ -63,6 +66,17 @@ public final class PlotCommands {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("plot")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
                 .then(Commands.literal("claim").executes(PlotCommands::claim))
+                .then(Commands.literal("set")
+                        .then(Commands.argument("component", StringArgumentType.word())
+                                .suggests((context, builder) -> {
+                                    for (String value : List.of("floor", "wall", "road", "all")) {
+                                        builder.suggest(value);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                                        .suggests(CommandSuggestions::pattern)
+                                        .executes(PlotCommands::setComponent))))
                 .then(Commands.literal("info").executes(PlotCommands::info))
                 .then(Commands.literal("list").executes(PlotCommands::list))
                 .then(Commands.literal("home").executes(PlotCommands::home))
@@ -274,6 +288,71 @@ public final class PlotCommands {
     private static int unavailable(CommandContext<CommandSourceStack> context, String message)
             throws CommandSyntaxException {
         throw new SimpleCommandExceptionType(Component.literal(message)).create();
+    }
+
+    private static int setComponent(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Plot plot = plotAt(player);
+        if (!plot.canBuild(player.getUUID())) {
+            throw NOT_TRUSTED.create();
+        }
+        final String component = CommandSupport.lower(context, "component");
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        final List<BlockPos> positions = new ArrayList<>();
+        final var settings = PlotWorld.settings();
+        final var bounds = plot.bounds();
+        switch (component) {
+            case "floor" -> {
+                for (int x = bounds.west(); x <= bounds.east(); x++) {
+                    for (int z = bounds.north(); z <= bounds.south(); z++) {
+                        positions.add(new BlockPos(x, settings.plotHeight, z));
+                    }
+                }
+            }
+            case "wall" -> {
+                for (BlockPos pos : PlotWorld.wallTopPositions(bounds, settings)) {
+                    positions.add(pos);
+                }
+                for (int y = settings.roadHeight + 1; y <= settings.wallHeight; y++) {
+                    for (BlockPos pos : PlotWorld.wallTopPositions(bounds, settings)) {
+                        positions.add(new BlockPos(pos.getX(), y, pos.getZ()));
+                    }
+                }
+            }
+            case "road" -> {
+                final var center = plot.center();
+                final var cell = PlotWorld.cellAt(center.getX(), center.getZ(), settings);
+                final int size = PlotWorld.cellSize(settings);
+                final int originX = cell.x() * size + settings.roadOffsetX;
+                final int originZ = cell.z() * size + settings.roadOffsetZ;
+                for (int x = 0; x < size; x++) {
+                    for (int z = 0; z < size; z++) {
+                        if (PlotWorld.kindAt(x, z, settings) == PlotWorld.Kind.ROAD) {
+                            positions.add(new BlockPos(originX + x, settings.roadHeight, originZ + z));
+                        }
+                    }
+                }
+            }
+            case "all" -> {
+                for (int y = settings.plotHeight; y <= settings.plotHeight + 1; y++) {
+                    for (int x = bounds.west(); x <= bounds.east(); x++) {
+                        for (int z = bounds.north(); z <= bounds.south(); z++) {
+                            positions.add(new BlockPos(x, y, z));
+                        }
+                    }
+                }
+            }
+            default -> {
+                Messages.send(player, Messages.error("Unknown component: " + component));
+                return 0;
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), player.level(), positions, pattern, null,
+                1_000_000, "plot set " + component);
+        Messages.send(player, Messages.success("Set " + component + ": " + result.summary()));
+        return 1;
     }
 
     private static int info(CommandContext<CommandSourceStack> context)

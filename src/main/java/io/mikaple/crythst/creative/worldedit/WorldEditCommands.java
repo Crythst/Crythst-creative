@@ -11,7 +11,11 @@ import com.mojang.brigadier.tree.CommandNode;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import io.mikaple.crythst.creative.core.command.CreativeTokenArgument;
+import io.mikaple.crythst.creative.axiom.AxiomConfigs;
+import io.mikaple.crythst.creative.blueprint.BlueprintService;
+import io.mikaple.crythst.creative.core.config.CreativeConfigs;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
+import io.mikaple.crythst.creative.gobrush.HeightmapRegistry;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.message.CommandErrors;
@@ -63,7 +67,7 @@ public final class WorldEditCommands {
             "set", "replace", "walls", "faces", "outline", "line",
             "sphere", "hsphere", "cyl", "hcyl", "cone",
             "overlay", "lay", "center", "pyramid", "hpyramid", "naturalize", "hollow",
-            "move", "stack",
+            "move", "stack", "place", "limit", "fast",
             "copy", "cut", "paste", "rotate", "flip", "undo", "redo", "clear",
             "size", "count", "distr", "expand", "contract", "shift", "outset", "inset",
             "up", "ceil", "thru", "jumpto", "help");
@@ -105,6 +109,7 @@ public final class WorldEditCommands {
                 .then(Commands.literal("copy").executes(WorldEditCommands::copy))
                 .then(Commands.literal("cut").executes(WorldEditCommands::cut))
                 .then(Commands.literal("paste").executes(WorldEditCommands::paste))
+                .then(Commands.literal("place").executes(WorldEditCommands::place))
                 .then(Commands.literal("rotate")
                         .then(Commands.argument("angle", IntegerArgumentType.integer())
                                 .executes(WorldEditCommands::rotate)))
@@ -117,6 +122,12 @@ public final class WorldEditCommands {
                                     return builder.buildFuture();
                                 })
                                 .executes(WorldEditCommands::flip)))
+                .then(Commands.literal("limit")
+                        .executes(WorldEditCommands::showLimit)
+                        .then(Commands.argument("blocks", IntegerArgumentType.integer(1))
+                                .executes(WorldEditCommands::setLimit)))
+                .then(Commands.literal("fast").executes(WorldEditCommands::toggleFast))
+                .then(Commands.literal("reload").executes(WorldEditCommands::reload))
                 .then(Commands.literal("undo").executes(WorldEditCommands::undo))
                 .then(Commands.literal("redo").executes(WorldEditCommands::redo))
                 .then(Commands.literal("clear").executes(WorldEditCommands::clear))
@@ -745,6 +756,14 @@ public final class WorldEditCommands {
         final CreativeSession session = CommandSupport.session(context);
         final Clipboard clipboard = session.clipboard();
         if (clipboard == null) {
+            final io.mikaple.crythst.api.blueprint.Blueprint blueprint = session.blueprint();
+            if (blueprint != null) {
+                final EditEngine.Result result = BlueprintService.paste(session,
+                        CommandSupport.level(context), blueprint, player.blockPosition());
+                Messages.send(player, Messages.success("Pasted " + blueprint.name()
+                        + "; " + result.summary()));
+                return 1;
+            }
             throw CommandErrors.NO_CLIPBOARD.create();
         }
         final List<io.mikaple.crythst.api.world.BlockChange> changes =
@@ -753,6 +772,67 @@ public final class WorldEditCommands {
                 CommandSupport.level(context), changes, changes.size(), 0, false, "paste");
         Messages.send(player, Messages.success("Pasted " + clipboard.describe()
                 + "; " + result.summary()));
+        return 1;
+    }
+
+    private static int place(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final CreativeSession session = CommandSupport.session(context);
+        final Clipboard clipboard = session.clipboard();
+        if (clipboard == null) {
+            final io.mikaple.crythst.api.blueprint.Blueprint blueprint = session.blueprint();
+            if (blueprint == null) {
+                throw CommandErrors.NO_CLIPBOARD.create();
+            }
+            final EditEngine.Result result = BlueprintService.paste(session,
+                    CommandSupport.level(context), blueprint, player.blockPosition());
+            Messages.send(player, Messages.success("Placed " + blueprint.name()
+                    + "; " + result.summary()));
+            return 1;
+        }
+        final List<io.mikaple.crythst.api.world.BlockChange> changes =
+                clipboard.pasteChanges(player.blockPosition(), true);
+        final EditEngine.Result result = EditEngine.applyChanges(session,
+                CommandSupport.level(context), changes, changes.size(), 0, false, "place");
+        Messages.send(player, Messages.success("Placed " + clipboard.describe()
+                + "; " + result.summary()));
+        return 1;
+    }
+
+    private static int showLimit(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        Messages.send(CommandSupport.player(context), Messages.info("Block limit: "
+                + CommandSupport.session(context).blockLimit()
+                + " fast=" + CommandSupport.session(context).fastMode()));
+        return 1;
+    }
+
+    private static int setLimit(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final int limit = IntegerArgumentType.getInteger(context, "blocks");
+        final CreativeSession session = CommandSupport.session(context);
+        session.setBlockLimit(limit);
+        Messages.send(CommandSupport.player(context),
+                Messages.success("Block limit: " + session.blockLimit()));
+        return 1;
+    }
+
+    private static int toggleFast(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final CreativeSession session = CommandSupport.session(context);
+        session.setFastMode(!session.fastMode());
+        Messages.send(CommandSupport.player(context),
+                Messages.success("Fast mode: " + session.fastMode()));
+        return 1;
+    }
+
+    private static int reload(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CreativeConfigs.reload();
+        AxiomConfigs.reload();
+        HeightmapRegistry.reload();
+        Messages.send(CommandSupport.player(context), Messages.success("Reloaded config"));
         return 1;
     }
 

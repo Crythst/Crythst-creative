@@ -7,6 +7,8 @@ import io.mikaple.crythst.creative.core.history.HistoryChange;
 import io.mikaple.crythst.creative.core.history.HistoryEntry;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
+import io.mikaple.crythst.creative.plot.Plot;
+import io.mikaple.crythst.creative.plot.PlotManager;
 import io.mikaple.crythst.creative.core.session.CreativeSession;
 import io.mikaple.crythst.integration.minecraft.world.WorldEditor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -80,6 +82,10 @@ public final class EditEngine {
             if (!seen.add(pos.asLong())) {
                 continue;
             }
+            if (!worldEditAllowed(level, pos)) {
+                skipped++;
+                continue;
+            }
             visited++;
             if (level.isOutsideBuildHeight(pos)) {
                 skipped++;
@@ -131,14 +137,20 @@ public final class EditEngine {
             return new Result(0, visited, skipped, limited, 0);
         }
         final List<HistoryChange> history = new ArrayList<>(requested.size());
+        final List<BlockChange> allowed = new ArrayList<>(requested.size());
         for (BlockChange change : requested) {
             final BlockPos pos = change.pos();
+            if (!worldEditAllowed(level, pos)) {
+                skipped++;
+                continue;
+            }
+            allowed.add(change);
             final BlockState current = level.getBlockState(pos);
             final CompoundTag before = captureBlockEntity(level, pos, current);
             history.add(new HistoryChange(pos, current, before, change.state(),
                     change.blockEntityData()));
         }
-        final WorldEditResult result = new WorldEditor(level, options).apply(requested);
+        final WorldEditResult result = new WorldEditor(level, options).apply(allowed);
         if (result.changed() > 0 && !session.fastMode()) {
             session.record(new HistoryEntry(level.dimension(), description, history));
         }
@@ -173,6 +185,11 @@ public final class EditEngine {
                 .apply(changes);
         return new Result(result.changed(), changes.size(), 0,
                 result.limitReached(), result.elapsedNanos());
+    }
+
+    private static boolean worldEditAllowed(ServerLevel level, BlockPos pos) {
+        final Plot plot = PlotManager.get(level).at(pos).orElse(null);
+        return plot == null || plot.booleanFlag("world.worldedit.allow");
     }
 
     private static @Nullable CompoundTag captureBlockEntity(ServerLevel level, BlockPos pos,

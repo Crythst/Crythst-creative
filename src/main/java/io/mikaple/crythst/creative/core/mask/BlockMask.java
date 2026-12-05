@@ -130,7 +130,7 @@ public interface BlockMask {
             BlockMask left = parseTerm();
             while (true) {
                 skipWhitespace();
-                if (peek('|')) {
+                if (peek('|') || peek(',')) {
                     index++;
                     left = left.or(parseTerm());
                 } else {
@@ -194,6 +194,9 @@ public interface BlockMask {
                 case "solid" -> solid();
                 case "liquid", "fluid" -> liquid();
                 case "#solid" -> solid();
+                case "#existing" -> (level, x, y, z, state) -> !state.isAir();
+                case "#surface" -> (level, x, y, z, state) -> !state.isAir()
+                        && level.state(x, y + 1, z).isAir();
                 default -> parseToken(token, lower);
             };
         }
@@ -205,6 +208,14 @@ public interface BlockMask {
                     throw CommandErrors.BAD_MASK.create();
                 }
                 return ofState(legacy);
+            }
+            if (lower.startsWith("%")) {
+                try {
+                    final double chance = Double.parseDouble(token.substring(1)) / 100.0;
+                    return (level, x, y, z, state) -> Math.random() < chance;
+                } catch (NumberFormatException error) {
+                    throw CommandErrors.BAD_MASK.create();
+                }
             }
             if (lower.startsWith("#")) {
                 final Identifier id = Identifier.tryParse(token.substring(1));

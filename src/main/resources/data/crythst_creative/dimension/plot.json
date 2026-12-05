@@ -27,6 +27,8 @@
       "wall_block": "minecraft:stone_slab",
       "claimed_wall_block": "minecraft:quartz_slab",
       "road_block": "minecraft:iron_block",
+      "plot_schematic": "",
+      "road_schematic": "",
       "spawn_mobs": false
     }
   }
