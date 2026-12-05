@@ -294,7 +294,7 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
-        if (!plot.canBuild(player.getUUID())) {
+        if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();
         }
         final String component = CommandSupport.lower(context, "component");
@@ -499,7 +499,7 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
-        if (!plot.canBuild(player.getUUID())) {
+        if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();
         }
         final List<BlockPos> positions = new ArrayList<>();
@@ -590,7 +590,7 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
-        if (!plot.canBuild(player.getUUID())) {
+        if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();
         }
         final String name = StringArgumentType.getString(context, "flag");
@@ -613,7 +613,7 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
-        if (!plot.canBuild(player.getUUID())) {
+        if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();
         }
         final String name = StringArgumentType.getString(context, "flag");
@@ -685,7 +685,7 @@ public final class PlotCommands {
 
     private static void requireOwner(ServerPlayer player, Plot plot)
             throws CommandSyntaxException {
-        if (!plot.isOwner(player.getUUID())) {
+        if (!PlotPermissions.canBypass(player) && !plot.isOwner(player.getUUID())) {
             throw NOT_OWNER.create();
         }
     }

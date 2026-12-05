@@ -39,6 +39,9 @@ public final class PlotProtection {
         if (plot == null) {
             return InteractionResult.PASS;
         }
+        if (PlotPermissions.canBypass(serverPlayer)) {
+            return InteractionResult.PASS;
+        }
         if (plot.isDenied(serverPlayer.getUUID())) {
             return InteractionResult.FAIL;
         }
@@ -68,6 +71,9 @@ public final class PlotProtection {
         if (plot == null) {
             return InteractionResult.PASS;
         }
+        if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID())) {
+            return InteractionResult.PASS;
+        }
         if (plot.isDenied(serverPlayer.getUUID())) {
             return InteractionResult.FAIL;
         }
@@ -88,6 +94,9 @@ public final class PlotProtection {
         if (plot == null) {
             return true;
         }
+        if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID())) {
+            return true;
+        }
         if (plot.isDenied(serverPlayer.getUUID())) {
             return false;
         }
@@ -106,6 +115,9 @@ public final class PlotProtection {
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(target.blockPosition()).orElse(null);
         if (plot == null) {
+            return InteractionResult.PASS;
+        }
+        if (PlotPermissions.canBypass(serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (plot.isDenied(serverPlayer.getUUID())) {
