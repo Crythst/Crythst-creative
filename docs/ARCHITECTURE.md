@@ -78,3 +78,19 @@ The MIT Axiom Paper Plugin is the behavioural reference. The Fabric port reuses
 Axiom client jar is All Rights Reserved and must not be a compile dependency or
 a source of copied code. See `docs/AXIOM.md` for the implemented handshake and
 the remaining phases.
+
+## Additional plugin ports
+
+- **Armor Stand Tools** (`ast`): `/ast` command tree for spawning, poses,
+  equipment, flags, copy/paste and movement of nearby armor stands.
+- **Arceon** (`arceon`): `/arceon`, `//wiki`, `//suggest`, `//colorreplace`,
+  `//typereplace`, `//wax`, `//fixconnect`, `//smear` and `//arcbrush`/`//ab`
+  as a brush entry. The full Arceon brush/tool catalog is still being ported.
+- **ezEdits** (`ezedits`): `//ezsmooth` and `//eznoise` over the shared
+  selection/edit engine; additional ezEdits commands can use the same core.
+- **goPaint** (`gopaint`): `/gopaint`/`/gp` controls over the shared brush
+  settings, including surface mode (`#surface` mask), brush selection, radius
+  and pattern.
+
+All new permission roots are under `crythst.creative.<module>` and fall back to
+gamemaster/OP.

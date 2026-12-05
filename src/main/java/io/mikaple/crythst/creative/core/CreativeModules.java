@@ -2,11 +2,15 @@ package io.mikaple.crythst.creative.core;
 
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.permission.VanillaPermissionsModule;
+import io.mikaple.crythst.creative.arceon.ArceonModule;
+import io.mikaple.crythst.creative.ast.AstModule;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.blueprint.BlueprintModule;
 import io.mikaple.crythst.creative.brush.BrushModule;
 import io.mikaple.crythst.creative.favs.FavsModule;
+import io.mikaple.crythst.creative.ezedits.EzEditsModule;
 import io.mikaple.crythst.creative.gobrush.GoBrushModule;
+import io.mikaple.crythst.creative.gopaint.GoPaintModule;
 import io.mikaple.crythst.creative.plot.PlotModule;
 import io.mikaple.crythst.creative.worldedit.WorldEditModule;
 
@@ -29,6 +33,10 @@ public final class CreativeModules {
             new GoBrushModule(),
             new BlueprintModule(),
             new AxiomModule(),
+            new AstModule(),
+            new ArceonModule(),
+            new EzEditsModule(),
+            new GoPaintModule(),
             new PlotModule(),
             new VanillaPermissionsModule()
     );

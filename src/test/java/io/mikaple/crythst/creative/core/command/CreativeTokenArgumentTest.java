@@ -7,7 +7,11 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
+import io.mikaple.crythst.creative.arceon.ArceonCommands;
+import io.mikaple.crythst.creative.ast.AstCommands;
 import io.mikaple.crythst.creative.axiom.AxiomCommands;
+import io.mikaple.crythst.creative.ezedits.EzEditsCommands;
+import io.mikaple.crythst.creative.gopaint.GoPaintCommands;
 import io.mikaple.crythst.creative.brush.BrushCommands;
 import io.mikaple.crythst.creative.plot.PlotCommands;
 import io.mikaple.crythst.creative.worldedit.WorldEditCommands;
@@ -90,6 +94,10 @@ class CreativeTokenArgumentTest {
         BrushCommands.register(dispatcher);
         PlotCommands.register(dispatcher);
         AxiomCommands.register(dispatcher);
+        AstCommands.register(dispatcher);
+        ArceonCommands.register(dispatcher);
+        EzEditsCommands.register(dispatcher);
+        GoPaintCommands.register(dispatcher);
 
         final Set<ArgumentType<?>> types = new LinkedHashSet<>();
         final Deque<CommandNode<CommandSourceStack>> pending = new ArrayDeque<>();
@@ -120,6 +128,10 @@ class CreativeTokenArgumentTest {
         BrushCommands.register(dispatcher);
         PlotCommands.register(dispatcher);
         AxiomCommands.register(dispatcher);
+        AstCommands.register(dispatcher);
+        ArceonCommands.register(dispatcher);
+        EzEditsCommands.register(dispatcher);
+        GoPaintCommands.register(dispatcher);
 
         final ClientboundCommandsPacket packet = new ClientboundCommandsPacket(
                 dispatcher.getRoot(), new TestNodeInspector());
@@ -141,6 +153,12 @@ class CreativeTokenArgumentTest {
         assertNotNull(root.getChild("brush"), "/brush is missing from the decoded tree");
         assertNotNull(root.getChild("axiomhandshake"),
                 "/axiomhandshake is missing from the decoded tree");
+        assertNotNull(root.getChild("ast"), "/ast is missing from the decoded tree");
+        assertNotNull(root.getChild("//colorreplace"),
+                "//colorreplace is missing from the decoded tree");
+        assertNotNull(root.getChild("//ez"), "//ez is missing from the decoded tree");
+        assertNotNull(root.getChild("gopaint"),
+                "/gopaint is missing from the decoded tree");
         final var pNode = root.getChild("p");
         assertNotNull(pNode, "/p is missing");
         assertNotNull(pNode.getRedirect(), "/p is not a redirect");

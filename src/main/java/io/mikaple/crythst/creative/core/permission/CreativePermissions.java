@@ -19,6 +19,10 @@ public final class CreativePermissions {
     public static final String BRUSH = ROOT + ".brush";
     public static final String PLOT = ROOT + ".plot";
     public static final String AXIOM = ROOT + ".axiom";
+    public static final String AST = ROOT + ".ast";
+    public static final String ARCEON = ROOT + ".arceon";
+    public static final String EZEDITS = ROOT + ".ezedits";
+    public static final String GOPAINT = ROOT + ".gopaint";
 
     private CreativePermissions() {
     }

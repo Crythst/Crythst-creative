@@ -18,6 +18,8 @@ Implemented:
 - GoBrush-style heightmap brushes (`/gb size|intensity|brush|toggle|...`);
 - default vanilla client permissions for F3+F4 gamemode switching and the
   debug stick, while server-side plot protection still applies;
+- Armor Stand Tools (`/ast`), Arceon tool subset, ezEdits smoothing/noise and
+  goPaint surface-painting commands on top of the shared edit engine;
 - plot claims, members and the full PlotSquared 7.x flag catalog with clearer
   canonical names, `en_us`/`zh_cn` translation keys and paginated
   `/plot flag list [category] [page]`;
@@ -76,6 +78,17 @@ Gradle itself must run on JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
 /plot flag list | /plot flag info pvp
 //schematic list | info <file> | load <file> | paste [pos] | save <name> [sponge|vanilla|axiom]
 /creative dimensions
+```
+
+Plugin command surfaces:
+
+```text
+/ast | /armorstand | /armorstandtools
+/arceon | /arc
+//colorreplace <from> <to> | //typereplace <from> <to>
+//wax | //fixconnect | //smear <amount> [direction]
+//ezsmooth [radius] | //eznoise <pattern>
+/gopaint | /gp surface <true|false> | /gp brush <name> | /gp size <radius>
 ```
 
 Plugin-style aliases are registered as well: `/worldedit`, `/fawe`,
