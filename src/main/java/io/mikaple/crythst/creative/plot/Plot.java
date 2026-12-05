@@ -1,0 +1,266 @@
+package io.mikaple.crythst.creative.plot;
+
+import io.mikaple.crythst.api.world.RegionBounds;
+import io.mikaple.crythst.creative.plot.flag.PlotFlag;
+import io.mikaple.crythst.creative.plot.flag.PlotFlagRegistry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Plot metadata stored independently of world generation.
+ *
+ * <p>A plot is simply a claimed cuboid plus owner/trust/deny lists and flags.
+ * Roads, walls, plot grids and chunk generators are deliberately out of scope
+ * until Crythst's world-generation API is ready.</p>
+ */
+public final class Plot {
+    private final long id;
+    private final ResourceKey<Level> dimension;
+    private final RegionBounds bounds;
+    private UUID owner;
+    private String ownerName;
+    private final Set<UUID> trusted = new LinkedHashSet<>();
+    private final Set<UUID> denied = new LinkedHashSet<>();
+    private final Map<String, String> flags = new LinkedHashMap<>();
+    private String alias;
+
+    public Plot(long id, ResourceKey<Level> dimension, RegionBounds bounds,
+                UUID owner, String ownerName) {
+        this.id = id;
+        this.dimension = Objects.requireNonNull(dimension, "dimension");
+        this.bounds = Objects.requireNonNull(bounds, "bounds");
+        this.owner = Objects.requireNonNull(owner, "owner");
+        this.ownerName = ownerName == null ? "" : ownerName;
+    }
+
+    public long id() {
+        return id;
+    }
+
+    public ResourceKey<Level> dimension() {
+        return dimension;
+    }
+
+    public RegionBounds bounds() {
+        return bounds;
+    }
+
+    public UUID owner() {
+        return owner;
+    }
+
+    public String ownerName() {
+        return ownerName;
+    }
+
+    public void setOwner(UUID owner, String ownerName) {
+        this.owner = Objects.requireNonNull(owner, "owner");
+        this.ownerName = ownerName == null ? "" : ownerName;
+    }
+
+    public String alias() {
+        return alias;
+    }
+
+    public void setAlias(String alias) {
+        this.alias = alias == null || alias.isBlank() ? null : alias.trim();
+    }
+
+    public Set<UUID> trusted() {
+        return Set.copyOf(trusted);
+    }
+
+    public Set<UUID> denied() {
+        return Set.copyOf(denied);
+    }
+
+    public boolean isOwner(UUID uuid) {
+        return owner.equals(uuid);
+    }
+
+    public boolean isTrusted(UUID uuid) {
+        return trusted.contains(uuid);
+    }
+
+    public boolean isDenied(UUID uuid) {
+        return denied.contains(uuid);
+    }
+
+    public boolean canBuild(UUID uuid) {
+        return isOwner(uuid) || isTrusted(uuid);
+    }
+
+    public void trust(UUID uuid) {
+        denied.remove(uuid);
+        trusted.add(uuid);
+    }
+
+    public void untrust(UUID uuid) {
+        trusted.remove(uuid);
+    }
+
+    public void deny(UUID uuid) {
+        trusted.remove(uuid);
+        denied.add(uuid);
+    }
+
+    public void undeny(UUID uuid) {
+        denied.remove(uuid);
+    }
+
+    public boolean contains(BlockPos pos) {
+        return bounds.contains(pos);
+    }
+
+    public boolean intersects(RegionBounds other) {
+        return bounds.intersects(other);
+    }
+
+    /** Stored override, or the registry default when absent. */
+    public String flagValue(String flagName) {
+        final PlotFlag flag = PlotFlagRegistry.resolve(flagName).orElse(null);
+        if (flag == null) {
+            return null;
+        }
+        return flags.getOrDefault(flag.id(), flag.defaultValue());
+    }
+
+    public boolean booleanFlag(String flagName) {
+        final String value = flagValue(flagName);
+        return value != null && Boolean.parseBoolean(value);
+    }
+
+    public int intFlag(String flagName) {
+        final String value = flagValue(flagName);
+        if (value == null) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    public Map<String, String> flags() {
+        return Map.copyOf(flags);
+    }
+
+    /** Sets a flag using either its canonical id or an old alias. */
+    public Optional<String> setFlag(String flagName, String rawValue) {
+        final PlotFlag flag = PlotFlagRegistry.resolve(flagName).orElse(null);
+        if (flag == null) {
+            return Optional.empty();
+        }
+        flags.put(flag.id(), flag.coerce(rawValue));
+        return Optional.of(flag.id());
+    }
+
+    public boolean removeFlag(String flagName) {
+        final PlotFlag flag = PlotFlagRegistry.resolve(flagName).orElse(null);
+        return flag != null && flags.remove(flag.id()) != null;
+    }
+
+    public void clearFlags() {
+        flags.clear();
+    }
+
+    public BlockPos center() {
+        final int x = (bounds.west() + bounds.east()) / 2;
+        final int z = (bounds.north() + bounds.south()) / 2;
+        return new BlockPos(x, bounds.hasYRange() ? bounds.maxY() + 1 : 64, z);
+    }
+
+    public CompoundTag toTag() {
+        final CompoundTag tag = new CompoundTag();
+        tag.putLong("Id", id);
+        tag.putString("Dimension", dimension.identifier().toString());
+        tag.put("Bounds", bounds.toTag());
+        tag.putString("Owner", owner.toString());
+        tag.putString("OwnerName", ownerName);
+        if (alias != null) {
+            tag.putString("Alias", alias);
+        }
+        final ListTag trustedList = new ListTag();
+        for (UUID uuid : trusted) {
+            trustedList.add(StringTag.valueOf(uuid.toString()));
+        }
+        tag.put("Trusted", trustedList);
+        final ListTag deniedList = new ListTag();
+        for (UUID uuid : denied) {
+            deniedList.add(StringTag.valueOf(uuid.toString()));
+        }
+        tag.put("Denied", deniedList);
+        final CompoundTag flagTag = new CompoundTag();
+        flags.forEach(flagTag::putString);
+        tag.put("Flags", flagTag);
+        return tag;
+    }
+
+    public static Plot fromTag(CompoundTag tag) {
+        final Identifier dimensionId = Identifier.tryParse(tag.getStringOr("Dimension", ""));
+        if (dimensionId == null) {
+            throw new IllegalArgumentException("plot has no valid Dimension");
+        }
+        final UUID owner;
+        try {
+            owner = UUID.fromString(tag.getStringOr("Owner", ""));
+        } catch (IllegalArgumentException error) {
+            throw new IllegalArgumentException("plot has no valid Owner");
+        }
+        final Plot plot = new Plot(
+                tag.getLongOr("Id", 0L),
+                ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimensionId),
+                RegionBounds.fromTag(tag.getCompoundOrEmpty("Bounds")),
+                owner,
+                tag.getStringOr("OwnerName", ""));
+        plot.setAlias(tag.getStringOr("Alias", ""));
+        for (int i = 0; i < tag.getListOrEmpty("Trusted").size(); i++) {
+            final String value = tag.getListOrEmpty("Trusted").getString(i).orElse("");
+            try {
+                plot.trusted.add(UUID.fromString(value));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        for (int i = 0; i < tag.getListOrEmpty("Denied").size(); i++) {
+            final String value = tag.getListOrEmpty("Denied").getString(i).orElse("");
+            try {
+                plot.denied.add(UUID.fromString(value));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        final CompoundTag flagTag = tag.getCompoundOrEmpty("Flags");
+        for (String key : flagTag.keySet()) {
+            flagTag.getString(key).ifPresent(value -> {
+                final PlotFlag flag = PlotFlagRegistry.resolve(key).orElse(null);
+                if (flag != null) {
+                    try {
+                        plot.flags.put(flag.id(), flag.coerce(value));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            });
+        }
+        return plot;
+    }
+
+    public String describe() {
+        return "#" + id + (alias == null ? "" : " (" + alias + ")")
+                + " owner=" + ownerName + " bounds=" + bounds.describe();
+    }
+}

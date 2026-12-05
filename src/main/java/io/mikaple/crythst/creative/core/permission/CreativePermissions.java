@@ -1,0 +1,39 @@
+package io.mikaple.crythst.creative.core.permission;
+
+import io.mikaple.crythst.api.perm.Perms;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Permission checks shared by every port.
+ *
+ * <p>Crythst's permission model is the source of truth when configured.
+ * Vanilla permission level 2 (gamemaster/op) is accepted as a fallback so a
+ * fresh single-player world or test server does not need a config file before
+ * building.</p>
+ */
+public final class CreativePermissions {
+    public static final String ROOT = "crythst.creative";
+    public static final String WORLD_EDIT = ROOT + ".worldedit";
+    public static final String BRUSH = ROOT + ".brush";
+    public static final String PLOT = ROOT + ".plot";
+    public static final String AXIOM = ROOT + ".axiom";
+
+    private CreativePermissions() {
+    }
+
+    public static boolean allowed(CommandSourceStack source, String node) {
+        if (Commands.LEVEL_GAMEMASTERS.check(source.permissions())) {
+            return true;
+        }
+        return Perms.has(source, node);
+    }
+
+    public static boolean allowed(ServerPlayer player, String node) {
+        if (Commands.LEVEL_GAMEMASTERS.check(player.permissions())) {
+            return true;
+        }
+        return Perms.has(player, node);
+    }
+}

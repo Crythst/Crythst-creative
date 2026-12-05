@@ -1,0 +1,111 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom' version '1.18-SNAPSHOT'
+}
+
+group = 'io.mikaple.crythst.creative'
+version = project.mod_version
+
+base {
+    archivesName = "crythst-creative-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
+}
+
+// Crythst is a sibling project, not a published Maven artifact. Compile and
+// run against its built (named-mappings) development jar. A release build only
+// needs the Crythst mod installed at runtime, because Loom remaps our own
+// classes to intermediary; the library itself is never bundled.
+def crythstJar = providers.gradleProperty('crythst_jar').getOrElse(
+        "${rootDir}/../Crythst/build/libs/crythst-${minecraft_version}-${crythst_version}.jar")
+if (!file(crythstJar).isFile()) {
+    throw new GradleException(
+            "Crythst development jar not found: ${crythstJar}\n" +
+            "Build it with: (cd ../Crythst && ./gradlew build -x test)\n" +
+            "or pass -Pcrythst_jar=/absolute/path/to/crythst.jar")
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+
+    // The jar is a normal named-mappings mod jar, so a file dependency is
+    // enough for both compile and dev runtime. Do not `include` it: Crythst is
+    // a separate mod that the user installs.
+    implementation files(crythstJar)
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+loom {
+    mods {
+        crythst_creative {
+            sourceSet sourceSets.main
+        }
+    }
+    runs {
+        client {
+            client()
+            name = 'Crythst Creative Client'
+            runDir = 'runs/client'
+            vmArgs '-Xms512m', '-Xmx2G'
+        }
+        server {
+            server()
+            name = 'Crythst Creative Server'
+            runDir = 'runs/server'
+            vmArgs '-Xms512m', '-Xmx2G'
+        }
+    }
+}
+
+tasks.named('processResources').configure {
+    def properties = [
+            version              : project.version,
+            mod_id               : project.mod_id,
+            mod_name             : project.mod_name,
+            mod_author           : project.mod_author,
+            description          : project.description,
+            license              : project.license,
+            mod_environment      : project.mod_environment,
+            minecraft_version    : project.minecraft_version,
+            fabric_loader_version: project.fabric_loader_version,
+            fabric_version       : project.fabric_version
+    ]
+    inputs.properties(properties)
+    filesMatching(['fabric.mod.json']) {
+        expand properties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = java_version as int
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    from('LICENSE') {
+        rename { 'LICENSE-crythst-creative' }
+    }
+    from('THIRD_PARTY_NOTICES.md')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+test {
+    useJUnitPlatform()
+}

@@ -1,0 +1,50 @@
+package io.mikaple.crythst.creative.core;
+
+import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.creative.brush.BrushModule;
+import io.mikaple.crythst.creative.plot.PlotModule;
+import io.mikaple.crythst.creative.worldedit.WorldEditModule;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Ordered feature-module registry.
+ *
+ * <p>Every port (WorldEdit, Axiom, GoBrush, VoxelSniper, PlotSquared) is a
+ * module that only contributes commands, listeners and data on top of the
+ * shared core. Modules are initialized once and must not depend on one another
+ * directly; shared behaviour lives in {@code core}.</p>
+ */
+public final class CreativeModules {
+    private static final List<CreativeModule> MODULES = List.of(
+            new WorldEditModule(),
+            new BrushModule(),
+            new PlotModule()
+    );
+    private static final List<CreativeModule> INITIALIZED = new ArrayList<>();
+    private static boolean initialized;
+
+    private CreativeModules() {
+    }
+
+    public static synchronized void initialize() {
+        if (initialized) {
+            return;
+        }
+        initialized = true;
+        for (CreativeModule module : MODULES) {
+            try {
+                module.initialize();
+                INITIALIZED.add(module);
+                CrythstCreative.LOGGER.info("Creative module enabled: {}", module.id());
+            } catch (RuntimeException error) {
+                CrythstCreative.LOGGER.error("Creative module failed: {}", module.id(), error);
+            }
+        }
+    }
+
+    public static synchronized List<CreativeModule> initialized() {
+        return List.copyOf(INITIALIZED);
+    }
+}

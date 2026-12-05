@@ -1,0 +1,42 @@
+package io.mikaple.crythst.creative.brush;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+/** Registry shared by GoBrush-style and VoxelSniper-style commands. */
+public final class BrushRegistry {
+    private static final Map<String, Brush> BRUSHES = new LinkedHashMap<>();
+
+    static {
+        register(new SphereBrush(false), "sphere", "ball", "sniper-ball");
+        register(new SphereBrush(true), "hsphere", "hollow-sphere");
+        register(new CylinderBrush(false), "cylinder", "cyl", "disc", "sniper-disc");
+        register(new CylinderBrush(true), "hcylinder", "hcyl", "hollow-cylinder");
+        register(new CubeBrush(false), "cube", "cuboid", "sniper-voxel");
+        register(new CubeBrush(true), "hcube", "hollow-cube");
+        register(new SingleBrush(), "single", "voxel", "point");
+        register(new ConeBrush(), "cone", "sniper-cone");
+    }
+
+    private BrushRegistry() {
+    }
+
+    public static void register(Brush brush, String... aliases) {
+        BRUSHES.put(brush.id().toLowerCase(Locale.ROOT), brush);
+        for (String alias : aliases) {
+            BRUSHES.put(alias.toLowerCase(Locale.ROOT), brush);
+        }
+    }
+
+    public static Optional<Brush> find(String name) {
+        return name == null ? Optional.empty()
+                : Optional.ofNullable(BRUSHES.get(name.trim().toLowerCase(Locale.ROOT)));
+    }
+
+    public static List<String> names() {
+        return BRUSHES.keySet().stream().sorted().toList();
+    }
+}
