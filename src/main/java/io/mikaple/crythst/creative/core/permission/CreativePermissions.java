@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.core.permission;
 
 import io.mikaple.crythst.api.perm.Perms;
+import io.mikaple.crythst.creative.core.config.CreativeConfigs;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,14 +29,31 @@ public final class CreativePermissions {
     }
 
     public static boolean allowed(CommandSourceStack source, String node) {
-        if (Commands.LEVEL_GAMEMASTERS.check(source.permissions())) {
+        if (Commands.LEVEL_GAMEMASTERS.check(source.permissions())
+                || defaultAllowed(node)) {
             return true;
         }
         return Perms.has(source, node);
     }
 
+    private static boolean defaultAllowed(String node) {
+        for (String entry : CreativeConfigs.get().defaultPermissions) {
+            if (entry.equals(node) || entry.equals("*")) {
+                return true;
+            }
+            if (entry.endsWith(".*")) {
+                final String prefix = entry.substring(0, entry.length() - 2);
+                if (node.equals(prefix) || node.startsWith(prefix + ".")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static boolean allowed(ServerPlayer player, String node) {
-        if (Commands.LEVEL_GAMEMASTERS.check(player.permissions())) {
+        if (Commands.LEVEL_GAMEMASTERS.check(player.permissions())
+                || defaultAllowed(node)) {
             return true;
         }
         return Perms.has(player, node);

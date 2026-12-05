@@ -238,3 +238,15 @@ state is transient.
 plot actually forced it. Crossing a road, an unclaimed cell or a plot with the
 default flight/gamemode flags therefore leaves the player's current flight
 state untouched. This fixes flight resets when moving between plots.
+
+### Default plot permissions
+
+`config/crythst/creative.json` grants the claim/auto permission to every player
+by default:
+
+```json
+"defaultPermissions": ["crythst.creative.plot.claim"]
+```
+
+Remove that entry (or replace it with explicit Crythst permission nodes) to
+restrict plot claiming. No admin/bypass node is granted by default.

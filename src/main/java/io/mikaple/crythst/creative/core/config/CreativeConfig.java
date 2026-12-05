@@ -16,6 +16,13 @@ public final class CreativeConfig {
             "minecraft:overworld", "crythst_creative:plot"));
     /** Fake client-side GAMEMASTER permissions for F3+F4 and the debug stick. */
     public boolean defaultVanillaPermissions = true;
+    /**
+     * Permission nodes granted to every player unless the server removes them.
+     * Plot commands are player-facing and usable by default; server owners can
+     * remove entries to restrict them through the Crythst permission module.
+     */
+    public List<String> defaultPermissions = new ArrayList<>(List.of(
+            "crythst.creative.plot.claim"));
     /** Let headless pistons remove only their own plot's boundary wall. */
     public boolean allowHeadlessPistonBoundaryBreak = true;
     public PlotWorld plotWorld = new PlotWorld();
@@ -58,6 +65,10 @@ public final class CreativeConfig {
             enabledDimensions.add("minecraft:overworld");
             enabledDimensions.add("crythst_creative:plot");
         }
+        if (defaultPermissions == null) {
+            defaultPermissions = new ArrayList<>(List.of("crythst.creative.plot.claim"));
+        }
+        defaultPermissions.removeIf(value -> value == null || value.isBlank());
         if (plotWorld == null) {
             plotWorld = new PlotWorld();
         }
@@ -78,6 +89,7 @@ public final class CreativeConfig {
         final CreativeConfig copy = new CreativeConfig();
         copy.enabledDimensions = new ArrayList<>(enabledDimensions);
         copy.defaultVanillaPermissions = defaultVanillaPermissions;
+        copy.defaultPermissions = new ArrayList<>(defaultPermissions);
         copy.allowHeadlessPistonBoundaryBreak = allowHeadlessPistonBoundaryBreak;
         final PlotWorld source = plotWorld;
         final PlotWorld target = new PlotWorld();
