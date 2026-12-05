@@ -42,6 +42,37 @@ class PlotTest {
     }
 
     @Test
+    void nameFallbackKeepsAccessAfterOfflineUuidChange() {
+        final UUID oldOwner = UUID.randomUUID();
+        final Plot plot = new Plot(6L, OVERWORLD,
+                new RegionBounds(0, 0, 15, 15, 0, 64), oldOwner, "Alice");
+        assertTrue(plot.isOwner(UUID.randomUUID(), "alice"));
+        assertFalse(plot.isOwner(UUID.randomUUID(), "Bob"));
+
+        final UUID oldFriend = UUID.randomUUID();
+        plot.trust(oldFriend, "Bob");
+        assertTrue(plot.canBuild(UUID.randomUUID(), "bob"));
+        assertTrue(plot.isTrusted(oldFriend));
+
+        final Plot copy = Plot.fromTag(plot.toTag());
+        assertTrue(copy.canBuild(UUID.randomUUID(), "Alice"));
+        assertTrue(copy.canBuild(UUID.randomUUID(), "Bob"));
+
+        copy.untrust(UUID.randomUUID(), "Bob");
+        assertFalse(copy.canBuild(oldFriend, "Bob"));
+    }
+
+    @Test
+    void nameFallbackAppliesToDeniedPlayers() {
+        final Plot plot = new Plot(7L, OVERWORLD,
+                new RegionBounds(0, 0, 15, 15, 0, 64),
+                UUID.randomUUID(), "owner");
+        plot.deny(UUID.randomUUID(), "Griefer");
+        assertTrue(plot.isDenied(UUID.randomUUID(), "griefer"));
+        assertFalse(plot.isDenied(UUID.randomUUID(), "Friend"));
+    }
+
+    @Test
     void aliasesWriteCanonicalFlags() {
         final Plot plot = new Plot(1L, OVERWORLD,
                 new RegionBounds(0, 0, 15, 15, 0, 64),

@@ -380,7 +380,7 @@ public final class PlotCommands {
     private static int list(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final List<Plot> plots = PlotManager.get(player.level()).store().ownedBy(player.getUUID());
+        final List<Plot> plots = PlotManager.get(player.level()).store().ownedBy(player.getUUID(), player.getScoreboardName());
         if (plots.isEmpty()) {
             Messages.send(player, Messages.info("You do not own any plots"));
             return 1;
@@ -396,7 +396,7 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final PlotManager manager = PlotManager.get(player.level());
         final Optional<Plot> here = manager.at(player.blockPosition());
-        final Plot plot = here.or(() -> manager.store().ownedBy(player.getUUID()).stream()
+        final Plot plot = here.or(() -> manager.store().ownedBy(player.getUUID(), player.getScoreboardName()).stream()
                         .findFirst())
                 .orElseThrow(NO_PLOT::create);
         teleportToPlot(player, plot);
@@ -408,7 +408,7 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final ServerPlayer target = target(context, StringArgumentType.getString(context, "player"));
         final Plot plot = PlotManager.get(target.level()).store()
-                .ownedBy(target.getUUID()).stream().findFirst()
+                .ownedBy(target.getUUID(), target.getScoreboardName()).stream().findFirst()
                 .orElseThrow(() -> new SimpleCommandExceptionType(
                         Component.literal("That player has no plot")).create());
         if (!plot.dimension().equals(player.level().dimension())) {
@@ -426,9 +426,9 @@ public final class PlotCommands {
         requireOwner(player, plot);
         final ServerPlayer target = target(context, StringArgumentType.getString(context, "player"));
         if (add) {
-            plot.trust(target.getUUID());
+            plot.trust(target.getUUID(), target.getScoreboardName());
         } else {
-            plot.untrust(target.getUUID());
+            plot.untrust(target.getUUID(), target.getScoreboardName());
         }
         PlotManager.get(player.level()).changed();
         Messages.send(player, Messages.success((add ? "Trusted " : "Untrusted ")
@@ -443,9 +443,9 @@ public final class PlotCommands {
         requireOwner(player, plot);
         final ServerPlayer target = target(context, StringArgumentType.getString(context, "player"));
         if (add) {
-            plot.deny(target.getUUID());
+            plot.deny(target.getUUID(), target.getScoreboardName());
         } else {
-            plot.undeny(target.getUUID());
+            plot.undeny(target.getUUID(), target.getScoreboardName());
         }
         PlotManager.get(player.level()).changed();
         Messages.send(player, Messages.success((add ? "Denied " : "Undenied ")
@@ -685,7 +685,7 @@ public final class PlotCommands {
 
     private static void requireOwner(ServerPlayer player, Plot plot)
             throws CommandSyntaxException {
-        if (!PlotPermissions.canBypass(player) && !plot.isOwner(player.getUUID())) {
+        if (!PlotPermissions.canBypass(player) && !plot.isOwner(player.getUUID(), player.getScoreboardName())) {
             throw NOT_OWNER.create();
         }
     }

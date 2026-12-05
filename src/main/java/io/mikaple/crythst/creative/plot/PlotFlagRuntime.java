@@ -72,7 +72,7 @@ public final class PlotFlagRuntime {
     }
 
     private static String staticKey(ServerPlayer player, Plot plot) {
-        final boolean ownerSide = plot.canBuild(player.getUUID());
+        final boolean ownerSide = plot.canBuild(player.getUUID(), player.getScoreboardName());
         return plot.flagValue(ownerSide ? "player.gamemode.owner"
                         : "player.gamemode.guest")
                 + "|" + plot.flagValue("movement.flight.mode")
@@ -81,7 +81,7 @@ public final class PlotFlagRuntime {
     }
 
     private static void applyStatic(ServerPlayer player, Plot plot) {
-        final boolean ownerSide = plot.canBuild(player.getUUID());
+        final boolean ownerSide = plot.canBuild(player.getUUID(), player.getScoreboardName());
         String gamemode = plot.flagValue(ownerSide
                 ? "player.gamemode.owner" : "player.gamemode.guest");
         if ((gamemode == null || gamemode.equals("default"))

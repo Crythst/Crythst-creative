@@ -87,3 +87,12 @@ Axiom rejected <player>: ...
 - `Protocol mismatch`: client and server Minecraft protocol versions differ.
 - Data-version mismatch is now only a warning; it no longer fails the
   handshake.
+
+## No-clip
+
+Axiom's no-clip capability is client-driven, but vanilla still teleports a
+player back when the received position collides with blocks. `ServerGamePacketListenerImplMixin`
+skips those movement-collision and speed rejections for an active Axiom player
+who is flying, matching AxiomPaper's `PlayerFailMoveEvent` bypass. Players must
+be in creative/spectator flight, and the server must have completed the Axiom
+handshake.

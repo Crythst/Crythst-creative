@@ -34,8 +34,10 @@ public final class Plot {
     private final RegionBounds bounds;
     private UUID owner;
     private String ownerName;
-    private final Set<UUID> trusted = new LinkedHashSet<>();
-    private final Set<UUID> denied = new LinkedHashSet<>();
+    // UUID -> last known player name. Names are also authoritative so an
+    // offline-mode UUID change does not silently drop owner/member access.
+    private final Map<UUID, String> trusted = new LinkedHashMap<>();
+    private final Map<UUID, String> denied = new LinkedHashMap<>();
     private final Map<String, String> flags = new LinkedHashMap<>();
     private String alias;
 
@@ -87,27 +89,44 @@ public final class Plot {
     }
 
     public Set<UUID> trusted() {
-        return Set.copyOf(trusted);
+        return Set.copyOf(trusted.keySet());
     }
 
     public Set<UUID> denied() {
-        return Set.copyOf(denied);
+        return Set.copyOf(denied.keySet());
     }
 
     public boolean isOwner(UUID uuid) {
         return owner.equals(uuid);
     }
 
+    /** Owner check by UUID or by name, for offline-mode UUID changes. */
+    public boolean isOwner(UUID uuid, String name) {
+        return isOwner(uuid) || sameName(ownerName, name);
+    }
+
     public boolean isTrusted(UUID uuid) {
-        return trusted.contains(uuid);
+        return trusted.containsKey(uuid);
+    }
+
+    public boolean isTrusted(UUID uuid, String name) {
+        return isTrusted(uuid) || containsName(trusted, name);
     }
 
     public boolean isDenied(UUID uuid) {
-        return denied.contains(uuid);
+        return denied.containsKey(uuid);
+    }
+
+    public boolean isDenied(UUID uuid, String name) {
+        return isDenied(uuid) || containsName(denied, name);
     }
 
     public boolean canBuild(UUID uuid) {
         return isOwner(uuid) || isTrusted(uuid);
+    }
+
+    public boolean canBuild(UUID uuid, String name) {
+        return isOwner(uuid, name) || isTrusted(uuid, name);
     }
 
     /** Whether a block-list flag (for example {@code build.block.break.allowlist}) allows this state. */
@@ -139,21 +158,74 @@ public final class Plot {
     }
 
     public void trust(UUID uuid) {
+        trust(uuid, trusted.getOrDefault(uuid, ""));
+    }
+
+    public void trust(UUID uuid, String name) {
+        removeName(denied, name);
         denied.remove(uuid);
-        trusted.add(uuid);
+        trusted.put(uuid, cleanName(name));
     }
 
     public void untrust(UUID uuid) {
         trusted.remove(uuid);
     }
 
-    public void deny(UUID uuid) {
+    public void untrust(UUID uuid, String name) {
         trusted.remove(uuid);
-        denied.add(uuid);
+        removeName(trusted, name);
+    }
+
+    public void deny(UUID uuid) {
+        deny(uuid, denied.getOrDefault(uuid, ""));
+    }
+
+    public void deny(UUID uuid, String name) {
+        removeName(trusted, name);
+        trusted.remove(uuid);
+        denied.put(uuid, cleanName(name));
     }
 
     public void undeny(UUID uuid) {
         denied.remove(uuid);
+    }
+
+    public void undeny(UUID uuid, String name) {
+        denied.remove(uuid);
+        removeName(denied, name);
+    }
+
+    private static String cleanName(String name) {
+        return name == null ? "" : name.trim();
+    }
+
+    private static boolean sameName(String first, String second) {
+        if (first == null || second == null) {
+            return false;
+        }
+        final String trimmedFirst = first.trim();
+        final String trimmedSecond = second.trim();
+        return !trimmedFirst.isEmpty() && !trimmedSecond.isEmpty()
+                && trimmedFirst.equalsIgnoreCase(trimmedSecond);
+    }
+
+    private static boolean containsName(Map<UUID, String> entries, String name) {
+        if (name == null || name.isBlank()) {
+            return false;
+        }
+        for (String stored : entries.values()) {
+            if (sameName(stored, name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void removeName(Map<UUID, String> entries, String name) {
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        entries.entrySet().removeIf(entry -> sameName(entry.getValue(), name));
     }
 
     public boolean contains(BlockPos pos) {
@@ -254,15 +326,21 @@ public final class Plot {
             tag.putString("Alias", alias);
         }
         final ListTag trustedList = new ListTag();
-        for (UUID uuid : trusted) {
-            trustedList.add(StringTag.valueOf(uuid.toString()));
+        final ListTag trustedNames = new ListTag();
+        for (Map.Entry<UUID, String> entry : trusted.entrySet()) {
+            trustedList.add(StringTag.valueOf(entry.getKey().toString()));
+            trustedNames.add(StringTag.valueOf(cleanName(entry.getValue())));
         }
         tag.put("Trusted", trustedList);
+        tag.put("TrustedNames", trustedNames);
         final ListTag deniedList = new ListTag();
-        for (UUID uuid : denied) {
-            deniedList.add(StringTag.valueOf(uuid.toString()));
+        final ListTag deniedNames = new ListTag();
+        for (Map.Entry<UUID, String> entry : denied.entrySet()) {
+            deniedList.add(StringTag.valueOf(entry.getKey().toString()));
+            deniedNames.add(StringTag.valueOf(cleanName(entry.getValue())));
         }
         tag.put("Denied", deniedList);
+        tag.put("DeniedNames", deniedNames);
         final CompoundTag flagTag = new CompoundTag();
         flags.forEach(flagTag::putString);
         tag.put("Flags", flagTag);
@@ -287,17 +365,23 @@ public final class Plot {
                 owner,
                 tag.getStringOr("OwnerName", ""));
         plot.setAlias(tag.getStringOr("Alias", ""));
-        for (int i = 0; i < tag.getListOrEmpty("Trusted").size(); i++) {
-            final String value = tag.getListOrEmpty("Trusted").getString(i).orElse("");
+        final ListTag trustedTags = tag.getListOrEmpty("Trusted");
+        final ListTag trustedNameTags = tag.getListOrEmpty("TrustedNames");
+        for (int i = 0; i < trustedTags.size(); i++) {
+            final String value = trustedTags.getString(i).orElse("");
             try {
-                plot.trusted.add(UUID.fromString(value));
+                plot.trusted.put(UUID.fromString(value), i < trustedNameTags.size()
+                        ? trustedNameTags.getString(i).orElse("") : "");
             } catch (IllegalArgumentException ignored) {
             }
         }
-        for (int i = 0; i < tag.getListOrEmpty("Denied").size(); i++) {
-            final String value = tag.getListOrEmpty("Denied").getString(i).orElse("");
+        final ListTag deniedTags = tag.getListOrEmpty("Denied");
+        final ListTag deniedNameTags = tag.getListOrEmpty("DeniedNames");
+        for (int i = 0; i < deniedTags.size(); i++) {
+            final String value = deniedTags.getString(i).orElse("");
             try {
-                plot.denied.add(UUID.fromString(value));
+                plot.denied.put(UUID.fromString(value), i < deniedNameTags.size()
+                        ? deniedNameTags.getString(i).orElse("") : "");
             } catch (IllegalArgumentException ignored) {
             }
         }

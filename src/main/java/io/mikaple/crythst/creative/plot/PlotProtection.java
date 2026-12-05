@@ -42,10 +42,10 @@ public final class PlotProtection {
         if (PlotPermissions.canBypass(serverPlayer)) {
             return InteractionResult.PASS;
         }
-        if (plot.isDenied(serverPlayer.getUUID())) {
+        if (plot.isDenied(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return InteractionResult.FAIL;
         }
-        if (plot.canBuild(serverPlayer.getUUID())) {
+        if (plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return InteractionResult.PASS;
         }
         if (serverPlayer.getMainHandItem().getItem() instanceof BlockItem blockItem) {
@@ -71,10 +71,10 @@ public final class PlotProtection {
         if (plot == null) {
             return InteractionResult.PASS;
         }
-        if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID())) {
+        if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return InteractionResult.PASS;
         }
-        if (plot.isDenied(serverPlayer.getUUID())) {
+        if (plot.isDenied(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return InteractionResult.FAIL;
         }
         final BlockState state = serverPlayer.level().getBlockState(pos);
@@ -94,10 +94,10 @@ public final class PlotProtection {
         if (plot == null) {
             return true;
         }
-        if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID())) {
+        if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return true;
         }
-        if (plot.isDenied(serverPlayer.getUUID())) {
+        if (plot.isDenied(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return false;
         }
         return plot.allowsBlock("build.block.break.allowlist", state);
@@ -120,7 +120,7 @@ public final class PlotProtection {
         if (PlotPermissions.canBypass(serverPlayer)) {
             return InteractionResult.PASS;
         }
-        if (plot.isDenied(serverPlayer.getUUID())) {
+        if (plot.isDenied(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return InteractionResult.FAIL;
         }
         return plot.booleanFlag("damage.player-vs-player.allow")

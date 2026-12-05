@@ -32,6 +32,6 @@ public final class PlotPermissions {
 
     /** Whether the player may build on the plot, including operator bypass. */
     public static boolean canBuild(ServerPlayer player, Plot plot) {
-        return canBypass(player) || plot.canBuild(player.getUUID());
+        return canBypass(player) || plot.canBuild(player.getUUID(), player.getScoreboardName());
     }
 }

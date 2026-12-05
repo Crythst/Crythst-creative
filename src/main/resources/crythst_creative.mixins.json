@@ -5,7 +5,8 @@
   "mixins": [
     "ServerLevelGameEventMixin",
     "CrythstChunkGeneratorMixin",
-    "MinecraftServerLevelFilterMixin"
+    "MinecraftServerLevelFilterMixin",
+    "ServerGamePacketListenerImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1

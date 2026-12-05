@@ -91,6 +91,13 @@ public final class PlotStore extends SavedData {
                 .toList();
     }
 
+    public List<Plot> ownedBy(UUID uuid, String name) {
+        return plots.values().stream()
+                .filter(plot -> plot.isOwner(uuid, name))
+                .sorted(Comparator.comparingLong(Plot::id))
+                .toList();
+    }
+
     public Optional<Plot> overlapping(io.mikaple.crythst.api.world.RegionBounds bounds) {
         return plots.values().stream()
                 .filter(plot -> plot.intersects(bounds))

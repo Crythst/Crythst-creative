@@ -133,3 +133,16 @@ so a fresh server does not create or generate `minecraft:the_nether` or
 
 or edit `config/crythst/creative.json`. The change applies on the next server
 start.
+
+## Ownership identity
+
+Plot ownership and membership are checked by UUID **and** player name. The
+name fallback matters on offline-mode servers, where the same player can
+receive a different UUID after a mode change or profile reset. Owner, trusted
+and denied names are stored next to the UUID lists, and commands such as
+`/plot trust`, `/plot deny`, `/plot setowner`, `/plot list` and plot
+protection use the name-aware checks.
+
+Server operators (gamemaster permission level and above) bypass plot
+protection. The explicit node `crythst.creative.plot.bypass` has the same
+effect for non-op administrators.
