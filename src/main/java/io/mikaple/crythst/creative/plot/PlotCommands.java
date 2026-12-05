@@ -125,18 +125,28 @@ public final class PlotCommands {
                 .then(Commands.literal("help").executes(PlotCommands::help));
 
         final CommandNode<CommandSourceStack> plotNode = dispatcher.register(root);
-        dispatcher.register(Commands.literal("p")
+        final CommandNode<CommandSourceStack> infoNode = plotNode.getChild("info");
+        final var pAlias = Commands.literal("p")
                 .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(plotNode.getChild("info")));
+                .redirect(infoNode);
+        if (infoNode.getCommand() != null) {
+            pAlias.executes(infoNode.getCommand());
+        }
+        dispatcher.register(pAlias);
         dispatcher.register(Commands.literal("plots")
                 .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(plotNode));
-        dispatcher.register(Commands.literal("flags")
+        final CommandNode<CommandSourceStack> flagNode = plotNode.getChild("flag");
+        final var flagsAlias = Commands.literal("flags")
                 .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(plotNode.getChild("flag")));
+                .redirect(flagNode);
+        if (flagNode.getCommand() != null) {
+            flagsAlias.executes(flagNode.getCommand());
+        }
+        dispatcher.register(flagsAlias);
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String>

@@ -71,21 +71,33 @@ public final class BlueprintCommands {
                                         .executes(context -> save(context, "format")))));
 
         final CommandNode<CommandSourceStack> node = dispatcher.register(root);
-        dispatcher.register(Commands.literal("/schematic")
+        final var schematic = Commands.literal("/schematic")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(node));
-        dispatcher.register(Commands.literal("/schematics")
+                .redirect(node);
+        if (node.getCommand() != null) {
+            schematic.executes(node.getCommand());
+        }
+        dispatcher.register(schematic);
+        final var schematics = Commands.literal("/schematics")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(node));
-        dispatcher.register(Commands.literal("/cblueprint")
+                .redirect(node);
+        if (node.getCommand() != null) {
+            schematics.executes(node.getCommand());
+        }
+        dispatcher.register(schematics);
+        final var blueprintAlias = Commands.literal("/cblueprint")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(node));
+                .redirect(node);
+        if (node.getCommand() != null) {
+            blueprintAlias.executes(node.getCommand());
+        }
+        dispatcher.register(blueprintAlias);
         final CommandNode<CommandSourceStack> creative = dispatcher.getRoot().getChild("creative");
         if (creative != null) {
             dispatcher.register(Commands.literal("creative")

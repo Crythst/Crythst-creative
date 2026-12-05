@@ -85,11 +85,16 @@ public final class GoBrushCommands {
                 .then(Commands.literal("help").executes(GoBrushCommands::help));
 
         dispatcher.register(root);
-        dispatcher.register(Commands.literal("gb")
+        final var gobrush = dispatcher.getRoot().getChild("gobrush");
+        final var gb = Commands.literal("gb")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
                         && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(dispatcher.getRoot().getChild("gobrush")));
+                .redirect(gobrush);
+        if (gobrush.getCommand() != null) {
+            gb.executes(gobrush.getCommand());
+        }
+        dispatcher.register(gb);
     }
 
     private static int setSize(CommandContext<CommandSourceStack> context, int requested)

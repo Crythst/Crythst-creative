@@ -182,11 +182,17 @@ public final class WorldEditCommands {
             if (child == null) {
                 continue;
             }
-            dispatcher.register(Commands.literal("/" + alias)
+            final var aliasNode = Commands.literal("/" + alias)
                     .requires(source -> CreativePermissions.allowed(source,
                             CreativePermissions.WORLD_EDIT)
                             && CreativeDimensions.isEnabled(source.getLevel()))
-                    .redirect(child));
+                    .redirect(child);
+            if (child.getCommand() != null) {
+                // A bare redirect is not executable at the end of input; carry
+                // the target command so //undo, //redo, //wand etc. execute.
+                aliasNode.executes(child.getCommand());
+            }
+            dispatcher.register(aliasNode);
         }
     }
 
