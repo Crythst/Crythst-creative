@@ -1,5 +1,10 @@
 package io.mikaple.crythst.creative.core.pattern;
 
+import net.minecraft.SharedConstants;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -7,6 +12,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BlockPatternTest {
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     void splitsOnlyTopLevelCommas() {
         final List<String> parts = BlockPattern.splitTopLevel(
@@ -26,5 +37,21 @@ class BlockPatternTest {
     @Test
     void handlesSingleToken() {
         assertEquals(List.of("stone"), BlockPattern.splitTopLevel("stone"));
+    }
+
+    @Test
+    void parsesLegacyNumericIdsAndMetadata() throws Exception {
+        final BlockPattern stone = BlockPattern.parse("1", BuiltInRegistries.BLOCK);
+        assertEquals(Blocks.STONE.defaultBlockState(), stone.entries().getFirst().state());
+        final BlockPattern redWool = BlockPattern.parse("35:14", BuiltInRegistries.BLOCK);
+        assertEquals(Blocks.WOOL.red().defaultBlockState(),
+                redWool.entries().getFirst().state());
+    }
+
+    @Test
+    void numericIdsWorkInsideWeightedPatterns() throws Exception {
+        final BlockPattern pattern = BlockPattern.parse("70%1,30%35:14",
+                BuiltInRegistries.BLOCK);
+        assertEquals(2, pattern.entries().size());
     }
 }

@@ -69,6 +69,14 @@ public final class BlockPattern {
                     throw CommandErrors.BAD_PATTERN.create();
                 }
             }
+            if (LegacyBlockIds.looksNumeric(stateText)) {
+                final BlockState legacy = LegacyBlockIds.parse(stateText, blocks);
+                if (legacy == null) {
+                    throw CommandErrors.BAD_PATTERN.create();
+                }
+                entries.add(new Entry(legacy, weight));
+                continue;
+            }
             try {
                 final BlockState state = BlockStateParser
                         .parseForBlock(blocks, stateText, false).blockState();

@@ -3,6 +3,7 @@ package io.mikaple.crythst.creative.core.mask;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.mikaple.crythst.creative.core.message.CommandErrors;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
+import io.mikaple.crythst.creative.core.pattern.LegacyBlockIds;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -198,6 +199,13 @@ public interface BlockMask {
         }
 
         private BlockMask parseToken(String token, String lower) throws CommandSyntaxException {
+            if (LegacyBlockIds.looksNumeric(token)) {
+                final BlockState legacy = LegacyBlockIds.parse(token, blocks);
+                if (legacy == null) {
+                    throw CommandErrors.BAD_MASK.create();
+                }
+                return ofState(legacy);
+            }
             if (lower.startsWith("#")) {
                 final Identifier id = Identifier.tryParse(token.substring(1));
                 if (id == null) {

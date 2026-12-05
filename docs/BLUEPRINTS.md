@@ -40,3 +40,20 @@ Axiom header/block-region layout and the vanilla paletted-container codec; no
 Axiom client code is used.
 
 Axiom `upload_blueprint`/`request_blueprint` sharing is not implemented yet.
+
+## Legacy numeric ids
+
+Command patterns and masks accept the old `id` / `id:data` syntax as well as
+modern states:
+
+```text
+//set 1
+//set 1:0
+//set 35:14
+//replace 1 35:14
+//sphere 1 5
+```
+
+Mapping uses Crythst's `LegacyBlockMapper.classic()`. IDs outside its
+conservative classic table are rejected rather than silently mapped to a wrong
+block.
