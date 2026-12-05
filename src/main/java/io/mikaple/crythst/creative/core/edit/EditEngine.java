@@ -60,6 +60,7 @@ public final class EditEngine {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(positions, "positions");
         Objects.requireNonNull(pattern, "pattern");
+        final int effectiveMax = Math.min(maxBlocks, session.blockLimit());
         final List<BlockChange> changes = new ArrayList<>();
         final List<HistoryChange> history = new ArrayList<>();
         final LongOpenHashSet seen = new LongOpenHashSet();
@@ -71,7 +72,7 @@ public final class EditEngine {
             if (raw == null) {
                 continue;
             }
-            if (visited >= maxBlocks) {
+            if (visited >= effectiveMax) {
                 limited = true;
                 break;
             }
@@ -104,7 +105,7 @@ public final class EditEngine {
         }
         final WorldEditResult result = new WorldEditor(level, WorldEditOptions.defaults())
                 .apply(changes);
-        if (result.changed() > 0) {
+        if (result.changed() > 0 && !session.fastMode()) {
             session.record(new HistoryEntry(level.dimension(), description, history));
         }
         return Result.from(result, skipped, visited);
@@ -138,7 +139,7 @@ public final class EditEngine {
                     change.blockEntityData()));
         }
         final WorldEditResult result = new WorldEditor(level, options).apply(requested);
-        if (result.changed() > 0) {
+        if (result.changed() > 0 && !session.fastMode()) {
             session.record(new HistoryEntry(level.dimension(), description, history));
         }
         return Result.from(result, skipped, visited);

@@ -46,12 +46,23 @@ public final class BrushEngine {
                     level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK));
             mask = mask == null ? global : mask.and(global);
         }
+        if (session.voxelList() != null) {
+            final BlockMask list = BlockMask.parse(session.voxelList(),
+                    level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK));
+            mask = mask == null ? list : mask.and(list);
+        }
         final boolean erasing = brush.id().equals("erode") || brush.id().equals("drain");
         final BlockPattern effectivePattern = erasing
                 ? BlockPattern.of(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())
                 : pattern;
         final List<BlockPos> positions = new ArrayList<>();
-        final BlockPos offsetTarget = target.offset(0, settings.size(), 0).immutable();
+        final String brushId = brush.id();
+        final boolean usesCenter = brushId.startsWith("cylinder") || brushId.startsWith("c")
+                || brushId.equals("clone") || brushId.equals("stencil")
+                || brushId.equals("extrude");
+        final BlockPos offsetTarget = usesCenter
+                ? target.offset(0, settings.size(), 0).immutable()
+                : target.immutable();
         final BrushContext context = new BrushContext(player, level, offsetTarget, session,
                 pattern, mask, settings.radius(), settings.height(), settings.size());
         brush.forEach(context, (x, y, z) -> {

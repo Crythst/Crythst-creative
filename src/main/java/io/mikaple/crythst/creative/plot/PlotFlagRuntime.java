@@ -76,14 +76,16 @@ public final class PlotFlagRuntime {
         return plot.flagValue(ownerSide ? "player.gamemode.owner"
                         : "player.gamemode.guest")
                 + "|" + plot.flagValue("movement.flight.mode")
-                + "|" + PlotWorld.settings().worldGamemode;
+                + "|" + (PlotWorld.isPlotWorld(player.level())
+                ? PlotWorld.settings().worldGamemode : "default");
     }
 
     private static void applyStatic(ServerPlayer player, Plot plot) {
         final boolean ownerSide = plot.canBuild(player.getUUID());
         String gamemode = plot.flagValue(ownerSide
                 ? "player.gamemode.owner" : "player.gamemode.guest");
-        if (gamemode == null || gamemode.equals("default")) {
+        if ((gamemode == null || gamemode.equals("default"))
+                && PlotWorld.isPlotWorld(player.level())) {
             gamemode = PlotWorld.settings().worldGamemode;
         }
         if (gamemode != null && !gamemode.equals("default")) {

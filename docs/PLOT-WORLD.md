@@ -19,22 +19,22 @@ generated.
 {
   "enabledDimensions": ["minecraft:overworld", "crythst_creative:plot"],
   "plotWorld": {
-    "plotSize": 42,
-    "roadWidth": 7,
+    "plotSize": 128,
+    "roadWidth": 5,
     "roadOffsetX": 0,
     "roadOffsetZ": 0,
-    "plotHeight": 62,
-    "roadHeight": 62,
-    "wallHeight": 62,
+    "plotHeight": 90,
+    "roadHeight": 90,
+    "wallHeight": 90,
     "plotBedrock": true,
     "placeTopBlock": true,
     "plotFillingBlock": "minecraft:stone",
     "plotFloorBlock": "minecraft:grass_block",
     "wallFillingBlock": "minecraft:stone",
     "wallBlock": "minecraft:stone_slab",
-    "claimedWallBlock": "minecraft:sandstone_slab",
-    "roadBlock": "minecraft:quartz_block",
-    "biome": "minecraft:plains",
+    "claimedWallBlock": "minecraft:quartz_slab",
+    "roadBlock": "minecraft:iron_block",
+    "biome": "minecraft:forest",
     "plotSchematic": "",
     "roadSchematic": "",
     "worldGamemode": "creative"
@@ -51,16 +51,16 @@ The dimension datapack's `settings` object can override every plot key:
 ## Layout
 
 ```text
-plotSize = 42, roadWidth = 7, plotHeight = 62, roadHeight = 62
+plotSize = 128, roadWidth = 5, plotHeight = 90, roadHeight = 90
 
-| road 7 | wall | plot 42 | wall | road 7 |
-        floor Y=62, road Y=62, wall top Y=63
+| road 5 | wall | plot 128 | wall | road 5 |
+        floor Y=90, road Y=90, wall top Y=91
 ```
 
-PlotSquared Classic layout: each cell is `plotSize + roadWidth` wide; a
-`roadWidth` band is split around the plot, with wall stripes at the plot edge.
-Defaults match PlotSquared 7.x (42/7, Y=62, bedrock, stone filling, grass
-floor, quartz road, stone-slab wall, sandstone-slab claimed wall).
+Defaults match the zakocraft PlotSquared `plotworld`/`Hugeworld` config:
+128×128 plots, road width 5, Y=90, forest biome, stone filling, grass floor,
+iron-block roads, stone-slab wall and quartz-slab claimed wall, creative world
+gamemode and natural mob spawning disabled.
 
 ## Commands
 

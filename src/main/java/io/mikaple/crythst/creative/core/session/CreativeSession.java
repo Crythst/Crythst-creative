@@ -31,6 +31,9 @@ public final class CreativeSession {
     private GoBrushSettings goBrush = GoBrushSettings.DEFAULT;
     private net.minecraft.world.item.Item brushItem;
     private String primaryMask;
+    private String voxelList;
+    private int blockLimit = 1_000_000;
+    private boolean fastMode;
     private boolean placeAtPlayer;
 
     public CreativeSession(UUID playerId) {
@@ -127,6 +130,30 @@ public final class CreativeSession {
 
     public void setPrimaryMask(@Nullable String primaryMask) {
         this.primaryMask = primaryMask;
+    }
+
+    public @Nullable String voxelList() {
+        return voxelList;
+    }
+
+    public void setVoxelList(@Nullable String voxelList) {
+        this.voxelList = voxelList;
+    }
+
+    public int blockLimit() {
+        return blockLimit;
+    }
+
+    public void setBlockLimit(int blockLimit) {
+        this.blockLimit = Math.max(1, blockLimit);
+    }
+
+    public boolean fastMode() {
+        return fastMode;
+    }
+
+    public void setFastMode(boolean fastMode) {
+        this.fastMode = fastMode;
     }
 
     public boolean placeAtPlayer() {

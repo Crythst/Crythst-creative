@@ -59,11 +59,11 @@ public final class BrushCommands {
                 .then(Commands.literal("mask")
                         .then(Commands.argument("mask", CreativeTokenArgument.token())
                                 .suggests(CommandSuggestions::mask)
-                                .executes(context -> setMask(context, "mask"))))
+                                .executes(context -> setMask(context, false))))
                 .then(Commands.literal("gmask")
                         .then(Commands.argument("mask", CreativeTokenArgument.token())
                                 .suggests(CommandSuggestions::mask)
-                                .executes(context -> setMask(context, "mask"))))
+                                .executes(context -> setMask(context, true))))
                 .then(Commands.literal("help").executes(BrushCommands::help))
                 .then(Commands.argument("type", StringArgumentType.word())
                         .suggests((context, builder) -> {
@@ -208,14 +208,20 @@ public final class BrushCommands {
         return 1;
     }
 
-    private static int setMask(CommandContext<CommandSourceStack> context, String name)
+    private static int setMask(CommandContext<CommandSourceStack> context, boolean global)
             throws CommandSyntaxException {
-        final String text = StringArgumentType.getString(context, name);
-        final BlockMask parsed = BlockMask.parse(text, CommandSupport.blocks(context));
+        final String text = StringArgumentType.getString(context, "mask");
+        BlockMask.parse(text, CommandSupport.blocks(context));
         final CreativeSession session = CommandSupport.session(context);
-        session.setPrimaryMask(text);
+        if (global) {
+            session.setPrimaryMask(text);
+        } else {
+            final CreativeSession.BrushSettings old = session.brush();
+            session.setBrush(new CreativeSession.BrushSettings(old.brushType(), old.radius(),
+                    old.height(), old.size(), old.pattern(), text, old.performer()));
+        }
         Messages.send(CommandSupport.player(context),
-                Messages.success("Global mask: " + text));
+                Messages.success((global ? "Global mask: " : "Brush mask: ") + text));
         return 1;
     }
 

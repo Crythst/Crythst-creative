@@ -4,29 +4,29 @@
     "type": "crythst:simple",
     "biome_source": {
       "type": "minecraft:fixed",
-      "biome": "minecraft:plains"
+      "biome": "minecraft:forest"
     },
     "generator": "crythst_creative:plots",
     "settings": {
       "min_y": -64,
       "height": 384,
       "sea_level": 63,
-      "base_height": 62,
-      "plot_size": 42,
-      "road_width": 7,
+      "base_height": 90,
+      "plot_size": 128,
+      "road_width": 5,
       "road_offset_x": 0,
       "road_offset_z": 0,
-      "plot_height": 62,
-      "road_height": 62,
-      "wall_height": 62,
+      "plot_height": 90,
+      "road_height": 90,
+      "wall_height": 90,
       "plot_bedrock": true,
       "place_top_block": true,
       "plot_filling_block": "minecraft:stone",
       "plot_floor_block": "minecraft:grass_block",
       "wall_filling_block": "minecraft:stone",
       "wall_block": "minecraft:stone_slab",
-      "claimed_wall_block": "minecraft:sandstone_slab",
-      "road_block": "minecraft:quartz_block",
+      "claimed_wall_block": "minecraft:quartz_slab",
+      "road_block": "minecraft:iron_block",
       "spawn_mobs": false
     }
   }

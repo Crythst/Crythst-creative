@@ -167,15 +167,17 @@ public final class FavsCommands {
 
     private static int setList(CommandContext<CommandSourceStack> context, String value)
             throws CommandSyntaxException {
+        final CreativeSession session = CommandSupport.session(context);
         if (value.equalsIgnoreCase("clear")) {
-            final CreativeSession session = CommandSupport.session(context);
-            final CreativeSession.BrushSettings old = session.brush();
-            session.setBrush(new CreativeSession.BrushSettings(old.brushType(), old.radius(),
-                    old.height(), old.size(), old.pattern(), null, old.performer()));
+            session.setVoxelList(null);
             Messages.send(CommandSupport.player(context), Messages.success("Voxel list cleared"));
             return 1;
         }
-        return setReplaceMask(context, value);
+        BlockMask.parse(value, CommandSupport.blocks(context));
+        session.setVoxelList(value);
+        Messages.send(CommandSupport.player(context),
+                Messages.success("Voxel list: " + value));
+        return 1;
     }
 
     private static int setPerformer(CommandContext<CommandSourceStack> context, String value)

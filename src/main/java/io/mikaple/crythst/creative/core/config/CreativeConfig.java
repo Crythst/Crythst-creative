@@ -19,22 +19,22 @@ public final class CreativeConfig {
     public static final class PlotWorld {
         // PlotSquared Classic defaults: plot.size 42, road.width 7,
         // plot.height 62, road.height 62, wall.height 62, bedrock true.
-        public int plotSize = 42;
-        public int roadWidth = 7;
+        public int plotSize = 128;
+        public int roadWidth = 5;
         public int roadOffsetX = 0;
         public int roadOffsetZ = 0;
-        public int plotHeight = 62;
-        public int roadHeight = 62;
-        public int wallHeight = 62;
+        public int plotHeight = 90;
+        public int roadHeight = 90;
+        public int wallHeight = 90;
         public boolean plotBedrock = true;
         public boolean placeTopBlock = true;
         public String plotFillingBlock = "minecraft:stone";
         public String plotFloorBlock = "minecraft:grass_block";
         public String wallFillingBlock = "minecraft:stone";
         public String wallBlock = "minecraft:stone_slab";
-        public String claimedWallBlock = "minecraft:sandstone_slab";
-        public String roadBlock = "minecraft:quartz_block";
-        public String biome = "minecraft:plains";
+        public String claimedWallBlock = "minecraft:quartz_slab";
+        public String roadBlock = "minecraft:iron_block";
+        public String biome = "minecraft:forest";
         public String plotSchematic = "";
         public String roadSchematic = "";
         public String worldGamemode = "creative";

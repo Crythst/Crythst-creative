@@ -38,7 +38,7 @@ class PlotWorldGeneratorTest {
         assertEquals(defaults.roadHeight, generator.surfaceHeightAt(0, 0, 0));
         assertEquals(Blocks.GRASS_BLOCK.defaultBlockState(),
                 generator.blockAt(0, plotX, plotX, defaults.plotHeight));
-        assertEquals(Blocks.QUARTZ_BLOCK.defaultBlockState(),
+        assertEquals(Blocks.IRON_BLOCK.defaultBlockState(),
                 generator.blockAt(0, 0, 0, defaults.roadHeight));
     }
 
