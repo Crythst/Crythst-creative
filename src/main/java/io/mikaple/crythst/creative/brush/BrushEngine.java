@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.brush;
 
+import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.message.CommandErrors;
@@ -21,6 +22,9 @@ public final class BrushEngine {
 
     public static EditEngine.Result use(ServerPlayer player, ServerLevel level, BlockPos target)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (!CreativeDimensions.isEnabled(level)) {
+            throw CommandErrors.DIMENSION_DISABLED.create();
+        }
         final CreativeSession session = io.mikaple.crythst.creative.core.session.CreativeSessions
                 .get(player);
         final CreativeSession.BrushSettings settings = session.brush();
@@ -42,8 +46,13 @@ public final class BrushEngine {
                     level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK));
             mask = mask == null ? global : mask.and(global);
         }
+        final boolean erasing = brush.id().equals("erode");
+        final BlockPattern effectivePattern = erasing
+                ? BlockPattern.of(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())
+                : pattern;
         final List<BlockPos> positions = new ArrayList<>();
-        final BrushContext context = new BrushContext(player, level, target.immutable(), session,
+        final BlockPos offsetTarget = target.offset(0, settings.size(), 0).immutable();
+        final BrushContext context = new BrushContext(player, level, offsetTarget, session,
                 pattern, mask, settings.radius(), settings.height(), settings.size());
         brush.forEach(context, (x, y, z) -> {
             if (positions.size() >= MAX_BLOCKS) {
@@ -52,7 +61,7 @@ public final class BrushEngine {
             positions.add(new BlockPos(x, y, z));
             return true;
         });
-        return EditEngine.applyPositions(session, level, positions, pattern, mask, MAX_BLOCKS,
-                "brush " + settings.brushType());
+        return EditEngine.applyPositions(session, level, positions, effectivePattern, mask,
+                MAX_BLOCKS, "brush " + settings.brushType());
     }
 }

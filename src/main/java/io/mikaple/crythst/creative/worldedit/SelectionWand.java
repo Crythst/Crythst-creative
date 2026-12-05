@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.worldedit;
 
+import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.core.selection.Selection;
 import io.mikaple.crythst.creative.core.session.CreativeSession;
@@ -49,6 +50,11 @@ public final class SelectionWand {
 
     private static void select(Player player, BlockPos pos, boolean first) {
         if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) {
+            return;
+        }
+        if (!CreativeDimensions.isEnabled(serverPlayer.level())) {
+            Messages.send(serverPlayer, Messages.error(
+                    "Creative tools are disabled in this dimension by default"));
             return;
         }
         final CreativeSession session = CreativeSessions.get(serverPlayer);

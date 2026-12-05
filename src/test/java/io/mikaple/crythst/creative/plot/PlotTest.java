@@ -22,11 +22,11 @@ class PlotTest {
         final Plot plot = new Plot(1L, OVERWORLD,
                 new RegionBounds(0, 0, 15, 15, 0, 64),
                 UUID.randomUUID(), "owner");
-        plot.setFlag("build", "false");
-        assertEquals("false", plot.flagValue("world.blocks.trusted_only"));
-        assertFalse(plot.booleanFlag("world.blocks.trusted_only"));
-        assertTrue(plot.flags().containsKey("world.blocks.trusted_only"));
-        assertFalse(plot.flags().containsKey("build"));
+        plot.setFlag("pvp", "true");
+        assertEquals("true", plot.flagValue("damage.player-vs-player.allow"));
+        assertTrue(plot.booleanFlag("damage.player-vs-player.allow"));
+        assertTrue(plot.flags().containsKey("damage.player-vs-player.allow"));
+        assertFalse(plot.flags().containsKey("pvp"));
     }
 
     @Test
@@ -34,8 +34,8 @@ class PlotTest {
         final Plot plot = new Plot(2L, OVERWORLD,
                 new RegionBounds(0, 0, 15, 15, 0, 64),
                 UUID.randomUUID(), "owner");
-        assertTrue(plot.booleanFlag("interaction.blocks.use"));
-        assertFalse(plot.booleanFlag("damage.players.pvp"));
+        assertFalse(plot.booleanFlag("interact.device.allow"));
+        assertFalse(plot.booleanFlag("damage.player-vs-player.allow"));
     }
 
     @Test
@@ -45,13 +45,13 @@ class PlotTest {
         final Plot plot = new Plot(3L, OVERWORLD,
                 new RegionBounds(-8, -8, 8, 8, -16, 80), owner, "owner");
         plot.trust(friend);
-        plot.setFlag("hostile", "true");
+        plot.setFlag("hostile-attack", "true");
         plot.setAlias("spawn");
         final Plot copy = Plot.fromTag(plot.toTag());
         assertEquals(plot.id(), copy.id());
         assertEquals(owner, copy.owner());
         assertTrue(copy.isTrusted(friend));
-        assertTrue(copy.booleanFlag("entities.hostile.spawn"));
+        assertTrue(copy.booleanFlag("damage.entity.hostile.allow"));
         assertEquals("spawn", copy.alias());
     }
 }

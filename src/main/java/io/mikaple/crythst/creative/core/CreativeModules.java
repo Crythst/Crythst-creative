@@ -2,6 +2,8 @@ package io.mikaple.crythst.creative.core;
 
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.brush.BrushModule;
+import io.mikaple.crythst.creative.favs.FavsModule;
+import io.mikaple.crythst.creative.gobrush.GoBrushModule;
 import io.mikaple.crythst.creative.plot.PlotModule;
 import io.mikaple.crythst.creative.worldedit.WorldEditModule;
 
@@ -20,6 +22,8 @@ public final class CreativeModules {
     private static final List<CreativeModule> MODULES = List.of(
             new WorldEditModule(),
             new BrushModule(),
+            new FavsModule(),
+            new GoBrushModule(),
             new PlotModule()
     );
     private static final List<CreativeModule> INITIALIZED = new ArrayList<>();

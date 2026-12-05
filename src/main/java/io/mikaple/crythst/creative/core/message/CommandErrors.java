@@ -23,6 +23,9 @@ public final class CommandErrors {
             new SimpleCommandExceptionType(Component.literal("Invalid block mask"));
     public static final SimpleCommandExceptionType BAD_NUMBER =
             new SimpleCommandExceptionType(Component.literal("Expected a positive number"));
+    public static final SimpleCommandExceptionType DIMENSION_DISABLED =
+            new SimpleCommandExceptionType(Component.literal(
+                    "Creative tools are disabled in this dimension by default"));
 
     private CommandErrors() {
     }

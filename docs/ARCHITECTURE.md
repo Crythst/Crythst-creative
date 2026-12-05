@@ -37,9 +37,22 @@ Crythst integration    WorldEditor -> WorldEditBackend -> vanilla/native
 - `worldedit`: command syntax and shape choice; delegates to `core`.
 - `brush`: brush registry plus item-bound brush use; shape classes are shared
   by GoBrush and VoxelSniper aliases.
-- `plot`: plot metadata, flag registry, protection; **no world generation**.
+- `gobrush`: GoBrush-compatible heightmap brushes; built-ins are procedural,
+  user PNG/JPG files live in `config/crythst/creative/gobrush`.
+- `favs`: VoxelSniper-compatible `/v`, `/vr`, `/vh`, `/vc`, `/vl`, `/performer`,
+  `/d`, `/u`; brushes are the shared brush registry plus aliases.
+- `plot`: plot metadata, the PlotSquared 7.x flag catalog, protection, and a
+  Crythst-backed plot-grid world (`PlotWorldGenerator`).
 - `axiom` (planned): server protocol bridge; must call `core.edit`, not
   `ServerLevel#setBlock`.
+
+### Dimension policy
+
+`core.config.CreativeDimensions` gates every creative command and brush. The
+config is `config/crythst/creative.json`, loaded through Crythst's `ConfigFile`
+API. Default `enabledDimensions` is `["minecraft:overworld",
+"crythst_creative:plot"]`; the Nether and End are disabled until the server
+owner runs `/creative dimensions add ...` or edits the file.
 
 ## Non-negotiable rules
 
@@ -49,8 +62,11 @@ Crythst integration    WorldEditor -> WorldEditBackend -> vanilla/native
 2. No second pattern/mask parser. Add syntax to `core.pattern`/`core.mask`.
 3. No second brush bookkeeping. Add a `Brush` implementation and register it.
 4. Commands only parse arguments; business logic lives in services.
-5. Plot generation is explicitly deferred until Crythst exposes its worldgen
-   API. `/plot auto`, `setup`, `merge`, `unmerge` return that message.
+5. Plot generation uses Crythst's worldgen API: register one
+   `WorldGenFactory` (`crythst_creative:plots`) and use `crythst:simple` in the
+   dimension datapack. Do not add a second chunk generator.
+6. Plot `merge`/`unmerge` are still deliberately unimplemented (road removal
+   and rebuild need their own design).
 
 ## Axiom plan
 

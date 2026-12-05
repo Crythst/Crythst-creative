@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "crythst:simple",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "minecraft:plains"
+    },
+    "generator": "crythst_creative:plots",
+    "settings": {
+      "min_y": -64,
+      "height": 384,
+      "sea_level": 63,
+      "base_height": 64,
+      "plot_size": 32,
+      "road_width": 8,
+      "floor_y": 64,
+      "road_y": 63,
+      "wall_height": 0,
+      "base_block": "minecraft:stone",
+      "filler_block": "minecraft:dirt",
+      "floor_block": "minecraft:grass_block",
+      "road_block": "minecraft:smooth_stone",
+      "wall_block": "minecraft:stone_bricks",
+      "spawn_mobs": false
+    }
+  }
+}

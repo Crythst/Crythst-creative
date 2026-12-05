@@ -9,6 +9,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.message.CommandErrors;
@@ -69,7 +70,8 @@ public final class WorldEditCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("creative")
                 .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.WORLD_EDIT))
+                        CreativePermissions.WORLD_EDIT)
+                        && CreativeDimensions.isEnabled(source.getLevel()))
                 .then(Commands.literal("wand").executes(WorldEditCommands::wand))
                 .then(pos("pos1", true))
                 .then(pos("pos2", false))
@@ -147,12 +149,33 @@ public final class WorldEditCommands {
                 .then(Commands.literal("ceil").executes(WorldEditCommands::ceil))
                 .then(Commands.literal("thru").executes(WorldEditCommands::thru))
                 .then(Commands.literal("jumpto").executes(WorldEditCommands::jumpto))
+                .then(Commands.literal("dimensions").executes(WorldEditCommands::dimensions)
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("dimension", StringArgumentType.word())
+                                        .suggests((context, builder) -> {
+                                            for (String value : List.of("minecraft:overworld",
+                                                    "minecraft:the_nether", "minecraft:the_end")) {
+                                                builder.suggest(value);
+                                            }
+                                            return builder.buildFuture();
+                                        })
+                                        .executes(WorldEditCommands::addDimension)))
+                        .then(Commands.literal("remove")
+                                .then(Commands.argument("dimension", StringArgumentType.word())
+                                        .suggests((context, builder) -> {
+                                            for (String value : CreativeDimensions.enabled()) {
+                                                builder.suggest(value);
+                                            }
+                                            return builder.buildFuture();
+                                        })
+                                        .executes(WorldEditCommands::removeDimension))))
                 .then(Commands.literal("help").executes(WorldEditCommands::help));
 
         final CommandNode<CommandSourceStack> registered = dispatcher.register(root);
         dispatcher.register(Commands.literal("we")
                 .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.WORLD_EDIT))
+                        CreativePermissions.WORLD_EDIT)
+                        && CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(registered));
         for (String alias : ALIASES) {
             final CommandNode<CommandSourceStack> child = registered.getChild(alias);
@@ -161,7 +184,8 @@ public final class WorldEditCommands {
             }
             dispatcher.register(Commands.literal("//" + alias)
                     .requires(source -> CreativePermissions.allowed(source,
-                            CreativePermissions.WORLD_EDIT))
+                            CreativePermissions.WORLD_EDIT)
+                            && CreativeDimensions.isEnabled(source.getLevel()))
                     .redirect(child));
         }
     }
@@ -806,6 +830,55 @@ public final class WorldEditCommands {
         return 1;
     }
 
+    private static int dimensions(CommandContext<CommandSourceStack> context) {
+        final Component text = Component.literal("Enabled dimensions: "
+                + String.join(", ", CreativeDimensions.enabled())
+                + "\nConfig: " + CreativeDimensions.configPath()
+                + "\nNether and End are disabled by default.")
+                .withStyle(ChatFormatting.GRAY);
+        final ServerPlayer player = context.getSource().getPlayer();
+        if (player != null) {
+            Messages.send(player, text);
+        } else {
+            context.getSource().sendSuccess(() -> text, false);
+        }
+        return 1;
+    }
+
+    private static int addDimension(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CommandSupport.require(context.getSource(), CreativePermissions.ROOT + ".config");
+        final String id = StringArgumentType.getString(context, "dimension");
+        final boolean added = CreativeDimensions.add(id);
+        final ServerPlayer player = context.getSource().getPlayer();
+        final Component text = added
+                ? Messages.success("Enabled creative tools in " + id)
+                : Messages.error("Dimension already enabled or invalid: " + id);
+        if (player != null) {
+            Messages.send(player, text);
+        } else {
+            context.getSource().sendSuccess(() -> text, false);
+        }
+        return added ? 1 : 0;
+    }
+
+    private static int removeDimension(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CommandSupport.require(context.getSource(), CreativePermissions.ROOT + ".config");
+        final String id = StringArgumentType.getString(context, "dimension");
+        final boolean removed = CreativeDimensions.remove(id);
+        final ServerPlayer player = context.getSource().getPlayer();
+        final Component text = removed
+                ? Messages.success("Disabled creative tools in " + id)
+                : Messages.error("Dimension not enabled or would leave the list empty: " + id);
+        if (player != null) {
+            Messages.send(player, text);
+        } else {
+            context.getSource().sendSuccess(() -> text, false);
+        }
+        return removed ? 1 : 0;
+    }
+
     private static int help(CommandContext<CommandSourceStack> context) {
         final ServerPlayer player = context.getSource().getPlayer();
         final Component lines = Component.literal("""
@@ -817,7 +890,9 @@ public final class WorldEditCommands {
                 /creative undo|redo|clear|size|count [mask]|distr
                 /creative expand|contract|shift <amount> [direction] | outset|inset <amount>
                 /creative up|ceil|thru|jumpto
+                /creative dimensions [add|remove] <dimension>
                 Short aliases: //set, //copy, //paste, //undo, ...
+                Nether and End are disabled by default; enable with /creative dimensions add.
                 """).withStyle(ChatFormatting.GRAY);
         if (player != null) {
             Messages.send(player, lines);

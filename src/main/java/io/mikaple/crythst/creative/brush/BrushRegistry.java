@@ -11,14 +11,18 @@ public final class BrushRegistry {
     private static final Map<String, Brush> BRUSHES = new LinkedHashMap<>();
 
     static {
-        register(new SphereBrush(false), "sphere", "ball", "sniper-ball");
+        register(new SphereBrush(false), "sphere", "ball", "b", "sniper-ball");
         register(new SphereBrush(true), "hsphere", "hollow-sphere");
-        register(new CylinderBrush(false), "cylinder", "cyl", "disc", "sniper-disc");
+        register(new CylinderBrush(false), "cylinder", "cyl", "c", "disc", "d", "sniper-disc");
         register(new CylinderBrush(true), "hcylinder", "hcyl", "hollow-cylinder");
-        register(new CubeBrush(false), "cube", "cuboid", "sniper-voxel");
+        register(new CubeBrush(false), "cube", "cuboid", "v", "voxel", "sniper-voxel");
         register(new CubeBrush(true), "hcube", "hollow-cube");
-        register(new SingleBrush(), "single", "voxel", "point");
+        register(new SingleBrush(), "single", "snipe", "s", "point");
         register(new ConeBrush(), "cone", "sniper-cone");
+        register(new OverlayBrush(false), "over", "overlay");
+        register(new OverlayBrush(true), "under", "underlay");
+        register(new ErodeBrush(false), "e", "erode");
+        register(new ErodeBrush(true), "melt");
     }
 
     private BrushRegistry() {

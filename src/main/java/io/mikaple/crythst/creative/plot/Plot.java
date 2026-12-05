@@ -105,6 +105,34 @@ public final class Plot {
         return isOwner(uuid) || isTrusted(uuid);
     }
 
+    /** Whether a block-list flag (for example {@code build.block.break.allowlist}) allows this state. */
+    public boolean allowsBlock(String flagName, net.minecraft.world.level.block.state.BlockState state) {
+        final String value = flagValue(flagName);
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        final String blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(state.getBlock()).toString();
+        for (String token : value.split(",")) {
+            final String entry = token.trim();
+            if (entry.isEmpty()) {
+                continue;
+            }
+            if (entry.startsWith("#")) {
+                final net.minecraft.resources.Identifier id =
+                        net.minecraft.resources.Identifier.tryParse(entry.substring(1));
+                if (id != null && state.typeHolder().is(
+                        net.minecraft.tags.TagKey.create(
+                                net.minecraft.core.registries.Registries.BLOCK, id))) {
+                    return true;
+                }
+            } else if (entry.equals(blockId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void trust(UUID uuid) {
         denied.remove(uuid);
         trusted.add(uuid);

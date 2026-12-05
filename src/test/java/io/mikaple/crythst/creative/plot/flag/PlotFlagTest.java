@@ -9,14 +9,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PlotFlagTest {
     @Test
     void oldNamesResolveToCanonicalFlags() {
-        assertEquals("interaction.blocks.use",
+        assertEquals("interact.block.use.allowlist",
                 PlotFlagRegistry.resolve("use").orElseThrow().id());
-        assertEquals("interaction.containers.open",
-                PlotFlagRegistry.resolve("tile-interact").orElseThrow().id());
-        assertEquals("world.blocks.trusted_only",
-                PlotFlagRegistry.resolve("build").orElseThrow().id());
-        assertEquals("damage.players.pvp",
+        assertEquals("interact.misc.allow",
+                PlotFlagRegistry.resolve("misc-interact").orElseThrow().id());
+        assertEquals("build.block.break.allowlist",
+                PlotFlagRegistry.resolve("break").orElseThrow().id());
+        assertEquals("damage.player-vs-player.allow",
                 PlotFlagRegistry.resolve("pvp").orElseThrow().id());
+        assertEquals("damage.explosion.block.allow",
+                PlotFlagRegistry.resolve("explosive").orElseThrow().id());
     }
 
     @Test
@@ -28,10 +30,10 @@ class PlotFlagTest {
 
     @Test
     void enumCoercionRejectsUnknownValues() {
-        final PlotFlag time = PlotFlagRegistry.resolve("time").orElseThrow();
-        assertEquals("night", time.coerce("night"));
+        final PlotFlag weather = PlotFlagRegistry.resolve("weather").orElseThrow();
+        assertEquals("rain", weather.coerce("rain"));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> time.coerce("lunch"));
+                () -> weather.coerce("lunch"));
     }
 
     @Test

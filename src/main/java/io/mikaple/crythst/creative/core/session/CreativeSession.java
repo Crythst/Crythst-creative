@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.core.session;
 
 import io.mikaple.crythst.creative.core.history.HistoryEntry;
 import io.mikaple.crythst.creative.core.selection.Selection;
+import io.mikaple.crythst.creative.gobrush.GoBrushSettings;
 import io.mikaple.crythst.creative.worldedit.Clipboard;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,6 +26,7 @@ public final class CreativeSession {
     private final Deque<HistoryEntry> undo = new ArrayDeque<>();
     private final Deque<HistoryEntry> redo = new ArrayDeque<>();
     private BrushSettings brush = BrushSettings.DEFAULT;
+    private GoBrushSettings goBrush = GoBrushSettings.DEFAULT;
     private net.minecraft.world.item.Item brushItem;
     private String primaryMask;
     private boolean placeAtPlayer;
@@ -93,6 +95,14 @@ public final class CreativeSession {
         this.brush = brush == null ? BrushSettings.DEFAULT : brush;
     }
 
+    public GoBrushSettings goBrush() {
+        return goBrush;
+    }
+
+    public void setGoBrush(GoBrushSettings goBrush) {
+        this.goBrush = goBrush == null ? GoBrushSettings.DEFAULT : goBrush;
+    }
+
     public @Nullable net.minecraft.world.item.Item brushItem() {
         return brushItem;
     }
@@ -124,9 +134,15 @@ public final class CreativeSession {
             double height,
             int size,
             @Nullable String pattern,
-            @Nullable String mask
+            @Nullable String mask,
+            @Nullable String performer
     ) {
+        public BrushSettings(String brushType, double radius, double height, int size,
+                             @Nullable String pattern, @Nullable String mask) {
+            this(brushType, radius, height, size, pattern, mask, null);
+        }
+
         public static final BrushSettings DEFAULT =
-                new BrushSettings(null, 3.0, 1.0, 1, null, null);
+                new BrushSettings(null, 3.0, 1.0, 1, null, null, null);
     }
 }

@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.plot;
 
+import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -29,7 +30,8 @@ public final class PlotProtection {
 
     public static InteractionResult useBlock(Player player, Level level, InteractionHand hand,
                                              BlockHitResult hit) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
+                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
         final Plot plot = PlotManager.get(serverPlayer.level())
@@ -43,23 +45,23 @@ public final class PlotProtection {
         if (plot.canBuild(serverPlayer.getUUID())) {
             return InteractionResult.PASS;
         }
-        if (serverPlayer.getMainHandItem().getItem() instanceof BlockItem) {
-            if (plot.booleanFlag("world.blocks.trusted_only")
-                    || !plot.booleanFlag("world.blocks.place")) {
-                return InteractionResult.FAIL;
-            }
+        if (serverPlayer.getMainHandItem().getItem() instanceof BlockItem blockItem) {
+            return plot.allowsBlock("build.block.place.allowlist",
+                    blockItem.getBlock().defaultBlockState())
+                    ? InteractionResult.PASS : InteractionResult.FAIL;
         }
         final BlockState state = serverPlayer.level().getBlockState(hit.getBlockPos());
-        final boolean container = state.hasBlockEntity();
-        final boolean allowed = container
-                ? plot.booleanFlag("interaction.containers.open")
-                : plot.booleanFlag("interaction.blocks.use");
-        return allowed ? InteractionResult.PASS : InteractionResult.FAIL;
+        if (plot.allowsBlock("interact.block.use.allowlist", state)
+                || plot.booleanFlag("interact.device.allow")) {
+            return InteractionResult.PASS;
+        }
+        return InteractionResult.FAIL;
     }
 
     public static InteractionResult attackBlock(Player player, Level level, InteractionHand hand,
                                                 BlockPos pos, net.minecraft.core.Direction direction) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
+                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
         final Plot plot = PlotManager.get(serverPlayer.level()).at(pos).orElse(null);
@@ -69,21 +71,17 @@ public final class PlotProtection {
         if (plot.isDenied(serverPlayer.getUUID())) {
             return InteractionResult.FAIL;
         }
-        if (!plot.booleanFlag("world.blocks.break")) {
-            return InteractionResult.FAIL;
-        }
-        if (plot.booleanFlag("world.blocks.trusted_only")
-                && !plot.canBuild(serverPlayer.getUUID())) {
-            return InteractionResult.FAIL;
-        }
-        return InteractionResult.PASS;
+        final BlockState state = serverPlayer.level().getBlockState(pos);
+        return plot.allowsBlock("build.block.break.allowlist", state)
+                ? InteractionResult.PASS : InteractionResult.FAIL;
     }
 
     public static boolean beforeBlockBreak(Level level, Player player, BlockPos pos,
                                            BlockState state,
                                            @org.jetbrains.annotations.Nullable
                                            net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
+                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return true;
         }
         final Plot plot = PlotManager.get(serverPlayer.level()).at(pos).orElse(null);
@@ -93,16 +91,13 @@ public final class PlotProtection {
         if (plot.isDenied(serverPlayer.getUUID())) {
             return false;
         }
-        if (!plot.booleanFlag("world.blocks.break")) {
-            return false;
-        }
-        return !plot.booleanFlag("world.blocks.trusted_only")
-                || plot.canBuild(serverPlayer.getUUID());
+        return plot.allowsBlock("build.block.break.allowlist", state);
     }
 
     public static InteractionResult attackEntity(Player player, Level level, InteractionHand hand,
                                                  Entity entity, EntityHitResult hitResult) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
+                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
         if (!(entity instanceof Player target)) {
@@ -116,7 +111,7 @@ public final class PlotProtection {
         if (plot.isDenied(serverPlayer.getUUID())) {
             return InteractionResult.FAIL;
         }
-        return plot.booleanFlag("damage.players.pvp")
+        return plot.booleanFlag("damage.player-vs-player.allow")
                 ? InteractionResult.PASS : InteractionResult.FAIL;
     }
 

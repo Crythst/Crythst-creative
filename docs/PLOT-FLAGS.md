@@ -1,98 +1,156 @@
 # Plot flag names
 
-Canonical names answer **area → action → subject**. Old PlotSquared names are
-kept as aliases. `/plot flag info <name>` prints the description, type,
-default, allowed values and aliases; `/plot flag list [category]` prints the
-catalog.
+Canonical names follow `domain.subject.action` and state the real type and
+semantics. Old PlotSquared 7.x ids are aliases. `break`, `place` and `use` are
+**block allowlists**, not booleans; that is why the canonical names end in
+`.allowlist`.
 
-## Interaction
+Use:
 
-| Canonical | Old names | Meaning |
-| --- | --- | --- |
-| `interaction.blocks.use` | `use` | Doors, buttons, levers, plates. |
-| `interaction.containers.open` | `tile-interact`, `container-interact` | Chests, furnaces, hoppers. |
-| `interaction.entities.animals` | `animal-interact` | Feed/leash/breed animals. |
-| `interaction.entities.players` | `player-interact` | Interact with players. |
-| `interaction.vehicles.use` | `vehicle-use` | Enter/control vehicles. |
-| `interaction.vehicles.place` | `vehicle-place` | Place vehicles. |
-| `interaction.vehicles.break` | `vehicle-break` | Break vehicles. |
-| `interaction.misc` | `misc-interact` | Other interactable blocks. |
-| `interaction.projectiles.change` | `projectile-change` | Change projectile state. |
+```text
+/plot flag list [category]
+/plot flag info pvp
+/plot flag set damage.player-vs-player.allow true
+/plot flag set build.block.place.allowlist stone,dirt,#planks
+```
 
-## Damage
+## Interaction / build / item
 
-| Canonical | Old names | Meaning |
-| --- | --- | --- |
-| `damage.players.pvp` | `pvp` | Player-vs-player damage. |
-| `damage.players.take` | `damage` | Players take damage at all. |
-| `damage.fall` | `fall-damage` | Fall damage. |
-| `damage.fire` | `fire-damage` | Fire/lava damage. |
-| `damage.drowning` | `drowning` | Drowning damage. |
-| `damage.invincible` | `invincible` | Overrides all damage flags. |
+| Canonical | Old names | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `build.block.break.allowlist` | `break` | block list | empty | Blocks non-members may break. |
+| `build.block.place.allowlist` | `place` | block list | empty | Blocks non-members may place. |
+| `interact.block.use.allowlist` | `use` | block list | empty | Blocks non-members may right-click. |
+| `interact.device.allow` | `device-interact` | bool | false | Buttons, levers, doors, plates. |
+| `interact.misc.allow` | `misc-interact`, `hanging-interact` | bool | false | Armour stands, paintings, frames, misc entities. |
+| `interact.sculk-sensor.allow` | `sculk-sensor-interact` | bool | false | Trigger sculk sensors. |
+| `interact.entity.interaction.allow` | `interaction-interact` | bool | false | Minecraft interaction entities. |
+| `interact.entity.animal.allow` | `animal-interact` | bool | false | Animals. |
+| `interact.entity.hostile.allow` | `hostile-interact` | bool | false | Hostile mobs. |
+| `interact.entity.tamed.allow` | `tamed-interact` | bool | false | Tamed entities. |
+| `interact.entity.villager.allow` | `villager-interact` | bool | false | Villagers. |
+| `interact.entity.player.allow` | `player-interact` | bool | false | Right-click players (not PvP). |
+| `interact.entity.vehicle.allow` | `vehicle-use` | bool | false | Enter/use vehicles. |
+| `interact.sign.edit.allow` | `edit-sign` | bool | false | Edit signs. |
+| `interact.lectern.take-book.allow` | `lectern-read-book` | bool | false | Take books from lecterns. |
+| `interact.fishing.allow` | `fishing` | bool | false | Fish inside the plot. |
+| `interact.projectile.shoot.allow` | `projectiles` | bool | false | Shoot projectiles. |
+| `build.entity.hanging.break.allow` | `hanging-break` | bool | false | Break paintings/item frames. |
+| `build.entity.hanging.place.allow` | `hanging-place` | bool | false | Place paintings/item frames. |
+| `build.entity.vehicle.break.allow` | `vehicle-break` | bool | false | Break vehicles. |
+| `build.entity.vehicle.place.allow` | `vehicle-place` | bool | false | Place vehicles. |
+| `build.entity.misc.break.allow` | `misc-break` | bool | false | Break misc entities. |
+| `build.entity.misc.place.allow` | `misc-place` | bool | false | Place misc entities. |
+| `build.mob.break.allow` | `mob-break` | bool | false | Mobs break blocks. |
+| `build.mob.place.allow` | `mob-place` | bool | false | Mobs place blocks. |
+| `build.entity.change-block.allow` | `entity-change-block` | bool | false | Fallback for entity block changes. |
+| `build.projectile.change-block.allow` | `projectile-change-block` | bool | false | Projectiles change blocks. |
+| `build.block.instabreak.allow` | `instabreak` | bool | false | Survival instant break. |
+| `item.block.drop.allow` | `tile-drop` | bool | true | Broken blocks drop items. |
+| `item.player.drop.allow` | `item-drop` | bool | true | Players may drop items. |
+| `item.pickup.members-only` | `drop-protection` | bool | false | Only members pick up items. |
+| `player.death.keep-inventory` | `keep-inventory` | bool | false | Keep inventory on death. |
+| `item.creative-copy.prevent` | `prevent-creative-copy` | bool | false | Prevent NBT copying. |
+| `interact.wind-charge.allow` | `wind-charge` | bool | false | Use wind charges. |
 
-## World / blocks
+## Damage / combat
 
-| Canonical | Old names | Meaning |
-| --- | --- | --- |
-| `world.blocks.trusted_only` | `build`, `protection` | Only owner/trusted may build. |
-| `world.blocks.place` | `place` | Placement allowed. |
-| `world.blocks.break` | `break` | Breaking allowed. |
-| `world.explosions` | `explosive`, `explosion` | Explosions destroy blocks. |
-| `world.fire.ignite` | `block-ignition`, `ignite` | Fire/lava ignition. |
-| `world.fire.spread` | `block-burn`, `fire-spread` | Fire spread. |
-| `world.fluids.flow` | `liquid-flow`, `flow` | Liquid flow. |
-| `world.redstone` | `redstone` | Redstone changes. |
-| `world.pistons` | `pistons` | Pistons move blocks. |
-| `world.growth.crops` | `crop-grow` | Crop growth. |
-| `world.growth.grass` | `grass-grow` | Grass/flower spread. |
-| `world.growth.vines` | `vine-grow` | Vine growth. |
-| `world.decay.leaves` | `leaf-decay` | Leaf decay. |
-| `world.decay.soil` | `soil-dry` | Farmland drying. |
-| `world.decay.coral` | `coral-dry` | Coral drying. |
-| `world.oxidize.copper` | `copper-oxidation` | Copper oxidation. |
-| `world.weather.snow_form` | `snow-form` | Snow forms. |
-| `world.weather.snow_melt` | `snow-melt` | Snow melts. |
-| `world.weather.ice_form` | `ice-form` | Ice forms. |
-| `world.weather.ice_melt` | `ice-melt` | Ice melts. |
+| Canonical | Old names | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `damage.entity.animal.allow` | `animal-attack` | bool | false | Non-members attack animals. |
+| `damage.entity.hostile.allow` | `hostile-attack` | bool | false | Non-members attack hostile mobs. |
+| `damage.entity.tamed.allow` | `tamed-attack` | bool | false | Non-members attack tamed entities. |
+| `damage.player-vs-player.allow` | `pvp` | bool | false | Player-vs-player damage. |
+| `damage.player-vs-mob.allow` | `pve` | bool | false | Players attack mobs (not players). |
+| `damage.player.receive.deny` | `invincible` | bool | false | Players are immune to damage. |
+| `damage.explosion.block.allow` | `explosion`, `explosive` | bool | false | Explosions destroy blocks. |
 
-## Entities
+## World / environment
 
-| Canonical | Old names | Meaning |
-| --- | --- | --- |
-| `entities.hostile.spawn` | `hostile`, `hostile-spawn` | Hostile mobs spawn. |
-| `entities.passive.spawn` | `animal-spawn`, `passive-spawn` | Passive animals spawn. |
-| `entities.mobs.place` | `mob-place` | Place mobs. |
-| `entities.mobs.break` | `mob-break` | Remove mobs. |
-| `entities.mobs.interact` | `mob-interact` | Interact with mobs. |
+| Canonical | Old names | Type | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `world.weather.mode` | `weather` | enum off/clear/rain/reset | off | Forced visual weather. |
+| `world.time.value` | `time` | long | `Long.MIN_VALUE` | Forced visual time. |
+| `world.beacon-effects.allow` | `beacon-effects` | bool | true | Beacon effects. |
+| `world.redstone.allow` | `redstone` | bool | true | Redstone. |
+| `world.physics.allow` | `disable-physics` | bool | false | Block physics (old value inverted). |
+| `world.liquid.flow.mode` | `liquid-flow` | enum true/false/default | default | Liquid flow. |
+| `world.fire.burn.allow` | `block-burn`, `fire-spread` | bool | false | Blocks burn. |
+| `world.fire.ignite.allow` | `block-ignition` | bool | true | Blocks ignite. |
+| `world.growth.grass.allow` | `grass-grow` | bool | true | Grass growth. |
+| `world.growth.vine.allow` | `vine-grow` | bool | true | Vine growth. |
+| `world.growth.mycelium.allow` | `mycel-grow` | bool | true | Mycelium spread. |
+| `world.growth.crop.allow` | `crop-grow` | bool | true | Crop growth. |
+| `world.growth.kelp.allow` | `kelp-grow` | bool | true | Kelp growth. |
+| `world.decay.leaf.allow` | `leaf-decay` | bool | true | Leaf decay. |
+| `world.snow.form.allow` | `snow-form` | bool | false | Snow forms. |
+| `world.snow.melt.allow` | `snow-melt` | bool | true | Snow melts. |
+| `world.ice.form.allow` | `ice-form` | bool | false | Ice forms. |
+| `world.ice.melt.allow` | `ice-melt` | bool | false | Ice melts. |
+| `world.soil.dry.allow` | `soil-dry` | bool | false | Farmland dries. |
+| `world.coral.dry.allow` | `coral-dry` | bool | false | Coral dries. |
+| `world.copper.oxidize.allow` | `copper-oxide`, `copper-oxidation` | bool | false | Copper oxidizes. |
+| `world.concrete.harden.allow` | `concrete-harden` | bool | true | Concrete hardens. |
+| `world.effect.weaving-cobweb.allow` | `weaving-death-place` | bool | false | Weaving cobwebs. |
+| `world.worldedit.allow` | `no-worldedit` | bool | true | WorldEdit allowed (old value inverted). |
+| `world.portal.create.deny` | `deny-portals` | bool | false | Deny portal creation. |
 
-## Movement / environment / notifications / plot
+## Entity caps
 
-| Canonical | Old names | Meaning |
-| --- | --- | --- |
-| `movement.flight` | `flight`, `fly` | Flight allowed. |
-| `movement.gamemode` | `gamemode` | Forced gamemode (`none` = off). |
-| `environment.time` | `time` | Forced time (`none` = off). |
-| `environment.weather` | `weather` | Forced weather (`none` = off). |
-| `notification.enter` | `notify-enter` | Notify owner on enter. |
-| `notification.leave` | `notify-leave` | Notify owner on leave. |
-| `visibility.info` | `hide-info` | Hide plot info. |
-| `plot.keep_inventory` | `keep-inventory` | Keep inventory on death. |
-| `plot.keep_interact` | `keep-interact` | Keep interaction state. |
-| `plot.force_home` | `force-home` | Force home on enter. |
-| `plot.chat` | `chat` | Chat allowed. |
-| `plot.music` | `music` | Music track. |
-| `plot.titles` | `titles` | Show titles. |
-| `plot.spawn` | `spawn` | Natural mob spawning. |
+| Canonical | Old names | Type | Default |
+| --- | --- | --- | --- |
+| `entity.cap.animal` | `animal-cap` | int | `Integer.MAX_VALUE` |
+| `entity.cap.total` | `entity-cap` | int | `Integer.MAX_VALUE` |
+| `entity.cap.hostile` | `hostile-cap` | int | `Integer.MAX_VALUE` |
+| `entity.cap.misc` | `misc-cap` | int | `Integer.MAX_VALUE` |
+| `entity.cap.mob` | `mob-cap` | int | `Integer.MAX_VALUE` |
+| `entity.cap.vehicle` | `vehicle-cap` | int | `Integer.MAX_VALUE` |
 
-## Why the renames
+## Movement / access
 
-- `use` did not say **what** could be used; `interaction.blocks.use` does.
-- `damage` and `pvp` were easy to confuse; canonical names separate
-  player-vs-player from all damage.
-- `tile-interact` exposed a Bukkit term; `interaction.containers.open` states
-  the actual action.
-- `explosive` read like an item; `world.explosions` states the event.
-- `hostile` read like an entity type; `entities.hostile.spawn` states the
-  action.
-- `build`/`protection` were not flags at all; `world.blocks.trusted_only`
-  states the policy.
+| Canonical | Old names | Type | Default |
+| --- | --- | --- | --- |
+| `movement.flight.mode` | `fly` | enum true/false/default | default |
+| `movement.player.forcefield.allow` | `forcefield` | bool | false |
+| `movement.plot.exit.deny` | `deny-exit` | bool | false |
+| `movement.teleport.deny-group` | `deny-teleport` | enum none/members/trusted/nonmembers/nontrusted/nonowners | none |
+| `movement.portal.travel.deny` | `deny-portal-travel` | bool | false |
+
+## Notifications / plot management
+
+| Canonical | Old names | Type | Default |
+| --- | --- | --- | --- |
+| `notify.plot.enter` | `notify-enter` | bool | false |
+| `notify.plot.leave` | `notify-leave` | bool | false |
+| `notify.plot.greeting` | `greeting` | string | empty |
+| `notify.plot.farewell` | `farewell` | string | empty |
+| `notify.plot.chat.allow` | `chat` | bool | true |
+| `notify.plot.titles.mode` | `titles` | enum none/true/false | none |
+| `notify.plot.title.text` | `plot-title`, `title` | string | empty |
+| `notify.plot.info.hide` | `hide-info` | bool | false |
+| `notify.plot.music.track` | `music` | item | air |
+| `plot.meta.description` | `description` | string | empty |
+| `plot.economy.price` | `price` | double | 0 |
+| `plot.owner.server` | `server-plot` | bool | false |
+| `plot.expiry.keep` | `keep` | mixed | false |
+| `plot.command.blocklist` | `blocked-cmds` | string list | empty |
+| `player.gamemode.owner` | `gamemode` | enum | default |
+| `player.gamemode.guest` | `guest-gamemode` | enum | default |
+| `player.feed.interval` | `feed` | timed | `0 0` |
+| `player.heal.interval` | `heal` | timed | `0 0` |
+| `access.plot.untrusted-visit.allow` | `untrusted-visit` | bool | true |
+
+## Removed / non-existent old names
+
+- `damage` is not a real PlotSquared id; use `damage.player.receive.deny`,
+  `damage.player-vs-player.allow`, `damage.player-vs-mob.allow` or the
+  `damage.entity.*` flags.
+- `hostile` is not a flag; it was split into `damage.entity.hostile.allow`,
+  `interact.entity.hostile.allow` and `entity.cap.hostile`.
+- `tile-interact` is not a flag; block interaction is
+  `interact.block.use.allowlist` / `interact.device.allow`, and
+  `tile-drop` is `item.block.drop.allow`.
+- `explosive` is accepted as an alias for `explosion`, but the real flag is
+  `damage.explosion.block.allow`.
+- `no-worldedit` and `disable-physics` are inverted on migration:
+  `no-worldedit=false` becomes `world.worldedit.allow=true`.

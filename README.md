@@ -7,21 +7,29 @@ PlotSquared into one mod with a shared core.
 
 ## Status
 
-Early foundation. Implemented now:
+Implemented:
 
 - shared selection, weighted block patterns, masks, shapes, history, brush and
   edit pipeline (`core/*`);
 - WorldEdit-style commands (`//set`, `//replace`, `//walls`, `//faces`,
   `//sphere`, `//cyl`, `//copy`, `//paste`, `//undo`, `//redo`, `//pos1/2`, ...);
-- GoBrush/FAVS-style brushes (`/brush sphere stone 4`, `/brush mask ...`);
-- plot claims, members, flags and protection on existing terrain
-  (`/plot claim`, `/plot flag ...`).
+- WorldEdit/FAVS-style brushes (`/brush`, `/b`, `/v`, `/vr`, `/vh`, `/vc`,
+  `/vl`, `/performer`, `/d`, `/u`);
+- GoBrush-style heightmap brushes (`/gb size|intensity|brush|toggle|...`);
+- plot claims, members and the full PlotSquared 7.x flag catalog with clearer
+  canonical names (`/plot claim`, `/plot flag ...`);
+- a generated plot world (`crythst_creative:plot`) using Crythst's worldgen
+  abstraction (`crythst:simple` + `crythst_creative:plots`), with
+  `/plot world`, `/plot auto` and `/plot claim`;
+- dimension allowlist: overworld and the plot world are enabled by default; the
+  Nether and End are opt-in (`/creative dimensions add minecraft:the_nether`);
+- config through Crythst's `ConfigFile` API
+  (`config/crythst/creative.json`).
 
-Explicitly not implemented yet:
+Not implemented yet:
 
-- plot world generation, plot grids, roads, walls, `/plot auto` and
-  `/plot setup` — Crythst's world-generation API is still in progress;
-- the Axiom server protocol (handshake, block buffers, blueprints);
+- Axiom server protocol (handshake, tunnel, block buffers, blueprints);
+- plot merge/unmerge (road removal/rebuild);
 - schematic file save/load beyond the in-memory clipboard.
 
 ## Build
@@ -36,9 +44,26 @@ The project depends on the sibling Crythst checkout's built development jar:
 Override the jar with `-Pcrythst_jar=/absolute/path/crythst-26.3-0.1.0.jar`.
 Gradle itself must run on JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
 
+## First commands
+
+```text
+/creative wand
+/creative pos1 | pos2 | hpos1 | hpos2 | sel
+/creative set stone          (also //set)
+/creative replace dirt stone  (also //replace)
+/creative sphere stone 4
+/creative copy | paste | undo | redo
+/brush sphere stone 3        (also /b sphere)
+/gb size 15 | /gb brush mountain | /gb toggle
+/plot world | /plot auto | /plot claim
+/plot flag list | /plot flag info pvp
+/creative dimensions
+```
+
 ## Design rule
 
 Every port shares `core/`: one selection type, one pattern parser, one mask
 parser, one shape generator, one edit/history path, one command/permission
 layer. A feature module only adds syntax and semantics; it must not add a
-second block writer or duplicate brush bookkeeping. See `docs/ARCHITECTURE.md`.
+second block writer or duplicate brush bookkeeping. See
+`docs/ARCHITECTURE.md` and `docs/PLOT-FLAGS.md`.

@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.tree.CommandNode;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
@@ -53,15 +54,12 @@ public final class PlotCommands {
             new DynamicCommandExceptionType(name -> Component.literal("Unknown plot flag: " + name));
     private static final DynamicCommandExceptionType UNKNOWN_PLAYER =
             new DynamicCommandExceptionType(name -> Component.literal("Player not online: " + name));
-    private static final SimpleCommandExceptionType NO_WORLDGEN =
-            new SimpleCommandExceptionType(Component.literal(
-                    "Plot world generation is disabled: waiting for Crythst's world-generation API"));
-
     private PlotCommands() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("plot")
+                .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
                 .then(Commands.literal("claim").executes(PlotCommands::claim))
                 .then(Commands.literal("info").executes(PlotCommands::info))
                 .then(Commands.literal("list").executes(PlotCommands::list))
@@ -117,21 +115,27 @@ public final class PlotCommands {
                         .then(Commands.literal("remove")
                                 .then(flagArgument().executes(PlotCommands::flagRemove)))
                         .then(Commands.literal("clear").executes(PlotCommands::flagClear)))
-                .then(Commands.literal("auto").executes(PlotCommands::notImplemented))
-                .then(Commands.literal("setup").executes(PlotCommands::notImplemented))
-                .then(Commands.literal("merge").executes(PlotCommands::notImplemented))
-                .then(Commands.literal("unmerge").executes(PlotCommands::notImplemented))
+                .then(Commands.literal("auto").executes(PlotCommands::auto))
+                .then(Commands.literal("world").executes(PlotCommands::world))
+                .then(Commands.literal("setup").executes(PlotCommands::setup))
+                .then(Commands.literal("merge").executes(context -> unavailable(context,
+                        "Plot merge is not implemented yet")))
+                .then(Commands.literal("unmerge").executes(context -> unavailable(context,
+                        "Plot unmerge is not implemented yet")))
                 .then(Commands.literal("help").executes(PlotCommands::help));
 
         final CommandNode<CommandSourceStack> plotNode = dispatcher.register(root);
         dispatcher.register(Commands.literal("p")
-                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT))
+                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
+                        && CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(plotNode.getChild("info")));
         dispatcher.register(Commands.literal("plots")
-                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT))
+                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
+                        && CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(plotNode));
         dispatcher.register(Commands.literal("flags")
-                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT))
+                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
+                        && CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(plotNode.getChild("flag")));
     }
 
@@ -150,14 +154,30 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         CommandSupport.require(context.getSource(), CreativePermissions.PLOT + ".claim");
         final ServerPlayer player = CommandSupport.player(context);
-        final Selection selection = CommandSupport.selection(context);
         final PlotManager manager = PlotManager.get(CommandSupport.level(context));
         if (manager.at(player.blockPosition()).isPresent()) {
             Messages.send(player, Messages.error("You are already standing in a plot"));
             return 0;
         }
+        final io.mikaple.crythst.api.world.RegionBounds bounds;
+        if (PlotWorld.isPlotWorld(player.level())) {
+            final PlotWorld.Cell cell = PlotWorld.cellAt(
+                    player.blockPosition().getX(), player.blockPosition().getZ());
+            if (cell.road()) {
+                Messages.send(player, Messages.error(
+                        "Stand inside a plot square (not on a road) or use /plot auto"));
+                return 0;
+            }
+            bounds = PlotWorld.bounds(cell);
+            if (manager.store().overlapping(bounds).isPresent()) {
+                Messages.send(player, Messages.error("That plot is already claimed"));
+                return 0;
+            }
+        } else {
+            bounds = CommandSupport.selection(context).bounds();
+        }
         try {
-            final Plot plot = manager.claim(selection.bounds(), player.getUUID(),
+            final Plot plot = manager.claim(bounds, player.getUUID(),
                     player.getScoreboardName());
             Messages.send(player, Messages.success("Claimed plot " + plot.describe()));
             return 1;
@@ -165,6 +185,80 @@ public final class PlotCommands {
             Messages.send(player, Messages.error("Could not claim: " + error.getMessage()));
             return 0;
         }
+    }
+
+    private static int auto(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CommandSupport.require(context.getSource(), CreativePermissions.PLOT + ".claim");
+        final ServerPlayer player = CommandSupport.player(context);
+        if (!PlotWorld.isPlotWorld(player.level())) {
+            Messages.send(player, Messages.error(
+                    "Use /plot world first; /plot auto only works in the plot world"));
+            return 0;
+        }
+        final PlotManager manager = PlotManager.get(player.level());
+        final int originX = Math.floorDiv(player.blockPosition().getX(),
+                PlotWorld.cellSize(PlotWorld.settings()));
+        final int originZ = Math.floorDiv(player.blockPosition().getZ(),
+                PlotWorld.cellSize(PlotWorld.settings()));
+        for (int radius = 0; radius <= 64; radius++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    if (radius > 0 && Math.abs(dx) != radius && Math.abs(dz) != radius) {
+                        continue;
+                    }
+                    final PlotWorld.Cell cell = new PlotWorld.Cell(originX + dx, originZ + dz,
+                            false);
+                    final var bounds = PlotWorld.bounds(cell);
+                    if (manager.store().overlapping(bounds).isPresent()) {
+                        continue;
+                    }
+                    final Plot plot = manager.claim(bounds, player.getUUID(),
+                            player.getScoreboardName());
+                    teleportToPlot(player, plot);
+                    Messages.send(player, Messages.success("Claimed " + plot.describe()));
+                    return 1;
+                }
+            }
+        }
+        Messages.send(player, Messages.error("No free plot found nearby"));
+        return 0;
+    }
+
+    private static int world(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final ServerLevel target = context.getSource().getServer().getLevel(PlotWorld.DIMENSION);
+        if (target == null) {
+            Messages.send(player, Messages.error(
+                    "Plot dimension crythst_creative:plot is not loaded; check the datapack"));
+            return 0;
+        }
+        final var settings = PlotWorld.settings();
+        player.teleportTo(target, 0.5, settings.floorY + 2.0, 0.5,
+                java.util.Set.of(), 0.0F, 0.0F, true);
+        Messages.send(player, Messages.success("Teleported to the plot world"));
+        return 1;
+    }
+
+    private static int setup(CommandContext<CommandSourceStack> context) {
+        final Component text = Component.literal("""
+                Plot world: crythst_creative:plot (type minecraft:overworld, generator crythst_creative:plots).
+                It is shipped as a datapack dimension. Use /plot world to enter, then /plot auto or
+                /plot claim inside a plot square. /plot setup no longer needs to create a world.
+                """);
+        final ServerPlayer player = context.getSource().getPlayer();
+        if (player != null) {
+            Messages.send(player, text);
+        } else {
+            context.getSource().sendSuccess(() -> text, false);
+        }
+        return 1;
+    }
+
+    private static int unavailable(CommandContext<CommandSourceStack> context, String message)
+            throws CommandSyntaxException {
+        throw new SimpleCommandExceptionType(Component.literal(message)).create();
     }
 
     private static int info(CommandContext<CommandSourceStack> context)
@@ -435,11 +529,6 @@ public final class PlotCommands {
         return 1;
     }
 
-    private static int notImplemented(CommandContext<CommandSourceStack> context)
-            throws CommandSyntaxException {
-        throw NO_WORLDGEN.create();
-    }
-
     private static int help(CommandContext<CommandSourceStack> context) {
         final Component text = Component.literal("""
                 /plot claim | info | list | home | visit <player>
@@ -449,7 +538,8 @@ public final class PlotCommands {
                 /plot flag list [category] | info <flag> | get <flag>
                 /plot flag set|add <flag> <value> | remove <flag> | clear
                 Flags use clear canonical names; old PlotSquared names are aliases.
-                /plot auto, setup, merge and unmerge need world generation and are disabled.
+                /plot world | auto | setup
+                /plot merge/unmerge are not implemented yet.
                 """);
         final ServerPlayer player = context.getSource().getPlayer();
         if (player != null) {

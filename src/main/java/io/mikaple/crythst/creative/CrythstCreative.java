@@ -1,5 +1,7 @@
 package io.mikaple.crythst.creative;
 
+import io.mikaple.crythst.api.module.CrythstModule;
+import io.mikaple.crythst.api.module.CrythstModules;
 import io.mikaple.crythst.creative.core.CreativeModules;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
@@ -19,6 +21,8 @@ public final class CrythstCreative implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // Plot worlds/claim regions use Crythst's chunk-generator abstraction.
+        CrythstModules.enable(CrythstModule.WORLDGEN);
         CreativeModules.initialize();
         LOGGER.info("Crythst Creative initialized");
     }
