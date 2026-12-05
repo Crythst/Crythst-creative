@@ -82,6 +82,11 @@ Plugin-style aliases are registered as well: `/worldedit`, `/fawe`,
 `/fastasyncworldedit`, `/plotme`, `/plotsquared`, `/voxelsniper`, `/voxel`,
 `//brush`, `//mask`, `//gmask` and `//pattern`.
 
+`/p` is the short form of `/plot` (bare `/p` shows info), so `/p h`,
+`/p v <player>`, `/p f list`, `/p s floor stone`, `/p t <player>` etc. work.
+Other PlotSquared aliases such as `/p l`, `/p d`, `/p owner`, `/p del` are
+also available.
+
 ## Design rule
 
 Every port shares `core/`: one selection type, one pattern parser, one mask

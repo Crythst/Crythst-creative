@@ -149,34 +149,78 @@ public final class PlotCommands {
                         "Plot merge is not implemented yet")))
                 .then(Commands.literal("unmerge").executes(context -> unavailable(context,
                         "Plot unmerge is not implemented yet")))
-                .then(Commands.literal("help").executes(PlotCommands::help));
+                .then(Commands.literal("help").executes(PlotCommands::help))
+                .executes(PlotCommands::info);
 
         final CommandNode<CommandSourceStack> plotNode = dispatcher.register(root);
         final CommandNode<CommandSourceStack> infoNode = plotNode.getChild("info");
+        // /p is the short form of /plot. The target root executes info when
+        // used bare, while /p h and the other subcommand aliases still parse.
         final var pAlias = Commands.literal("p")
-                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(infoNode);
-        if (infoNode.getCommand() != null) {
-            pAlias.executes(infoNode.getCommand());
-        }
+                .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
+                .redirect(plotNode);
         dispatcher.register(pAlias);
-        for (String plotAlias : List.of("plots", "plotme", "plotsquared")) {
+        for (String plotAlias : List.of("plots", "plotme", "plotsquared",
+                "plot2", "p2", "ps", "2", "plotz", "ap")) {
             dispatcher.register(Commands.literal(plotAlias)
-                    .requires(source -> CreativePermissions.allowed(source,
-                            CreativePermissions.PLOT)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                    .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
                     .redirect(plotNode));
         }
+
+        // PlotSquared subcommand aliases (from CommandDeclaration.aliases).
+        addAlias(plotNode, "h", "home");
+        addAlias(plotNode, "i", "info");
+        for (String alias : List.of("l", "find", "search")) {
+            addAlias(plotNode, alias, "list");
+        }
+        for (String alias : List.of("v", "tp", "teleport", "goto", "warp")) {
+            addAlias(plotNode, alias, "visit");
+        }
+        addAlias(plotNode, "f", "flag");
+        addAlias(plotNode, "t", "trust");
+        addAlias(plotNode, "r", "remove");
+        addAlias(plotNode, "ut", "untrust");
+        addAlias(plotNode, "ud", "undeny");
+        addAlias(plotNode, "pardon", "undeny");
+        addAlias(plotNode, "d", "deny");
+        addAlias(plotNode, "ban", "deny");
+        for (String alias : List.of("owner", "so", "seto")) {
+            addAlias(plotNode, alias, "setowner");
+        }
+        for (String alias : List.of("setalias", "sa", "name", "rename",
+                "setname", "seta", "nameplot")) {
+            addAlias(plotNode, alias, "alias");
+        }
+        addAlias(plotNode, "dispose", "delete");
+        addAlias(plotNode, "del", "delete");
+        addAlias(plotNode, "s", "set");
+        addAlias(plotNode, "create", "setup");
+        addAlias(plotNode, "u", "unmerge");
         final CommandNode<CommandSourceStack> flagNode = plotNode.getChild("flag");
         final var flagsAlias = Commands.literal("flags")
-                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(flagNode);
-        if (flagNode.getCommand() != null) {
-            flagsAlias.executes(flagNode.getCommand());
-        }
         dispatcher.register(flagsAlias);
+        addAlias(flagNode, "s", "set");
+        addAlias(flagNode, "a", "add");
+        addAlias(flagNode, "r", "remove");
+        addAlias(flagNode, "l", "list");
+        addAlias(flagNode, "i", "info");
+        addAlias(flagNode, "g", "get");
+        addAlias(flagNode, "c", "clear");
+    }
+
+    private static void addAlias(CommandNode<CommandSourceStack> parent,
+                                 String alias, String targetName) {
+        final CommandNode<CommandSourceStack> target = parent.getChild(targetName);
+        if (target == null) {
+            return;
+        }
+        final var builder = Commands.literal(alias).redirect(target);
+        if (target.getCommand() != null) {
+            builder.executes(target.getCommand());
+        }
+        parent.addChild(builder.build());
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String>

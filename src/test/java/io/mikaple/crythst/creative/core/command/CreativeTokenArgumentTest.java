@@ -141,6 +141,11 @@ class CreativeTokenArgumentTest {
         assertNotNull(root.getChild("brush"), "/brush is missing from the decoded tree");
         assertNotNull(root.getChild("axiomhandshake"),
                 "/axiomhandshake is missing from the decoded tree");
+        final var pNode = root.getChild("p");
+        assertNotNull(pNode, "/p is missing");
+        assertNotNull(pNode.getRedirect(), "/p is not a redirect");
+        assertNotNull(pNode.getRedirect().getChild("h"), "/p h alias is missing");
+        assertNotNull(root.getChild("plot").getChild("h"), "/plot h alias is missing");
     }
 
     private static boolean isVanilla(Class<?> type) {
