@@ -80,16 +80,25 @@ public final class PlotWorld {
         return new Cell(cellX, cellZ, kindAt(localX, localZ, settings) != Kind.PLOT);
     }
 
-    /** Inclusive plot bounds for a cell. */
     public static io.mikaple.crythst.api.world.RegionBounds bounds(Cell cell) {
-        final CreativeConfig.PlotWorld settings = settings();
+        return bounds(cell, settings());
+    }
+
+    /**
+     * Inclusive plot bounds for a cell.
+     *
+     * <p>Plots are full-height columns: the claim covers every Y level, so the
+     * bounds deliberately carry no vertical range. Vertical limits belong to
+     * build-height checks, not to plot ownership or protection.</p>
+     */
+    public static io.mikaple.crythst.api.world.RegionBounds bounds(
+            Cell cell, CreativeConfig.PlotWorld settings) {
         final int size = cellSize(settings);
         final int minX = cell.x() * size + settings.roadOffsetX + pathLower(settings);
         final int minZ = cell.z() * size + settings.roadOffsetZ + pathLower(settings);
-        return new io.mikaple.crythst.api.world.RegionBounds(
+        return io.mikaple.crythst.api.world.RegionBounds.xzOnly(
                 minX + 1, minZ + 1,
-                minX + settings.plotSize, minZ + settings.plotSize,
-                settings.plotHeight, settings.plotHeight + 1);
+                minX + settings.plotSize, minZ + settings.plotSize);
     }
 
     public static BlockPos home(Cell cell) {

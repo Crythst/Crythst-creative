@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.plot;
 
 import io.mikaple.crythst.api.world.RegionBounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -16,6 +17,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PlotTest {
     private static final ResourceKey<Level> OVERWORLD = ResourceKey.create(
             Registries.DIMENSION, Identifier.fromNamespaceAndPath("minecraft", "overworld"));
+
+    @Test
+    void plotWorldBoundsAreFullHeightColumns() {
+        final RegionBounds bounds = PlotWorld.bounds(new PlotWorld.Cell(0, 0, false),
+                new io.mikaple.crythst.creative.core.config.CreativeConfig.PlotWorld());
+        assertFalse(bounds.hasYRange(), "plot bounds must not constrain Y");
+
+        final Plot plot = new Plot(4L, PlotWorld.DIMENSION, bounds,
+                UUID.randomUUID(), "owner");
+        assertFalse(plot.bounds().hasYRange());
+        assertTrue(plot.contains(new BlockPos(bounds.west(), 1000, bounds.north())));
+        assertTrue(plot.contains(new BlockPos(bounds.east(), -1000, bounds.south())));
+        assertFalse(plot.contains(new BlockPos(bounds.west() - 1, 100, bounds.north())));
+    }
+
+    @Test
+    void plotWorldDropsLegacyYRangeFromSavedData() {
+        final Plot plot = new Plot(5L, PlotWorld.DIMENSION,
+                new RegionBounds(0, 0, 15, 15, -64, 320),
+                UUID.randomUUID(), "owner");
+        assertFalse(plot.bounds().hasYRange());
+        assertTrue(plot.contains(new BlockPos(8, 2_000, 8)));
+    }
 
     @Test
     void aliasesWriteCanonicalFlags() {

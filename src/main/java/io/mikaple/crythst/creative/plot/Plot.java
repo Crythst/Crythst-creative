@@ -43,7 +43,12 @@ public final class Plot {
                 UUID owner, String ownerName) {
         this.id = id;
         this.dimension = Objects.requireNonNull(dimension, "dimension");
-        this.bounds = Objects.requireNonNull(bounds, "bounds");
+        final RegionBounds rawBounds = Objects.requireNonNull(bounds, "bounds");
+        // Plot-world plots are full-height columns; drop Y from old saved data.
+        this.bounds = PlotWorld.isPlotDimension(dimension) && rawBounds.hasYRange()
+                ? RegionBounds.xzOnly(rawBounds.west(), rawBounds.north(),
+                        rawBounds.east(), rawBounds.south())
+                : rawBounds;
         this.owner = Objects.requireNonNull(owner, "owner");
         this.ownerName = ownerName == null ? "" : ownerName;
     }
@@ -232,7 +237,10 @@ public final class Plot {
     public BlockPos center() {
         final int x = (bounds.west() + bounds.east()) / 2;
         final int z = (bounds.north() + bounds.south()) / 2;
-        return new BlockPos(x, bounds.hasYRange() ? bounds.maxY() + 1 : 64, z);
+        final int y = PlotWorld.isPlotDimension(dimension)
+                ? PlotWorld.settings().plotHeight + 1
+                : bounds.hasYRange() ? bounds.maxY() + 1 : 64;
+        return new BlockPos(x, y, z);
     }
 
     public CompoundTag toTag() {

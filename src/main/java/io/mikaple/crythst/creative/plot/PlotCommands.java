@@ -504,7 +504,20 @@ public final class PlotCommands {
         }
         final List<BlockPos> positions = new ArrayList<>();
         final var bounds = plot.bounds();
-        for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+        final int minY;
+        final int maxY;
+        if (bounds.hasYRange()) {
+            minY = bounds.minY();
+            maxY = bounds.maxY();
+        } else if (PlotWorld.isPlotWorld(player.level())) {
+            // Plot columns are full height; keep the generated floor and clear above it.
+            minY = PlotWorld.settings().plotHeight + 1;
+            maxY = player.level().getMaxY();
+        } else {
+            minY = player.level().getMinY();
+            maxY = player.level().getMaxY();
+        }
+        for (int y = minY; y <= maxY; y++) {
             for (int z = bounds.north(); z <= bounds.south(); z++) {
                 for (int x = bounds.west(); x <= bounds.east(); x++) {
                     positions.add(new BlockPos(x, y, z));
