@@ -110,6 +110,8 @@ public final class PlotFlagRuntime {
                 final long time = Long.parseLong(timeText);
                 if (time != Long.MIN_VALUE) {
                     sendTime(player, time);
+                } else {
+                    sendActualTime(player);
                 }
             } catch (NumberFormatException ignored) {
             }
@@ -119,8 +121,7 @@ public final class PlotFlagRuntime {
             switch (weather) {
                 case "clear" -> sendWeather(player, false, 0.0F, 0.0F);
                 case "rain" -> sendWeather(player, true, 1.0F, 0.0F);
-                default -> {
-                }
+                default -> sendActualWeather(player);
             }
         }
     }

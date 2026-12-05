@@ -4,7 +4,10 @@ import io.mikaple.crythst.api.worldgen.WorldGenContext;
 import io.mikaple.crythst.api.worldgen.WorldGenFactory;
 import io.mikaple.crythst.api.worldgen.WorldGenSettings;
 import io.mikaple.crythst.api.worldgen.WorldGenTerrainSampler;
+import io.mikaple.crythst.api.blueprint.Blueprint;
+import io.mikaple.crythst.api.blueprint.BlueprintReader;
 import io.mikaple.crythst.api.worldgen.WorldGenerator;
+import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.config.CreativeConfig;
 import io.mikaple.crythst.creative.core.config.CreativeConfigs;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,6 +16,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Objects;
 
 /**
@@ -27,6 +32,8 @@ import java.util.Objects;
 public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrainSampler {
     public static final String KEY_PLOT_SIZE = "plot_size";
     public static final String KEY_ROAD_WIDTH = "road_width";
+    public static final String KEY_ROAD_OFFSET_X = "road_offset_x";
+    public static final String KEY_ROAD_OFFSET_Z = "road_offset_z";
     public static final String KEY_PLOT_HEIGHT = "plot_height";
     public static final String KEY_ROAD_HEIGHT = "road_height";
     public static final String KEY_WALL_HEIGHT = "wall_height";
@@ -47,6 +54,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
 
     private final int plotSize;
     private final int roadWidth;
+    private final int roadOffsetX;
+    private final int roadOffsetZ;
     private final int plotHeight;
     private final int roadHeight;
     private final int wallHeight;
@@ -58,10 +67,14 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
     private final BlockState wallTop;
     private final BlockState claimedWall;
     private final BlockState road;
+    private final Blueprint plotBlueprint;
+    private final Blueprint roadBlueprint;
 
     private PlotWorldGenerator(Settings settings) {
         this.plotSize = settings.plotSize;
         this.roadWidth = settings.roadWidth;
+        this.roadOffsetX = settings.roadOffsetX;
+        this.roadOffsetZ = settings.roadOffsetZ;
         this.plotHeight = settings.plotHeight;
         this.roadHeight = settings.roadHeight;
         this.wallHeight = settings.wallHeight;
@@ -73,6 +86,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         this.wallTop = settings.wallTop;
         this.claimedWall = settings.claimedWall;
         this.road = settings.road;
+        this.plotBlueprint = loadSchematic(settings.plotSchematic);
+        this.roadBlueprint = loadSchematic(settings.roadSchematic);
     }
 
     public static PlotWorldGenerator fromSettings(WorldGenSettings settings) {
@@ -87,6 +102,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         final Settings resolved = new Settings(
                 settings.getInt(KEY_PLOT_SIZE, defaults.plotSize),
                 settings.getInt(KEY_ROAD_WIDTH, defaults.roadWidth),
+                settings.getInt(KEY_ROAD_OFFSET_X, defaults.roadOffsetX),
+                settings.getInt(KEY_ROAD_OFFSET_Z, defaults.roadOffsetZ),
                 settings.getInt(KEY_PLOT_HEIGHT, defaults.plotHeight),
                 settings.getInt(KEY_ROAD_HEIGHT, defaults.roadHeight),
                 settings.getInt(KEY_WALL_HEIGHT, defaults.wallHeight),
@@ -97,7 +114,9 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
                 block(settings.getString(KEY_WALL_FILLING, defaults.wallFillingBlock)),
                 block(settings.getString(KEY_WALL_BLOCK, defaults.wallBlock)),
                 block(settings.getString(KEY_CLAIMED_WALL_BLOCK, defaults.claimedWallBlock)),
-                block(settings.getString(KEY_ROAD_BLOCK, defaults.roadBlock)));
+                block(settings.getString(KEY_ROAD_BLOCK, defaults.roadBlock)),
+                settings.getString(KEY_PLOT_SCHEMATIC, defaults.plotSchematic),
+                settings.getString(KEY_ROAD_SCHEMATIC, defaults.roadSchematic));
         return new PlotWorldGenerator(resolved);
     }
 
@@ -115,8 +134,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
             for (int localX = 0; localX < 16; localX++) {
                 final int worldX = context.minBlockX() + localX;
                 final int worldZ = context.minBlockZ() + localZ;
-                final int cellX = Math.floorMod(worldX, cellSize);
-                final int cellZ = Math.floorMod(worldZ, cellSize);
+                final int cellX = Math.floorMod(worldX - roadOffsetX, cellSize);
+                final int cellZ = Math.floorMod(worldZ - roadOffsetZ, cellSize);
                 final boolean roadCell = roadWidth != 0 && (cellX < lower || cellX > upper
                         || cellZ < lower || cellZ > upper);
                 final boolean wallCell = roadWidth != 0 && !roadCell
@@ -139,7 +158,63 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
                 } else if (!roadCell && !wallCell && plotHeight <= maxY) {
                     context.setBlock(localX, plotHeight, localZ, plotFloor);
                 }
+                if (!roadCell && !wallCell && plotBlueprint != null) {
+                    applySchematic(context, localX, localZ, cellX, cellZ, plotSize,
+                            plotHeight + 1, plotBlueprint);
+                } else if (roadCell && roadBlueprint != null) {
+                    applySchematic(context, localX, localZ, cellX, cellZ, cellSize,
+                            roadHeight + 1, roadBlueprint);
+                }
             }
+        }
+    }
+
+    private void applySchematic(WorldGenContext context, int localX, int localZ,
+                                int localCellX, int localCellZ, int regionSize, int baseY,
+                                Blueprint blueprint) {
+        final int offsetX = (regionSize - blueprint.sizeX()) / 2;
+        final int offsetZ = (regionSize - blueprint.sizeZ()) / 2;
+        final int schematicX = localCellX - offsetX;
+        final int schematicZ = localCellZ - offsetZ;
+        if (schematicX < 0 || schematicZ < 0
+                || schematicX >= blueprint.sizeX()
+                || schematicZ >= blueprint.sizeZ()) {
+            return;
+        }
+        for (int y = 0; y < blueprint.sizeY(); y++) {
+            final BlockState state = blueprint.stateAt(
+                    blueprint.minX() + schematicX,
+                    blueprint.minY() + y,
+                    blueprint.minZ() + schematicZ);
+            if (state != null && !state.isAir()) {
+                final int worldY = baseY + y;
+                if (worldY >= context.minY() && worldY <= context.maxY()) {
+                    context.setBlock(localX, worldY, localZ, state);
+                }
+            }
+        }
+    }
+
+    private static Blueprint loadSchematic(String configured) {
+        if (configured == null || configured.isBlank()) {
+            return null;
+        }
+        try {
+            Path path = Path.of(configured);
+            if (!path.isAbsolute()) {
+                path = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                        .resolve("crythst").resolve("creative").resolve("schematics")
+                        .resolve(configured);
+            }
+            if (!Files.isRegularFile(path)) {
+                CrythstCreative.LOGGER.warn("Plot generation schematic not found: {}", path);
+                return null;
+            }
+            return BlueprintReader.read(path, net.minecraft.core.registries.BuiltInRegistries.BLOCK);
+        } catch (Exception error) {
+            CrythstCreative.LOGGER.warn("Could not read plot generation schematic {}", configured,
+                    error);
+            return null;
         }
     }
 
@@ -148,8 +223,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         final int cellSize = plotSize + roadWidth;
         final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
         final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
-        final int x = Math.floorMod(blockX, cellSize);
-        final int z = Math.floorMod(blockZ, cellSize);
+        final int x = Math.floorMod(blockX - roadOffsetX, cellSize);
+        final int z = Math.floorMod(blockZ - roadOffsetZ, cellSize);
         final boolean road = roadWidth != 0 && (x < lower || x > upper || z < lower || z > upper);
         final boolean wall = roadWidth != 0 && !road
                 && (x == lower || x == upper || z == lower || z == upper);
@@ -161,8 +236,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         final int cellSize = plotSize + roadWidth;
         final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
         final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
-        final int x = Math.floorMod(blockX, cellSize);
-        final int z = Math.floorMod(blockZ, cellSize);
+        final int x = Math.floorMod(blockX - roadOffsetX, cellSize);
+        final int z = Math.floorMod(blockZ - roadOffsetZ, cellSize);
         final boolean road = roadWidth != 0 && (x < lower || x > upper || z < lower || z > upper);
         final boolean wall = roadWidth != 0 && !road
                 && (x == lower || x == upper || z == lower || z == upper);
@@ -194,10 +269,12 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
                 .orElseThrow(() -> new IllegalArgumentException("Unknown block id: " + id));
     }
 
-    private record Settings(int plotSize, int roadWidth, int plotHeight, int roadHeight,
+    private record Settings(int plotSize, int roadWidth, int roadOffsetX, int roadOffsetZ,
+                            int plotHeight, int roadHeight,
                             int wallHeight, boolean plotBedrock, boolean placeTopBlock,
                             BlockState plotFilling, BlockState plotFloor, BlockState wallFilling,
-                            BlockState wallTop, BlockState claimedWall, BlockState road) {
+                            BlockState wallTop, BlockState claimedWall, BlockState road,
+                            String plotSchematic, String roadSchematic) {
         private Settings {
             if (plotSize < 16) {
                 throw new IllegalArgumentException("plot_size must be at least 16: " + plotSize);

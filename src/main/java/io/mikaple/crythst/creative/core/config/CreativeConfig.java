@@ -21,6 +21,8 @@ public final class CreativeConfig {
         // plot.height 62, road.height 62, wall.height 62, bedrock true.
         public int plotSize = 42;
         public int roadWidth = 7;
+        public int roadOffsetX = 0;
+        public int roadOffsetZ = 0;
         public int plotHeight = 62;
         public int roadHeight = 62;
         public int wallHeight = 62;
@@ -73,6 +75,8 @@ public final class CreativeConfig {
         final PlotWorld target = new PlotWorld();
         target.plotSize = source.plotSize;
         target.roadWidth = source.roadWidth;
+        target.roadOffsetX = source.roadOffsetX;
+        target.roadOffsetZ = source.roadOffsetZ;
         target.plotHeight = source.plotHeight;
         target.roadHeight = source.roadHeight;
         target.wallHeight = source.wallHeight;

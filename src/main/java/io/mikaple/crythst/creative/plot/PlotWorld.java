@@ -64,10 +64,10 @@ public final class PlotWorld {
 
     public static Cell cellAt(int blockX, int blockZ, CreativeConfig.PlotWorld settings) {
         final int size = cellSize(settings);
-        final int cellX = Math.floorDiv(blockX, size);
-        final int cellZ = Math.floorDiv(blockZ, size);
-        final int localX = Math.floorMod(blockX, size);
-        final int localZ = Math.floorMod(blockZ, size);
+        final int cellX = Math.floorDiv(blockX - settings.roadOffsetX, size);
+        final int cellZ = Math.floorDiv(blockZ - settings.roadOffsetZ, size);
+        final int localX = Math.floorMod(blockX - settings.roadOffsetX, size);
+        final int localZ = Math.floorMod(blockZ - settings.roadOffsetZ, size);
         return new Cell(cellX, cellZ, kindAt(localX, localZ, settings) == Kind.ROAD);
     }
 
@@ -75,8 +75,8 @@ public final class PlotWorld {
     public static io.mikaple.crythst.api.world.RegionBounds bounds(Cell cell) {
         final CreativeConfig.PlotWorld settings = settings();
         final int size = cellSize(settings);
-        final int minX = cell.x() * size + pathLower(settings);
-        final int minZ = cell.z() * size + pathLower(settings);
+        final int minX = cell.x() * size + settings.roadOffsetX + pathLower(settings);
+        final int minZ = cell.z() * size + settings.roadOffsetZ + pathLower(settings);
         return new io.mikaple.crythst.api.world.RegionBounds(
                 minX + 1, minZ + 1,
                 minX + settings.plotSize, minZ + settings.plotSize,
@@ -87,8 +87,9 @@ public final class PlotWorld {
         final CreativeConfig.PlotWorld settings = settings();
         final int size = cellSize(settings);
         final int local = pathLower(settings) + 1 + (settings.plotSize - 1) / 2;
-        return new BlockPos(cell.x() * size + local, settings.plotHeight + 1,
-                cell.z() * size + local);
+        return new BlockPos(cell.x() * size + settings.roadOffsetX + local,
+                settings.plotHeight + 1,
+                cell.z() * size + settings.roadOffsetZ + local);
     }
 
     public enum Kind {
