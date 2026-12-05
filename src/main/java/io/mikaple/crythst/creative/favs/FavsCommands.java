@@ -10,6 +10,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.mikaple.crythst.creative.brush.BrushRegistry;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
@@ -38,13 +39,15 @@ public final class FavsCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        registerCommand(dispatcher, "v", FavsCommands::setPattern, "voxel", "vi", "voxelink");
-        registerCommand(dispatcher, "vr", FavsCommands::setReplaceMask, "voxelreplace",
-                "vir", "voxelinkreplace");
-        registerCommand(dispatcher, "vh", FavsCommands::setHeight, "voxelheight");
-        registerCommand(dispatcher, "vc", FavsCommands::setCenter, "voxelcenter");
-        registerCommand(dispatcher, "vl", FavsCommands::setList, "voxellist");
-        registerCommand(dispatcher, "performer", FavsCommands::setPerformer, "perf");
+        registerCommand(dispatcher, "v", FavsCommands::setPattern, CommandSuggestions::pattern,
+                "voxel", "vi", "voxelink");
+        registerCommand(dispatcher, "vr", FavsCommands::setReplaceMask, CommandSuggestions::mask,
+                "voxelreplace", "vir", "voxelinkreplace");
+        registerCommand(dispatcher, "vh", FavsCommands::setHeight, null, "voxelheight");
+        registerCommand(dispatcher, "vc", FavsCommands::setCenter, null, "voxelcenter");
+        registerCommand(dispatcher, "vl", FavsCommands::setList, CommandSuggestions::mask,
+                "voxellist");
+        registerCommand(dispatcher, "performer", FavsCommands::setPerformer, null, "perf");
         dispatcher.register(Commands.literal("d")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
@@ -74,14 +77,20 @@ public final class FavsCommands {
     }
 
     private static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher,
-                                        String name, CommandBody body, String... aliases) {
+                                        String name, CommandBody body,
+                                        com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> suggestions,
+                                        String... aliases) {
+        final var value = Commands.argument("value", StringArgumentType.greedyString());
+        if (suggestions != null) {
+            value.suggests(suggestions);
+        }
+        value.executes(context -> body.run(context,
+                StringArgumentType.getString(context, "value")));
         final LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal(name)
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
                         && CreativeDimensions.isEnabled(source.getLevel()))
-                .then(Commands.argument("value", StringArgumentType.greedyString())
-                        .executes(context -> body.run(context,
-                                StringArgumentType.getString(context, "value"))));
+                .then(value);
         final var node = dispatcher.register(builder);
         for (String alias : aliases) {
             dispatcher.register(Commands.literal(alias)

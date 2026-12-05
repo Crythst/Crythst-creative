@@ -9,6 +9,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
@@ -111,6 +112,7 @@ public final class WorldEditCommands {
                 .then(Commands.literal("count")
                         .executes(context -> count(context, null))
                         .then(Commands.argument("mask", StringArgumentType.word())
+                                .suggests(CommandSuggestions::mask)
                                 .executes(context -> count(context, "mask"))))
                 .then(Commands.literal("distr").executes(WorldEditCommands::distr))
                 .then(Commands.literal("expand")
@@ -210,14 +212,17 @@ public final class WorldEditCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> set() {
         return Commands.literal("set")
-                .then(Commands.argument("pattern", StringArgumentType.greedyString())
+                .then(Commands.argument("pattern", StringArgumentType.word())
+                        .suggests(CommandSuggestions::pattern)
                         .executes(WorldEditCommands::set));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> replace() {
         return Commands.literal("replace")
                 .then(Commands.argument("mask", StringArgumentType.word())
-                        .then(Commands.argument("pattern", StringArgumentType.greedyString())
+                        .suggests(CommandSuggestions::mask)
+                        .then(Commands.argument("pattern", StringArgumentType.word())
+                                .suggests(CommandSuggestions::pattern)
                                 .executes(WorldEditCommands::replace)));
     }
 
@@ -227,19 +232,22 @@ public final class WorldEditCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> shape(String name, ShapeKind kind) {
         return Commands.literal(name)
-                .then(Commands.argument("pattern", StringArgumentType.greedyString())
+                .then(Commands.argument("pattern", StringArgumentType.word())
+                        .suggests(CommandSuggestions::pattern)
                         .executes(context -> applyShape(context, kind)));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> line() {
         return Commands.literal("line")
-                .then(Commands.argument("pattern", StringArgumentType.greedyString())
+                .then(Commands.argument("pattern", StringArgumentType.word())
+                        .suggests(CommandSuggestions::pattern)
                         .executes(WorldEditCommands::line));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> sphere(String name, boolean hollow) {
         return Commands.literal(name)
                 .then(Commands.argument("pattern", StringArgumentType.word())
+                        .suggests(CommandSuggestions::pattern)
                         .executes(context -> sphere(context, hollow, 3.0))
                         .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
                                 .executes(context -> sphere(context, hollow,
@@ -249,6 +257,7 @@ public final class WorldEditCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> cylinder(String name, boolean hollow) {
         return Commands.literal(name)
                 .then(Commands.argument("pattern", StringArgumentType.word())
+                        .suggests(CommandSuggestions::pattern)
                         .executes(context -> cylinder(context, hollow, 3.0, 1))
                         .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
                                 .executes(context -> cylinder(context, hollow,
@@ -262,6 +271,7 @@ public final class WorldEditCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> cone() {
         return Commands.literal("cone")
                 .then(Commands.argument("pattern", StringArgumentType.word())
+                        .suggests(CommandSuggestions::pattern)
                         .executes(context -> cone(context, 3.0, 5))
                         .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
                                 .executes(context -> cone(context,

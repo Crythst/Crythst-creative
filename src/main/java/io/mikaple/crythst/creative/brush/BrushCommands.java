@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.message.Messages;
@@ -43,7 +44,8 @@ public final class BrushCommands {
                 }))
                 .then(Commands.literal("info").executes(BrushCommands::info))
                 .then(Commands.literal("pattern")
-                        .then(Commands.argument("pattern", StringArgumentType.greedyString())
+                        .then(Commands.argument("pattern", StringArgumentType.word())
+                                .suggests(CommandSuggestions::pattern)
                                 .executes(BrushCommands::setPattern)))
                 .then(Commands.literal("size")
                         .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
@@ -55,9 +57,11 @@ public final class BrushCommands {
                                         DoubleArgumentType.getDouble(context, "height")))))
                 .then(Commands.literal("mask")
                         .then(Commands.argument("mask", StringArgumentType.word())
+                                .suggests(CommandSuggestions::mask)
                                 .executes(context -> setMask(context, "mask"))))
                 .then(Commands.literal("gmask")
                         .then(Commands.argument("mask", StringArgumentType.word())
+                                .suggests(CommandSuggestions::mask)
                                 .executes(context -> setMask(context, "mask"))))
                 .then(Commands.literal("help").executes(BrushCommands::help))
                 .then(Commands.argument("type", StringArgumentType.word())
@@ -69,6 +73,7 @@ public final class BrushCommands {
                         })
                         .executes(BrushCommands::select)
                         .then(Commands.argument("pattern", StringArgumentType.word())
+                                .suggests(CommandSuggestions::pattern)
                                 .executes(context -> bind(context, 3.0, 1.0))
                                 .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
                                         .executes(context -> bind(context,

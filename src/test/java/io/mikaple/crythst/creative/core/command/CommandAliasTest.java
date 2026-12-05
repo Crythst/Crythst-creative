@@ -25,6 +25,26 @@ class CommandAliasTest {
     }
 
     @Test
+    void redirectAliasStillProvidesArgumentSuggestions() throws Exception {
+        final CommandDispatcher<Object> dispatcher = new CommandDispatcher<>();
+        final var creative = dispatcher.register(LiteralArgumentBuilder.<Object>literal("creative")
+                .then(LiteralArgumentBuilder.<Object>literal("set")
+                        .then(RequiredArgumentBuilder.<Object, String>argument("pattern",
+                                        StringArgumentType.word())
+                                .suggests((context, builder) -> builder.suggest("stone").buildFuture())
+                                .executes(context -> 1))));
+        final var target = creative.getChild("set");
+        final var alias = LiteralArgumentBuilder.<Object>literal("/set").redirect(target);
+        if (target.getCommand() != null) {
+            alias.executes(target.getCommand());
+        }
+        dispatcher.register(alias);
+        final var suggestions = dispatcher.getCompletionSuggestions(
+                dispatcher.parse("/set st", new Object())).join();
+        assertEquals("stone", suggestions.getList().getFirst().getText());
+    }
+
+    @Test
     void redirectAliasStillParsesArguments() throws Exception {
         final CommandDispatcher<Object> dispatcher = new CommandDispatcher<>();
         final var creative = dispatcher.register(LiteralArgumentBuilder.<Object>literal("creative")
