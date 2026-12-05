@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.plot.HeadlessPistonBoundary;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotManager;
@@ -37,8 +38,13 @@ public abstract class LevelMixin {
         }
         // Growth features (trees, mushrooms, bonemeal) may only write inside
         // the plot they started in, matching PlotSquared's StructureGrowEvent.
-        if (PlotWriteGuard.shouldBlock(level, pos)
-                || PlotWorld.isInfrastructure(level, pos)) {
+        if (PlotWriteGuard.shouldBlock(level, pos)) {
+            callback.setReturnValue(false);
+            return;
+        }
+        if (PlotWorld.isInfrastructure(level, pos)
+                && !(level instanceof ServerLevel server
+                && HeadlessPistonBoundary.allows(server, pos))) {
             callback.setReturnValue(false);
         }
     }
@@ -57,6 +63,9 @@ public abstract class LevelMixin {
         if (level.isClientSide() || !(level instanceof ServerLevel server)
                 || !PlotWorld.isPlotWorld(server)
                 || PlotInfrastructureGuard.isBypassed()) {
+            return;
+        }
+        if (HeadlessPistonBoundary.allows(server, pos)) {
             return;
         }
         final Plot target = PlotManager.get(server).at(pos).orElse(null);

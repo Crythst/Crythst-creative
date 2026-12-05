@@ -16,6 +16,8 @@ public final class CreativeConfig {
             "minecraft:overworld", "crythst_creative:plot"));
     /** Fake client-side GAMEMASTER permissions for F3+F4 and the debug stick. */
     public boolean defaultVanillaPermissions = true;
+    /** Let headless pistons remove only their own plot's boundary wall. */
+    public boolean allowHeadlessPistonBoundaryBreak = true;
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
@@ -76,6 +78,7 @@ public final class CreativeConfig {
         final CreativeConfig copy = new CreativeConfig();
         copy.enabledDimensions = new ArrayList<>(enabledDimensions);
         copy.defaultVanillaPermissions = defaultVanillaPermissions;
+        copy.allowHeadlessPistonBoundaryBreak = allowHeadlessPistonBoundaryBreak;
         final PlotWorld source = plotWorld;
         final PlotWorld target = new PlotWorld();
         target.plotSize = source.plotSize;

@@ -190,3 +190,16 @@ Road and boundary columns are protected by `LevelMixin` even for changes that
 do not go through a player event. Command edits (`EditEngine`, `/plot set`,
 claim-wall updates) use `PlotInfrastructureGuard.bypass`, so admins keep the
 ability to repair or modify them.
+
+## Headless piston boundary break
+
+`allowHeadlessPistonBoundaryBreak` defaults to `true` as a deliberate technical
+feature. An extended sticky piston without a head may remove the wall in front
+of it only when:
+
+- the piston is inside a claimed plot,
+- the removed block is that plot's own boundary wall,
+- the target is not a road or another plot's wall.
+
+Normal pistons, roads, boundary walls of other plots and any unclaimed plot
+area remain protected. Set the option to `false` to block the trick entirely.
