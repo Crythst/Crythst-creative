@@ -61,16 +61,12 @@ public final class CommandSupport {
 
     public static BlockPattern pattern(CommandContext<CommandSourceStack> context, String name)
             throws CommandSyntaxException {
-        return BlockPattern.parse(
-                com.mojang.brigadier.arguments.StringArgumentType.getString(context, name),
-                blocks(context));
+        return BlockPattern.parse(CreativeTokenArgument.getToken(context, name), blocks(context));
     }
 
     public static BlockMask mask(CommandContext<CommandSourceStack> context, String name)
             throws CommandSyntaxException {
-        return BlockMask.parse(
-                com.mojang.brigadier.arguments.StringArgumentType.getString(context, name),
-                blocks(context));
+        return BlockMask.parse(CreativeTokenArgument.getToken(context, name), blocks(context));
     }
 
     public static void require(CommandSourceStack source, String node)

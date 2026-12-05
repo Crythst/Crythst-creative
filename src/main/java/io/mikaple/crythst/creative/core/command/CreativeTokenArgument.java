@@ -1,33 +1,49 @@
 package io.mikaple.crythst.creative.core.command;
 
 import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-
-import java.util.Collection;
-import java.util.List;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import net.minecraft.commands.arguments.ScoreHolderArgument;
 
 /**
  * One whitespace-delimited token that may contain namespaces, block-state
  * brackets, tags and legacy numeric ids ({@code minecraft:stone},
  * {@code oak_stairs[half=top]}, {@code #minecraft:planks}, {@code 1:5}).
  *
- * <p>Brigadier's {@code word()} rejects ':' and '[]', and
- * {@code greedyString()} consumes following numeric arguments, so patterns and
- * masks need their own token reader.</p>
+ * <p>Commands use the vanilla {@link ScoreHolderArgument} as the argument type.
+ * A custom {@code ArgumentType} needs an entry in the command-argument registry,
+ * and that entry cannot be deserialized by vanilla clients. The score-holder
+ * argument reads one whitespace-delimited token (everything up to the next
+ * space) while keeping the command tree fully vanilla.</p>
+ *
+ * <p>The parsed score-holder value is not used. The raw token is recovered from
+ * Brigadier's parse range so brackets, commas and percent signs reach the
+ * pattern/mask parser unchanged.</p>
  */
-public final class CreativeTokenArgument implements ArgumentType<String> {
-    private static final CreativeTokenArgument INSTANCE = new CreativeTokenArgument();
-
+public final class CreativeTokenArgument {
     private CreativeTokenArgument() {
     }
 
-    public static CreativeTokenArgument token() {
-        return INSTANCE;
+    /** The vanilla argument type used for pattern and mask tokens. */
+    public static ScoreHolderArgument token() {
+        return ScoreHolderArgument.scoreHolder();
     }
 
-    @Override
-    public String parse(StringReader reader) throws CommandSyntaxException {
+    /** Reads the raw, unmodified token from the parse context. */
+    public static String getToken(CommandContext<?> context, String name) {
+        for (ParsedCommandNode<?> parsed : context.getNodes()) {
+            if (parsed.getNode() instanceof ArgumentCommandNode<?, ?> argument
+                    && argument.getName().equals(name)) {
+                return parsed.getRange().get(context.getInput());
+            }
+        }
+        throw new IllegalStateException("Missing token argument: " + name);
+    }
+
+    /** Reads one whitespace-delimited token, for tests and non-command callers. */
+    public static String readToken(StringReader reader) throws CommandSyntaxException {
         final int start = reader.getCursor();
         while (reader.canRead() && !Character.isWhitespace(reader.peek())) {
             reader.skip();
@@ -37,10 +53,5 @@ public final class CreativeTokenArgument implements ArgumentType<String> {
                     .readerExpectedStartOfQuote().createWithContext(reader);
         }
         return reader.getString().substring(start, reader.getCursor());
-    }
-
-    @Override
-    public Collection<String> getExamples() {
-        return List.of("stone", "minecraft:oak_stairs[half=top]", "1:5", "#minecraft:planks");
     }
 }

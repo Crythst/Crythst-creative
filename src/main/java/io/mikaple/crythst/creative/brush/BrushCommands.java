@@ -154,7 +154,7 @@ public final class BrushCommands {
         final Brush brush = BrushRegistry.find(typeName)
                 .orElseThrow(() -> new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(
                         Component.literal("Unknown brush: " + typeName)).create());
-        final String patternText = StringArgumentType.getString(context, "pattern");
+        final String patternText = CreativeTokenArgument.getToken(context, "pattern");
         BlockPattern.parse(patternText, CommandSupport.blocks(context));
         final CreativeSession session = CommandSupport.session(context);
         final CreativeSession.BrushSettings old = session.brush();
@@ -176,7 +176,7 @@ public final class BrushCommands {
     private static int setPattern(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final CreativeSession session = CommandSupport.session(context);
-        final String patternText = StringArgumentType.getString(context, "pattern");
+        final String patternText = CreativeTokenArgument.getToken(context, "pattern");
         BlockPattern.parse(patternText, CommandSupport.blocks(context));
         final CreativeSession.BrushSettings old = session.brush();
         session.setBrush(new CreativeSession.BrushSettings(old.brushType(), old.radius(),
@@ -210,7 +210,7 @@ public final class BrushCommands {
 
     private static int setMask(CommandContext<CommandSourceStack> context, boolean global)
             throws CommandSyntaxException {
-        final String text = StringArgumentType.getString(context, "mask");
+        final String text = CreativeTokenArgument.getToken(context, "mask");
         BlockMask.parse(text, CommandSupport.blocks(context));
         final CreativeSession session = CommandSupport.session(context);
         if (global) {
