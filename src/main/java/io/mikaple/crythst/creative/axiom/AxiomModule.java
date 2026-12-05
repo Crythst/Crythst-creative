@@ -172,12 +172,6 @@ public final class AxiomModule implements CreativeModule {
                     || !ServerPlayNetworking.canSend(player, AxiomPayloads.HelloS2C.TYPE)) {
                 continue;
             }
-            // Do not repeatedly handshake players who lack permission. Once
-            // they are opped/granted the node they can wait for the next tick
-            // or use /axiomhandshake to retry immediately.
-            if (!canUse(player)) {
-                continue;
-            }
             sendHandshake(player);
         }
     }
@@ -220,8 +214,12 @@ public final class AxiomModule implements CreativeModule {
             return;
         }
         if (!canUse(player)) {
-            goodbye(player, "Missing axiom.use permission");
-            return;
+            // Complete the handshake anyway and send empty restrictions. The
+            // client then knows explicitly that it has no capabilities instead
+            // of guessing or retrying the handshake forever.
+            CrythstCreative.LOGGER.info(
+                    "Axiom handshake for {} is restricted (missing axiom.use permission)",
+                    player.getScoreboardName());
         }
         CrythstCreative.LOGGER.info(
                 "Axiom hello from {}: api={}, data={}, protocol={}, handshake={}",

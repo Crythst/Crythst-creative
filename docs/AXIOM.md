@@ -108,8 +108,11 @@ chunk/build/editor/player/world/capability/tool/builder-tool nodes but not
 `axiom.entity.*`, `axiom.blueprint.*`, `axiom.annotation.*` or
 `axiom.build_dangerous.*`. `axiom.all` / `axiom.*` and OP grant everything.
 
-The server does not send repeated handshakes to players who lack
-`axiom.use`. After being opped or granted the node, use:
+Every Axiom client gets one handshake, even when it lacks `axiom.use`. Such a
+client receives empty restrictions (with `axiom.all` denied) so it can disable
+its tools instead of guessing; the server does not retry the handshake until
+the player reconnects or asks for a retry. After being opped or granted the
+node, use:
 
 ```text
 /axiomhandshake
@@ -119,3 +122,12 @@ The server does not send repeated handshakes to players who lack
 The command clears pending/active handshake state and sends a fresh
 `axiom:hello`. The single-player form can be used by the player themselves;
 targeting another player requires OP or `axiom.all`.
+
+
+## Piston desync
+
+For piston retraction, vanilla queues the piston block event before the
+structure resolver runs. When a plot boundary cancels the move, the client can
+still render the pull animation. `PistonStructureResolverMixin` now re-sends
+the authoritative block states for the piston and nearby moved blocks, so the
+client snaps back immediately instead of showing a ghost pull.

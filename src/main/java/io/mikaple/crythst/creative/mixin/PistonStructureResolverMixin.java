@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /**
  * Prevents pistons from moving blocks across a plot boundary.
  *
@@ -49,26 +52,52 @@ public abstract class PistonStructureResolverMixin {
         final PlotManager manager = PlotManager.get(server);
         final Plot origin = manager.at(pistonPos).orElse(null);
         if (origin == null) {
-            callback.setReturnValue(false);
+            cancel(server, callback);
             return;
         }
         if (extending && !samePlot(manager, pistonPos.relative(pushDirection), origin)) {
-            callback.setReturnValue(false);
+            cancel(server, callback);
             return;
         }
         for (BlockPos pos : ((PistonStructureResolver) (Object) this).getToPush()) {
             if (!samePlot(manager, pos, origin)
                     || !samePlot(manager, pos.relative(pushDirection), origin)) {
-                callback.setReturnValue(false);
+                cancel(server, callback);
                 return;
             }
         }
         for (BlockPos pos : ((PistonStructureResolver) (Object) this).getToDestroy()) {
             if (!samePlot(manager, pos, origin)) {
-                callback.setReturnValue(false);
+                cancel(server, callback);
                 return;
             }
         }
+    }
+
+    /**
+     * Vanilla retraction sends the piston block event before the resolver runs.
+     * The client can therefore animate a pull even though the server cancels
+     * it. Re-send the authoritative block states around the piston so the
+     * client snaps back immediately.
+     */
+    private void cancel(ServerLevel level, CallbackInfoReturnable<Boolean> callback) {
+        final PistonStructureResolver resolver = (PistonStructureResolver) (Object) this;
+        final Set<BlockPos> positions = new LinkedHashSet<>();
+        positions.add(pistonPos);
+        for (int i = 1; i <= 3; i++) {
+            positions.add(pistonPos.relative(pushDirection, i));
+        }
+        for (BlockPos pos : resolver.getToPush()) {
+            positions.add(pos);
+            positions.add(pos.relative(pushDirection));
+        }
+        positions.addAll(resolver.getToDestroy());
+        for (BlockPos pos : positions) {
+            if (level.isLoaded(pos)) {
+                level.getChunkSource().blockChanged(pos);
+            }
+        }
+        callback.setReturnValue(false);
     }
 
     private static boolean samePlot(PlotManager manager, BlockPos pos, Plot plot) {

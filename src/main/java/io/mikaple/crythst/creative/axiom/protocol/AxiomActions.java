@@ -195,10 +195,18 @@ public final class AxiomActions {
     public static void sendRestrictions(ServerPlayer player) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         final boolean all = AxiomPermissions.hasAll(player);
-        buffer.writeVarInt(1);
-        buffer.writeUtf(all ? "axiom.all" : "axiom.default");
-        buffer.writeVarInt(0);
-        buffer.writeInt(all ? 256 : 64);
+        final boolean restricted = !all && !AxiomPermissions.allowed(player, "axiom.use");
+        buffer.writeVarInt(all || !restricted ? 1 : 0);
+        if (all) {
+            buffer.writeUtf("axiom.all");
+        } else if (!restricted) {
+            buffer.writeUtf("axiom.default");
+        }
+        buffer.writeVarInt(restricted ? 1 : 0);
+        if (restricted) {
+            buffer.writeUtf("axiom.all");
+        }
+        buffer.writeInt(all ? 256 : restricted ? 0 : 64);
         buffer.writeVarInt(0);
         send(player, AxiomPayloads.RawS2C.RESTRICTIONS, buffer);
         sendDispatch(player, 1024, 20480);
