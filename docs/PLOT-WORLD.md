@@ -212,15 +212,20 @@ Each claimed plot is mirrored to a persistent Crythst `WorldRegion`
 ticks for just that plot. Region ticking is opt-in and off by default.
 
 ```text
-/plot tick                     show current region tick state
-/plot tick on | off            enable/disable automatic random ticks
-/plot tick interval <ticks>    interval between automatic passes
+/plot tick [query]             show current region tick state
 /plot tick rate <1..10000>     per-region tick rate
-/plot tick freeze | unfreeze   freeze/resume automatic passes
-/plot tick step <ticks>        advance a frozen region explicitly
-/plot tick sprint <ticks>      run extra passes for a number of ticks
-/plot tick now                 run one pass immediately
+/plot tick step <time>         advance a frozen region explicitly
+/plot tick step stop           stop stepping
+/plot tick sprint <time>       run extra passes for a number of ticks
+/plot tick sprint stop         stop sprinting
+/plot tick freeze              freeze this plot's region
+/plot tick unfreeze            unfreeze and enable region ticking
 ```
+
+The syntax mirrors vanilla `/tick`. `freeze` and `rate` are explicit choices;
+a region created by claiming a plot starts with automatic region ticking
+disabled, so vanilla ticking remains untouched until the owner uses one of
+these commands.
 
 The region is created on claim, updated when a plot is loaded from saved data,
 and removed when the plot is deleted. `WorldRuntime`/`RegionStore` persist the

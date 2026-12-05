@@ -3,6 +3,7 @@ package io.mikaple.crythst.creative.plot;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.TimeArgument;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -151,29 +152,25 @@ public final class PlotCommands {
                 .then(Commands.literal("auto").executes(PlotCommands::auto))
                 .then(Commands.literal("tick")
                         .executes(PlotCommands::tickInfo)
-                        .then(Commands.literal("on").executes(context -> tickOnOff(context, true)))
-                        .then(Commands.literal("off").executes(context -> tickOnOff(context, false)))
-                        .then(Commands.literal("interval")
-                                .then(Commands.argument("ticks",
-                                                IntegerArgumentType.integer(1, 1_000_000))
-                                        .executes(PlotCommands::tickInterval)))
+                        .then(Commands.literal("query").executes(PlotCommands::tickInfo))
                         .then(Commands.literal("rate")
                                 .then(Commands.argument("rate", FloatArgumentType.floatArg(
                                                 RegionTickControl.MIN_RATE,
                                                 RegionTickControl.MAX_RATE))
                                         .executes(PlotCommands::tickRate)))
-                        .then(Commands.literal("freeze").executes(context -> tickFreeze(context, true)))
-                        .then(Commands.literal("unfreeze")
-                                .executes(context -> tickFreeze(context, false)))
                         .then(Commands.literal("step")
-                                .then(Commands.argument("ticks",
-                                                IntegerArgumentType.integer(1, 1_000_000))
+                                .then(Commands.literal("stop").executes(PlotCommands::tickStepStop))
+                                .then(Commands.argument("time", TimeArgument.time())
                                         .executes(PlotCommands::tickStep)))
                         .then(Commands.literal("sprint")
-                                .then(Commands.argument("ticks",
-                                                IntegerArgumentType.integer(1, 1_000_000))
+                                .then(Commands.literal("stop")
+                                        .executes(PlotCommands::tickSprintStop))
+                                .then(Commands.argument("time", TimeArgument.time())
                                         .executes(PlotCommands::tickSprint)))
-                        .then(Commands.literal("now").executes(PlotCommands::tickNow)))
+                        .then(Commands.literal("unfreeze")
+                                .executes(context -> tickFreeze(context, false)))
+                        .then(Commands.literal("freeze")
+                                .executes(context -> tickFreeze(context, true))))
                 .then(Commands.literal("world").executes(PlotCommands::world))
                 .then(Commands.literal("setup").executes(PlotCommands::setup))
                 .then(Commands.literal("merge").executes(context -> unavailable(context,
@@ -604,35 +601,6 @@ public final class PlotCommands {
         return 1;
     }
 
-    private static int tickOnOff(CommandContext<CommandSourceStack> context, boolean on)
-            throws CommandSyntaxException {
-        final Plot plot = tickPlot(context);
-        final ServerPlayer player = CommandSupport.player(context);
-        final WorldRuntime runtime = WorldRuntime.get(player.level());
-        final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
-        final RegionTickSettings settings = region.tickSettings()
-                .withAutoTick(on).withRandomTicks(on)
-                .withMaxChunksPerTick(on ? Math.max(64, region.tickSettings().maxChunksPerTick()) : 1);
-        runtime.setTickSettings(region.name(), settings);
-        if (on) {
-            runtime.tickControl(region.name()).unfreeze();
-        }
-        Messages.send(player, Messages.success("Plot region tick " + (on ? "enabled" : "disabled")));
-        return 1;
-    }
-
-    private static int tickInterval(CommandContext<CommandSourceStack> context)
-            throws CommandSyntaxException {
-        final Plot plot = tickPlot(context);
-        final ServerPlayer player = CommandSupport.player(context);
-        final WorldRuntime runtime = WorldRuntime.get(player.level());
-        final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
-        final int ticks = IntegerArgumentType.getInteger(context, "ticks");
-        runtime.setTickSettings(region.name(), region.tickSettings().withIntervalTicks(ticks));
-        Messages.send(player, Messages.success("Plot tick interval: " + ticks));
-        return 1;
-    }
-
     private static int tickRate(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final Plot plot = tickPlot(context);
@@ -672,14 +640,25 @@ public final class PlotCommands {
         final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
         final RegionTickControl control = runtime.tickControl(region.name());
         if (!control.frozen()) {
-            Messages.send(player, Messages.error("Freeze the plot tick region first"));
+            Messages.send(player, Messages.error("The plot tick region is not frozen"));
             return 0;
         }
-        final int ticks = IntegerArgumentType.getInteger(context, "ticks");
+        final int ticks = IntegerArgumentType.getInteger(context, "time");
         control.step(ticks);
         runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                 region.tickSettings())));
         Messages.send(player, Messages.success("Plot tick stepping " + ticks));
+        return 1;
+    }
+
+    private static int tickStepStop(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final Plot plot = tickPlot(context);
+        final ServerPlayer player = CommandSupport.player(context);
+        final WorldRuntime runtime = WorldRuntime.get(player.level());
+        final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
+        runtime.tickControl(region.name()).stopStep();
+        Messages.send(player, Messages.success("Stopped plot tick stepping"));
         return 1;
     }
 
@@ -689,21 +668,27 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final WorldRuntime runtime = WorldRuntime.get(player.level());
         final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
-        final int ticks = IntegerArgumentType.getInteger(context, "ticks");
-        runtime.tickControl(region.name()).sprint(ticks);
+        final RegionTickControl control = runtime.tickControl(region.name());
+        if (control.frozen()) {
+            Messages.send(player, Messages.error("Unfreeze the plot tick region first"));
+            return 0;
+        }
+        final int ticks = IntegerArgumentType.getInteger(context, "time");
+        control.sprint(ticks);
         runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                 region.tickSettings())));
         Messages.send(player, Messages.success("Plot tick sprinting for " + ticks));
         return 1;
     }
 
-    private static int tickNow(CommandContext<CommandSourceStack> context)
+    private static int tickSprintStop(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final Plot plot = tickPlot(context);
         final ServerPlayer player = CommandSupport.player(context);
         final WorldRuntime runtime = WorldRuntime.get(player.level());
         final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
-        Messages.send(player, Messages.success(runtime.tickNow(region.name()).summary()));
+        runtime.tickControl(region.name()).stopSprint();
+        Messages.send(player, Messages.success("Stopped plot tick sprint"));
         return 1;
     }
 
