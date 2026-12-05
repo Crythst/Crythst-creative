@@ -141,12 +141,14 @@ public final class AxiomModule implements CreativeModule {
             return;
         }
         for (ServerPlayer player : players) {
-            if (ACTIVE.contains(player.getUUID()) || !canUse(player)
+            if (ACTIVE.contains(player.getUUID()) || PENDING.containsKey(player.getUUID())
                     || !ServerPlayNetworking.canSend(player, AxiomPayloads.HelloS2C.TYPE)) {
                 continue;
             }
             final long handshakeId = ThreadLocalRandom.current().nextLong();
             PENDING.put(player.getUUID(), handshakeId);
+            CrythstCreative.LOGGER.info("Sending Axiom handshake {} to {}",
+                    handshakeId, player.getScoreboardName());
             ServerPlayNetworking.send(player, new AxiomPayloads.HelloS2C(handshakeId));
         }
     }
@@ -160,6 +162,10 @@ public final class AxiomModule implements CreativeModule {
             goodbye(player, "Missing axiom.use permission");
             return;
         }
+        CrythstCreative.LOGGER.info(
+                "Axiom hello from {}: api={}, data={}, protocol={}, handshake={}",
+                player.getScoreboardName(), hello.apiVersion(), hello.dataVersion(),
+                hello.protocolVersion(), hello.handshakeId());
         if (hello.apiVersion() != config.apiVersion) {
             goodbye(player, "Unsupported Axiom API: " + hello.apiVersion()
                     + " (expected " + config.apiVersion + ")");
@@ -167,7 +173,8 @@ public final class AxiomModule implements CreativeModule {
         }
         final Long expected = PENDING.remove(player.getUUID());
         if (expected == null || expected.longValue() != hello.handshakeId()) {
-            goodbye(player, "Invalid or expired Axiom handshake");
+            goodbye(player, "Invalid or expired Axiom handshake (server expected "
+                    + expected + ", client sent " + hello.handshakeId() + ")");
             return;
         }
         if (hello.protocolVersion() != SharedConstants.getProtocolVersion()) {
@@ -176,9 +183,12 @@ public final class AxiomModule implements CreativeModule {
             return;
         }
         if (hello.dataVersion() != SharedConstants.getCurrentVersion().dataVersion().version()) {
-            goodbye(player, "Data version mismatch: client " + hello.dataVersion()
-                    + ", server " + SharedConstants.getCurrentVersion().dataVersion().version());
-            return;
+            // Axiom only requires the protocol version to match; data version
+            // is informational for its datafixers. Do not fail the handshake.
+            CrythstCreative.LOGGER.warn(
+                    "Axiom data version differs for {}: client {}, server {}",
+                    player.getScoreboardName(), hello.dataVersion(),
+                    SharedConstants.getCurrentVersion().dataVersion().version());
         }
         ACTIVE.add(player.getUUID());
         ServerPlayNetworking.send(player, new AxiomPayloads.EnableS2C(true,

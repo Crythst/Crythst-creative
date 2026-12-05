@@ -62,3 +62,28 @@ Config: `config/crythst/axiom.json` through Crythst's `ConfigFile` API.
 
 Do not copy the Axiom client jar (All Rights Reserved) or GPL PlotSquared
 integration code from the MIT Paper plugin.
+
+## Handshake troubleshooting
+
+The server only keeps **one** pending handshake id per player. Earlier builds
+sent a new `axiom:hello` every 20 ticks while a reply was still pending, which
+made the client reply to an older id and fail with `Invalid or expired Axiom
+handshake`. That is fixed: a new hello is sent only when no reply is pending.
+
+Useful log lines:
+
+```text
+Sending Axiom handshake <id> to <player>
+Axiom hello from <player>: api=10, data=..., protocol=..., handshake=<id>
+Axiom handshake completed for <player>
+Axiom rejected <player>: ...
+```
+
+- No `Sending Axiom handshake` line: the client is not advertising the
+  `axiom:hello` channel (`ServerPlayNetworking.canSend` is false), or the Axiom
+  module/config is disabled.
+- `Invalid or expired Axiom handshake`: restart the server/client after
+  updating, because an old build may still have a pending id.
+- `Protocol mismatch`: client and server Minecraft protocol versions differ.
+- Data-version mismatch is now only a warning; it no longer fails the
+  handshake.
