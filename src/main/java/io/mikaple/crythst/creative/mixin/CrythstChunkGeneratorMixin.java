@@ -1,7 +1,7 @@
 package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.plot.PlotWorld;
-import io.mikaple.crythst.integration.minecraft.worldgen.CrythstChunkGenerator;
+
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.WorldGenLevel;
@@ -10,6 +10,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * {@link net.minecraft.world.level.chunk.ChunkGenerator} base still applies
  * biome features afterwards unless suppressed.
  */
-@Mixin(CrythstChunkGenerator.class)
+@Mixin(ChunkGenerator.class)
 public abstract class CrythstChunkGeneratorMixin {
     @Inject(method = "applyBiomeDecoration", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$skipPlotFeatures(WorldGenLevel level, ChunkAccess chunk,
