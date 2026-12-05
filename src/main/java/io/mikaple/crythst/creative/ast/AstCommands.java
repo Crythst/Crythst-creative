@@ -3,24 +3,28 @@ package io.mikaple.crythst.creative.ast;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.item.ItemArgument;
+import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.core.Rotations;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,6 +32,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -39,18 +44,37 @@ public final class AstCommands {
             Component.literal("Pose part must be head, body, left_arm, right_arm, left_leg or right_leg"));
     private static final SimpleCommandExceptionType BAD_SLOT = new SimpleCommandExceptionType(
             Component.literal("Slot must be head, chest, legs, feet, mainhand or offhand"));
+    private static final SimpleCommandExceptionType BAD_PRESET_NAME = new SimpleCommandExceptionType(
+            Component.literal("Preset name must be 1-32 letters, digits, '.', '_' or '-'"));
+    private static final SimpleCommandExceptionType NO_PRESET = new SimpleCommandExceptionType(
+            Component.literal("No saved armor stand preset with that name"));
     private static final Map<UUID, StandData> CLIPBOARD = new ConcurrentHashMap<>();
+    private static final Map<UUID, Map<String, StandData>> PRESETS = new ConcurrentHashMap<>();
+    private static final Set<UUID> LOCKED = ConcurrentHashMap.newKeySet();
+    private static final int DEFAULT_LIST_RADIUS = 16;
+    private static final int MAX_LIST_RADIUS = 64;
 
     private AstCommands() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        register(dispatcher, null);
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
+                                CommandBuildContext buildContext) {
         final var root = Commands.literal("ast")
                 .requires(source -> CreativePermissions.allowed(source, CreativePermissions.AST))
                 .executes(AstCommands::help)
                 .then(Commands.literal("help").executes(AstCommands::help))
                 .then(Commands.literal("info")
                         .executes(AstCommands::info))
+                .then(Commands.literal("list")
+                        .executes(context -> list(context, DEFAULT_LIST_RADIUS))
+                        .then(Commands.argument("radius",
+                                        IntegerArgumentType.integer(1, MAX_LIST_RADIUS))
+                                .executes(context -> list(context,
+                                        IntegerArgumentType.getInteger(context, "radius")))))
                 .then(Commands.literal("spawn")
                         .executes(AstCommands::spawn))
                 .then(Commands.literal("remove")
@@ -66,10 +90,18 @@ public final class AstCommands {
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())
                                                 .then(Commands.argument("z", DoubleArgumentType.doubleArg())
                                                         .executes(AstCommands::pose))))))
+                .then(Commands.literal("head")
+                        .executes(context -> lookPart(context, "head"))
+                        .then(poseArguments("head")))
+                .then(Commands.literal("body")
+                        .executes(context -> lookPart(context, "body"))
+                        .then(poseArguments("body")))
                 .then(Commands.literal("reset").executes(AstCommands::reset))
+                .then(Commands.literal("mirror").executes(AstCommands::mirror))
                 .then(Commands.literal("item")
                         .then(Commands.argument("slot", StringArgumentType.word())
                                 .executes(AstCommands::item)))
+                .then(equipNode(buildContext))
                 .then(Commands.literal("flag")
                         .then(Commands.argument("flag", StringArgumentType.word())
                                 .then(Commands.argument("value", BoolArgumentType.bool())
@@ -84,7 +116,14 @@ public final class AstCommands {
                 .then(Commands.literal("tphere").executes(AstCommands::tphere))
                 .then(Commands.literal("rotate")
                         .then(Commands.argument("yaw", DoubleArgumentType.doubleArg())
-                                .executes(AstCommands::rotate)));
+                                .executes(AstCommands::rotate)))
+                .then(Commands.literal("ride").executes(AstCommands::ride))
+                .then(Commands.literal("dismount").executes(AstCommands::dismount))
+                .then(Commands.literal("lock").executes(AstCommands::lock))
+                .then(Commands.literal("unlock").executes(AstCommands::unlock))
+                .then(Commands.literal("presets").executes(AstCommands::listPresets))
+                .then(presetNode("preset"))
+                .then(presetNode("roster"));
 
         final var node = dispatcher.register(root);
         for (String alias : List.of("armorstand", "armorstandtools", "as")) {
@@ -95,16 +134,50 @@ public final class AstCommands {
         }
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> presetNode(String name) {
+        return Commands.literal(name)
+                .then(Commands.literal("save")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .executes(AstCommands::savePreset)))
+                .then(Commands.literal("load")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .executes(AstCommands::loadPreset)))
+                .then(Commands.literal("delete")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .executes(AstCommands::deletePreset)))
+                .then(Commands.literal("list").executes(AstCommands::listPresets));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> equipNode(
+            CommandBuildContext buildContext) {
+        final var slot = Commands.argument("slot", StringArgumentType.word())
+                .executes(AstCommands::equipHeld);
+        if (buildContext != null) {
+            slot.then(Commands.argument("item", ItemArgument.item(buildContext))
+                    .executes(AstCommands::equipItem));
+        }
+        return Commands.literal("equip").then(slot);
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, Double> poseArguments(String part) {
+        return Commands.argument("x", DoubleArgumentType.doubleArg())
+                .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                        .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                .executes(context -> posePart(context, part))));
+    }
+
     private static int help(CommandContext<CommandSourceStack> context) {
         send(context, """
-                /ast spawn | remove | info
+                /ast spawn | remove | info | list [radius]
                 /ast name <name>
                 /ast pose <head|body|left_arm|right_arm|left_leg|right_leg> <x> <y> <z>
-                /ast reset
+                /ast head [x y z] | body [x y z] | mirror | reset
                 /ast item <head|chest|legs|feet|mainhand|offhand>
+                /ast equip <slot> [item]
                 /ast flag <invulnerable|gravity|visible|small|arms|baseplate|marker> <true|false>
-                /ast copy | paste
-                /ast move <x> <y> <z> | tphere | rotate <yaw>
+                /ast copy | paste | move <x> <y> <z> | tphere | rotate <yaw>
+                /ast ride | dismount | lock | unlock
+                /ast preset save|load|delete <name> | preset list
                 """);
         return 1;
     }
@@ -118,7 +191,8 @@ public final class AstCommands {
                 .append(" small=").append(hasFlag(stand, ArmorStand.CLIENT_FLAG_SMALL))
                 .append(" arms=").append(hasFlag(stand, ArmorStand.CLIENT_FLAG_SHOW_ARMS))
                 .append(" baseplate=").append(!hasFlag(stand, ArmorStand.CLIENT_FLAG_NO_BASEPLATE))
-                .append(" marker=").append(hasFlag(stand, ArmorStand.CLIENT_FLAG_MARKER));
+                .append(" marker=").append(hasFlag(stand, ArmorStand.CLIENT_FLAG_MARKER))
+                .append(" locked=").append(LOCKED.contains(stand.getUUID()));
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             if (slot.getType() == EquipmentSlot.Type.HAND && slot != EquipmentSlot.MAINHAND
                     || slot.getType() == EquipmentSlot.Type.ANIMAL_ARMOR) {
@@ -134,6 +208,36 @@ public final class AstCommands {
         return 1;
     }
 
+    private static int list(CommandContext<CommandSourceStack> context, int radius)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final List<ArmorStand> stands = nearby(player, radius);
+        if (stands.isEmpty()) {
+            send(context, "No armor stands within " + radius + " blocks");
+            return 0;
+        }
+        final StringBuilder text = new StringBuilder("Armor stands within ")
+                .append(radius).append(" blocks:");
+        final int limit = Math.min(stands.size(), 20);
+        for (int i = 0; i < limit; i++) {
+            final ArmorStand stand = stands.get(i);
+            final String name = stand.getCustomName() == null
+                    ? "(unnamed)" : stand.getCustomName().getString();
+            text.append('\n').append(i + 1).append(". ").append(name)
+                    .append(" @ ").append(Math.round(stand.getX())).append(", ")
+                    .append(Math.round(stand.getY())).append(", ")
+                    .append(Math.round(stand.getZ()))
+                    .append(" d=").append(String.format(Locale.ROOT, "%.1f",
+                            Math.sqrt(stand.distanceToSqr(player))))
+                    .append(LOCKED.contains(stand.getUUID()) ? " [locked]" : "");
+        }
+        if (stands.size() > limit) {
+            text.append("\n... and ").append(stands.size() - limit).append(" more");
+        }
+        send(context, text.toString());
+        return stands.size();
+    }
+
     private static int spawn(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         spawn(player, player.getX(), player.getY(), player.getZ(), player.getYRot());
@@ -143,6 +247,7 @@ public final class AstCommands {
 
     private static int remove(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
+        LOCKED.remove(stand.getUUID());
         stand.discard();
         send(context, "Removed armor stand");
         return 1;
@@ -163,13 +268,35 @@ public final class AstCommands {
     }
 
     private static int pose(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return posePart(context, StringArgumentType.getString(context, "part"));
+    }
+
+    private static int posePart(CommandContext<CommandSourceStack> context, String part)
+            throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
-        final String part = StringArgumentType.getString(context, "part").toLowerCase(Locale.ROOT);
         final Rotations rotation = new Rotations(
                 (float) DoubleArgumentType.getDouble(context, "x"),
                 (float) DoubleArgumentType.getDouble(context, "y"),
                 (float) DoubleArgumentType.getDouble(context, "z"));
-        switch (part) {
+        applyPose(stand, part, rotation);
+        send(context, "Pose updated: " + part);
+        return 1;
+    }
+
+    private static int lookPart(CommandContext<CommandSourceStack> context, String part)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final ArmorStand stand = target(player);
+        final Rotations rotation = new Rotations(player.getXRot(),
+                wrap(player.getYRot() - stand.getYRot()), 0.0f);
+        applyPose(stand, part, rotation);
+        send(context, "Pose updated: " + part + " (following your view)");
+        return 1;
+    }
+
+    private static void applyPose(ArmorStand stand, String part, Rotations rotation)
+            throws CommandSyntaxException {
+        switch (part.toLowerCase(Locale.ROOT)) {
             case "head" -> stand.setHeadPose(rotation);
             case "body" -> stand.setBodyPose(rotation);
             case "left_arm", "leftarm" -> stand.setLeftArmPose(rotation);
@@ -178,8 +305,6 @@ public final class AstCommands {
             case "right_leg", "rightleg" -> stand.setRightLegPose(rotation);
             default -> throw BAD_PART.create();
         }
-        send(context, "Pose updated: " + part);
-        return 1;
     }
 
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -188,12 +313,64 @@ public final class AstCommands {
         return 1;
     }
 
+    private static int mirror(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        final ArmorStand stand = target(CommandSupport.player(context));
+        stand.setArmorStandPose(mirrorPose(stand.getArmorStandPose()));
+        send(context, "Mirrored armor stand pose");
+        return 1;
+    }
+
+    static ArmorStand.ArmorStandPose mirrorPose(ArmorStand.ArmorStandPose pose) {
+        return new ArmorStand.ArmorStandPose(
+                mirrorRotations(pose.head()),
+                mirrorRotations(pose.body()),
+                mirrorRotations(pose.rightArm()),
+                mirrorRotations(pose.leftArm()),
+                mirrorRotations(pose.rightLeg()),
+                mirrorRotations(pose.leftLeg()));
+    }
+
+    static Rotations mirrorRotations(Rotations rotation) {
+        return new Rotations(rotation.x(), wrap(-rotation.y()), wrap(-rotation.z()));
+    }
+
+    private static float wrap(float degrees) {
+        float wrapped = degrees % 360.0f;
+        if (wrapped >= 180.0f) {
+            wrapped -= 360.0f;
+        } else if (wrapped < -180.0f) {
+            wrapped += 360.0f;
+        }
+        return wrapped;
+    }
+
     private static int item(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final ArmorStand stand = target(player);
         final EquipmentSlot slot = slot(StringArgumentType.getString(context, "slot"));
         stand.setItemSlot(slot, player.getMainHandItem().copy());
         send(context, "Set " + slot.getName() + " from held item");
+        return 1;
+    }
+
+    private static int equipHeld(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final ArmorStand stand = target(player);
+        final EquipmentSlot slot = slot(StringArgumentType.getString(context, "slot"));
+        stand.setItemSlot(slot, player.getMainHandItem().copy());
+        send(context, "Equipped " + slot.getName() + " from held item");
+        return 1;
+    }
+
+    private static int equipItem(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ArmorStand stand = target(CommandSupport.player(context));
+        final EquipmentSlot slot = slot(StringArgumentType.getString(context, "slot"));
+        final ItemInput input = ItemArgument.getItem(context, "item");
+        final ItemStack stack = input.createItemStack(1);
+        stand.setItemSlot(slot, stack);
+        send(context, "Equipped " + slot.getName() + ": " + stack.getHoverName().getString());
         return 1;
     }
 
@@ -237,6 +414,117 @@ public final class AstCommands {
         return 1;
     }
 
+    private static int savePreset(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final String name = presetName(context);
+        final ArmorStand stand = target(player);
+        PRESETS.computeIfAbsent(player.getUUID(), ignored -> new ConcurrentHashMap<>())
+                .put(name, StandData.of(stand));
+        send(context, "Saved armor stand preset '" + name + "'");
+        return 1;
+    }
+
+    private static int loadPreset(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final String name = presetName(context);
+        final Map<String, StandData> presets = PRESETS.get(player.getUUID());
+        final StandData data = presets == null ? null : presets.get(name);
+        if (data == null) {
+            throw NO_PRESET.create();
+        }
+        final ArmorStand stand = spawn(player, player.getX(), player.getY(), player.getZ(),
+                data.yaw());
+        data.apply(stand);
+        send(context, "Loaded armor stand preset '" + name + "'");
+        return 1;
+    }
+
+    private static int deletePreset(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final String name = presetName(context);
+        final Map<String, StandData> presets = PRESETS.get(player.getUUID());
+        if (presets == null || presets.remove(name) == null) {
+            throw NO_PRESET.create();
+        }
+        send(context, "Deleted armor stand preset '" + name + "'");
+        return 1;
+    }
+
+    private static int listPresets(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Map<String, StandData> presets = PRESETS.get(player.getUUID());
+        if (presets == null || presets.isEmpty()) {
+            Messages.send(player, Messages.info("No saved armor stand presets"));
+            return 0;
+        }
+        final List<String> names = new ArrayList<>(presets.keySet());
+        names.sort(String::compareTo);
+        Messages.send(player, Messages.info("Armor stand presets: "
+                + String.join(", ", names)));
+        return names.size();
+    }
+
+    private static String presetName(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final String name = StringArgumentType.getString(context, "name")
+                .trim().toLowerCase(Locale.ROOT);
+        if (!name.matches("[a-z0-9_.-]{1,32}")) {
+            throw BAD_PRESET_NAME.create();
+        }
+        return name;
+    }
+
+    private static int ride(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final ArmorStand stand = target(player);
+        if (player.getVehicle() == stand) {
+            player.stopRiding();
+            send(context, "Stopped riding armor stand");
+            return 1;
+        }
+        if (!player.startRiding(stand, true, true)) {
+            send(context, "Could not ride that armor stand");
+            return 0;
+        }
+        send(context, "Riding armor stand");
+        return 1;
+    }
+
+    private static int dismount(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        if (!player.isPassenger()) {
+            send(context, "You are not riding anything");
+            return 0;
+        }
+        player.stopRiding();
+        send(context, "Dismounted");
+        return 1;
+    }
+
+    private static int lock(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        final ArmorStand stand = target(CommandSupport.player(context));
+        stand.setPermanentlyInvulnerable(true);
+        stand.setNoGravity(true);
+        LOCKED.add(stand.getUUID());
+        send(context, "Locked armor stand");
+        return 1;
+    }
+
+    private static int unlock(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ArmorStand stand = target(CommandSupport.player(context));
+        stand.setPermanentlyInvulnerable(false);
+        stand.setNoGravity(false);
+        LOCKED.remove(stand.getUUID());
+        send(context, "Unlocked armor stand");
+        return 1;
+    }
+
     private static int move(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
         stand.teleportTo(stand.getX() + DoubleArgumentType.getDouble(context, "x"),
@@ -272,14 +560,19 @@ public final class AstCommands {
         return stand;
     }
 
-    private static ArmorStand target(ServerPlayer player) throws CommandSyntaxException {
+    private static List<ArmorStand> nearby(ServerPlayer player, double radius) {
         final List<ArmorStand> stands = new ArrayList<>(player.level().getEntitiesOfClass(
-                ArmorStand.class, player.getBoundingBox().inflate(8.0),
+                ArmorStand.class, player.getBoundingBox().inflate(radius),
                 stand -> stand.isAlive() && !stand.isRemoved()));
+        stands.sort(Comparator.comparingDouble(stand -> stand.distanceToSqr(player)));
+        return stands;
+    }
+
+    private static ArmorStand target(ServerPlayer player) throws CommandSyntaxException {
+        final List<ArmorStand> stands = nearby(player, 8.0);
         if (stands.isEmpty()) {
             throw NO_STAND.create();
         }
-        stands.sort(Comparator.comparingDouble(stand -> stand.distanceToSqr(player)));
         return stands.getFirst();
     }
 
@@ -333,7 +626,7 @@ public final class AstCommands {
 
         void apply(ArmorStand stand) {
             stand.setArmorStandPose(pose);
-            equipment.forEach(stand::setItemSlot);
+            equipment.forEach((slot, stack) -> stand.setItemSlot(slot, stack.copy()));
             stand.setPermanentlyInvulnerable(invulnerable);
             stand.setNoGravity(noGravity);
             stand.setInvisible(invisible);

@@ -13,7 +13,6 @@ import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,7 +30,7 @@ import java.util.UUID;
 public final class Plot {
     private final long id;
     private final ResourceKey<Level> dimension;
-    private final RegionBounds bounds;
+    private RegionBounds bounds;
     private UUID owner;
     private String ownerName;
     // UUID -> last known player name. Names are also authoritative so an
@@ -39,20 +38,33 @@ public final class Plot {
     private final Map<UUID, String> trusted = new LinkedHashMap<>();
     private final Map<UUID, String> denied = new LinkedHashMap<>();
     private final Map<String, String> flags = new LinkedHashMap<>();
+    /**
+     * Original cells covered by a merged plot, ordered west-to-east then
+     * north-to-south. Empty for a normal single-cell plot.
+     */
+    private final List<CellRef> mergedCells = new ArrayList<>();
     private String alias;
 
     public Plot(long id, ResourceKey<Level> dimension, RegionBounds bounds,
                 UUID owner, String ownerName) {
         this.id = id;
         this.dimension = Objects.requireNonNull(dimension, "dimension");
-        final RegionBounds rawBounds = Objects.requireNonNull(bounds, "bounds");
-        // Plot-world plots are full-height columns; drop Y from old saved data.
-        this.bounds = PlotWorld.isPlotDimension(dimension) && rawBounds.hasYRange()
-                ? RegionBounds.xzOnly(rawBounds.west(), rawBounds.north(),
-                        rawBounds.east(), rawBounds.south())
-                : rawBounds;
+        this.bounds = normaliseBounds(dimension, Objects.requireNonNull(bounds, "bounds"));
         this.owner = Objects.requireNonNull(owner, "owner");
         this.ownerName = ownerName == null ? "" : ownerName;
+    }
+
+    private static RegionBounds normaliseBounds(ResourceKey<Level> dimension,
+                                                RegionBounds bounds) {
+        // Plot-world plots are full-height columns; drop Y from old saved data.
+        return PlotWorld.isPlotDimension(dimension) && bounds.hasYRange()
+                ? RegionBounds.xzOnly(bounds.west(), bounds.north(),
+                        bounds.east(), bounds.south())
+                : bounds;
+    }
+
+    /** One original plot cell covered by a merged plot. */
+    public record CellRef(int x, int z) {
     }
 
     public long id() {
@@ -65,6 +77,53 @@ public final class Plot {
 
     public RegionBounds bounds() {
         return bounds;
+    }
+
+    /** Updates the stored bounds, used when plots are merged or unmerged. */
+    public void setBounds(RegionBounds bounds) {
+        this.bounds = normaliseBounds(dimension, Objects.requireNonNull(bounds, "bounds"));
+    }
+
+    public List<CellRef> mergedCells() {
+        return List.copyOf(mergedCells);
+    }
+
+    /** Stores the original cells of a merged plot; an empty list means unmerged. */
+    public void setMergedCells(java.util.Collection<CellRef> cells) {
+        mergedCells.clear();
+        if (cells != null) {
+            for (CellRef cell : cells) {
+                if (cell != null && !mergedCells.contains(cell)) {
+                    mergedCells.add(cell);
+                }
+            }
+        }
+    }
+
+    /**
+     * Copies access and flag metadata from another plot into this plot. Used
+     * when adjacent plots are merged into the plot the player is standing in.
+     * Existing values on this plot win; the other plot only fills gaps.
+     */
+    public void absorb(Plot other) {
+        Objects.requireNonNull(other, "other");
+        if (!dimension.equals(other.dimension)) {
+            throw new IllegalArgumentException("cannot merge plots in different dimensions");
+        }
+        other.trusted.forEach(trusted::putIfAbsent);
+        other.denied.forEach(denied::putIfAbsent);
+        other.flags.forEach(flags::putIfAbsent);
+        if (alias == null && other.alias != null) {
+            alias = other.alias;
+        }
+    }
+
+    /** Copies member lists and flags onto a freshly split plot. */
+    public void copyMetadataTo(Plot target) {
+        Objects.requireNonNull(target, "target");
+        trusted.forEach(target.trusted::putIfAbsent);
+        denied.forEach(target.denied::putIfAbsent);
+        target.flags.putAll(flags);
     }
 
     public UUID owner() {
@@ -344,6 +403,16 @@ public final class Plot {
         final CompoundTag flagTag = new CompoundTag();
         flags.forEach(flagTag::putString);
         tag.put("Flags", flagTag);
+        if (!mergedCells.isEmpty()) {
+            final ListTag cellList = new ListTag();
+            for (CellRef cell : mergedCells) {
+                final CompoundTag cellTag = new CompoundTag();
+                cellTag.putInt("X", cell.x());
+                cellTag.putInt("Z", cell.z());
+                cellList.add(cellTag);
+            }
+            tag.put("MergedCells", cellList);
+        }
         return tag;
     }
 
@@ -396,6 +465,12 @@ public final class Plot {
                     }
                 }
             });
+        }
+        final ListTag cellTags = tag.getListOrEmpty("MergedCells");
+        for (int i = 0; i < cellTags.size(); i++) {
+            final CompoundTag cellTag = cellTags.getCompoundOrEmpty(i);
+            plot.mergedCells.add(new CellRef(cellTag.getIntOr("X", 0),
+                    cellTag.getIntOr("Z", 0)));
         }
         return plot;
     }

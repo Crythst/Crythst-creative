@@ -12,16 +12,21 @@ Implemented:
 - shared selection, weighted block patterns, masks, shapes, history, brush and
   edit pipeline (`core/*`);
 - WorldEdit-style commands (`//set`, `//replace`, `//walls`, `//faces`,
-  `//sphere`, `//cyl`, `//copy`, `//paste`, `//undo`, `//redo`, `//pos1/2`, ...);
+  `//sphere`, `//cyl`, `//copy`, `//paste`, `//undo`, `//redo`, `//pos1/2`,
+  `//smooth`, `//fill`, `//fall`, `//transform`, ...);
 - WorldEdit/FAVS-style brushes (`/brush`, `/b`, `/v`, `/vr`, `/vh`, `/vc`,
   `/vl`, `/performer`, `/d`, `/u`);
-- GoBrush-style heightmap brushes (`/gb size|intensity|brush|toggle|...`);
+- GoBrush-style heightmap brushes with procedural presets
+  (`/gb size|intensity|brush|preset|list|next|prev|reset|on|off`);
 - default player-facing permissions for WorldEdit/FAWE, brushes, plot claim,
   AST, Arceon, ezEdits and goPaint while admin/bypass nodes stay restricted;
 - default vanilla client permissions for F3+F4 gamemode switching and the
   debug stick, while server-side plot protection still applies;
-- Armor Stand Tools (`/ast`), Arceon tool subset, ezEdits smoothing/noise and
-  goPaint surface-painting commands on top of the shared edit engine;
+- Armor Stand Tools (`/ast`, presets/equip/ride/lock/mirror), Arceon tools
+  (arch/resize/rope/shadow/river/revolve/text/road/smoothsnow), ezEdits
+  texture/surface/noisegen/deformation/spline and goPaint
+  surface-painting commands on top of the shared edit engine;
+- FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
 - plot claims, members and the full PlotSquared 7.x flag catalog with clearer
   canonical names, `en_us`/`zh_cn` translation keys and paginated
   `/plot flag list [category] [page]`;
@@ -34,6 +39,9 @@ Implemented:
 - plot worlds suppress vanilla biome decoration/structures (trees, grass, ores,
   villages) and natural/custom mob spawning, so only the configured plot
   terrain and optional generation schematics appear;
+- `/plot merge`/`/plot unmerge`, optional claim signs, `/plot set` components
+  (floor/wall/road/all/air/main/middle/outline/border/biome) and
+  `/plot schematic list|save|saveall|paste`;
 - claimed plot boundaries switch to the configured claimed-wall block; roads
   and boundary walls are protected from unauthorised players, mobs and
   explosions, and pistons, TNT, trees, liquids and other cross-boundary effects
@@ -48,9 +56,9 @@ Not implemented yet:
 
 - Axiom server protocol: handshake, tunnel, `set_buffer`/`set_block`, player
   actions, chunk/entity data, entity spawn/manipulate/delete, restrictions,
-  in-memory blueprint sharing, marker NBT and annotation relay are implemented;
-  world-property registry and tick_blocks/fix_area are still partial;
-- plot merge/unmerge (road removal/rebuild);
+  in-memory blueprint sharing, marker NBT, annotation relay and
+  `tick_blocks` are implemented; `fix_area` exists but its exact wire format
+  is unverified, and the world-property registry is still missing;
 - Axiom blueprint upload/request; file-based `//schematic` read/write is available.
 
 ## Build

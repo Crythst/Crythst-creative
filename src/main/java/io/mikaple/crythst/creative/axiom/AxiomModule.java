@@ -3,6 +3,7 @@ package io.mikaple.crythst.creative.axiom;
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomAnnotationActions;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomBlockActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomBufferHandler;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomBlueprintShare;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomChunkResponse;
@@ -105,6 +106,8 @@ public final class AxiomModule implements CreativeModule {
         registerC2S(AxiomPayloads.RawC2S.REQUEST_BLUEPRINT, AxiomBlueprintShare::request);
         registerC2S(AxiomPayloads.RawC2S.MARKER_NBT_REQUEST, AxiomMarkerActions::request);
         registerC2S(AxiomPayloads.RawC2S.ANNOTATION_UPDATE, AxiomAnnotationActions::update);
+        registerC2S(AxiomPayloads.RawC2S.TICK_BLOCKS, AxiomBlockActions::tickBlocks);
+        registerC2S(AxiomPayloads.RawC2S.FIX_AREA, AxiomBlockActions::fixArea);
         for (var type : java.util.List.of(
                 AxiomPayloads.RawS2C.RESTRICTIONS,
                 AxiomPayloads.RawS2C.UPDATE_DISPATCH,
@@ -271,7 +274,9 @@ public final class AxiomModule implements CreativeModule {
                         AxiomPayloads.RawC2S.UPLOAD_BLUEPRINT.id(),
                         AxiomPayloads.RawC2S.REQUEST_BLUEPRINT.id(),
                         AxiomPayloads.RawC2S.MARKER_NBT_REQUEST.id(),
-                        AxiomPayloads.RawC2S.ANNOTATION_UPDATE.id())));
+                        AxiomPayloads.RawC2S.ANNOTATION_UPDATE.id(),
+                        AxiomPayloads.RawC2S.TICK_BLOCKS.id(),
+                        AxiomPayloads.RawC2S.FIX_AREA.id())));
         AxiomActions.sendRestrictions(player);
         VanillaPermissions.sync(player);
         AxiomBlueprintShare.sendManifest(player.level().getServer());

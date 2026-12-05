@@ -109,4 +109,65 @@ class PlotTest {
         assertTrue(copy.booleanFlag("damage.entity.hostile.allow"));
         assertEquals("spawn", copy.alias());
     }
+
+    @Test
+    void mergedCellsSurviveNbtRoundTrip() {
+        final Plot plot = new Plot(8L, OVERWORLD,
+                new RegionBounds(0, 0, 31, 15, -16, 80), UUID.randomUUID(), "owner");
+        plot.setMergedCells(java.util.List.of(
+                new Plot.CellRef(0, 0), new Plot.CellRef(1, 0)));
+        final Plot copy = Plot.fromTag(plot.toTag());
+        assertEquals(2, copy.mergedCells().size());
+        assertEquals(new Plot.CellRef(0, 0), copy.mergedCells().get(0));
+        assertEquals(new Plot.CellRef(1, 0), copy.mergedCells().get(1));
+
+        copy.setMergedCells(java.util.List.of());
+        assertTrue(Plot.fromTag(copy.toTag()).mergedCells().isEmpty());
+    }
+
+    @Test
+    void absorbKeepsExistingMetadataAndFillsGaps() {
+        final UUID owner = UUID.randomUUID();
+        final UUID friend = UUID.randomUUID();
+        final Plot main = new Plot(9L, OVERWORLD,
+                new RegionBounds(0, 0, 15, 15, -16, 80), owner, "owner");
+        final Plot other = new Plot(10L, OVERWORLD,
+                new RegionBounds(16, 0, 31, 15, -16, 80), owner, "owner");
+        main.setFlag("pvp", "true");
+        other.setFlag("pvp", "false");
+        other.setFlag("explosion", "false");
+        main.trust(friend, "Friend");
+        other.deny(UUID.randomUUID(), "Griefer");
+
+        main.absorb(other);
+
+        assertTrue(main.booleanFlag("damage.player-vs-player.allow"),
+                "the receiving plot's override must win");
+        assertFalse(main.booleanFlag("explosion"));
+        assertTrue(main.isTrusted(friend));
+        assertTrue(main.isDenied(UUID.randomUUID(), "Griefer"));
+    }
+
+    @Test
+    void settingBoundsMovesThePlot() {
+        final Plot plot = new Plot(11L, OVERWORLD,
+                new RegionBounds(0, 0, 15, 15, -16, 80), UUID.randomUUID(), "owner");
+        plot.setBounds(new RegionBounds(0, 0, 31, 15, -16, 80));
+        assertTrue(plot.contains(new BlockPos(31, 0, 15)));
+        assertFalse(plot.contains(new BlockPos(32, 0, 15)));
+    }
+
+    @Test
+    void mergedCellListIsUsableWithoutReadingTheConfig() {
+        final Plot plot = new Plot(12L, OVERWORLD,
+                new RegionBounds(0, 0, 31, 15, -16, 80), UUID.randomUUID(), "owner");
+        plot.setMergedCells(java.util.List.of(
+                new Plot.CellRef(0, 0),
+                new Plot.CellRef(1, 0),
+                new Plot.CellRef(1, 0)));
+        final java.util.List<PlotWorld.Cell> cells = PlotMergeService.cellsOf(plot);
+        assertEquals(java.util.List.of(
+                new PlotWorld.Cell(0, 0, false),
+                new PlotWorld.Cell(1, 0, false)), cells);
+    }
 }

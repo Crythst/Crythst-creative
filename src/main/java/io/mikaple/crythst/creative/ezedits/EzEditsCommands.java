@@ -1,16 +1,18 @@
 package io.mikaple.crythst.creative.ezedits;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.command.CreativeTokenArgument;
-import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
+import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
@@ -21,11 +23,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -51,11 +55,13 @@ public final class EzEditsCommands {
                 .then(Commands.literal("inflate")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 8))
                                 .executes(context -> inflateDeflate(context,
-                                        IntegerArgumentType.getInteger(context, "radius"), true))))
+                                        IntegerArgumentType.getInteger(context, "radius"),
+                                        true))))
                 .then(Commands.literal("deflate")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 8))
                                 .executes(context -> inflateDeflate(context,
-                                        IntegerArgumentType.getInteger(context, "radius"), false))))
+                                        IntegerArgumentType.getInteger(context, "radius"),
+                                        false))))
                 .then(Commands.literal("noisegen")
                         .then(Commands.literal("heightmap")
                                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
@@ -64,11 +70,20 @@ public final class EzEditsCommands {
                                                         IntegerArgumentType.integer(1))
                                                 .executes(context -> noiseGen(context,
                                                         IntegerArgumentType.getInteger(context,
-                                                                "height")))))))
+                                                                "height"))))))
+                        .then(terrainNode("terrain", false))
+                        .then(terrainNode("advanced", true)))
                 .then(Commands.literal("surface")
                         .then(Commands.literal("rockify")
                                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                        .executes(context -> rockify(context)))))
+                                        .executes(context -> rockify(context, null))
+                                        .then(Commands.argument("mask",
+                                                        CreativeTokenArgument.token())
+                                                .executes(context -> rockify(context,
+                                                        CommandSupport.mask(context, "mask"))))))
+                        .then(surfaceNode("fuzzify"))
+                        .then(surfaceNode("noisify"))
+                        .then(surfaceNode("voronoify")))
                 .then(Commands.literal("texture")
                         .then(Commands.literal("axisgradient")
                                 .then(Commands.argument("mask", CreativeTokenArgument.token())
@@ -79,7 +94,42 @@ public final class EzEditsCommands {
                                                                 StringArgumentType.word())
                                                         .executes(context -> axisGradient(context,
                                                                 StringArgumentType.getString(context,
-                                                                        "axis"))))))));
+                                                                        "axis")))))))
+                        .then(textureNode("blend"))
+                        .then(textureNode("ambient"))
+                        .then(textureNode("blocklight"))
+                        .then(textureNode("cells"))
+                        .then(textureNode("curvature"))
+                        .then(textureNode("noise")))
+                .then(Commands.literal("cylindrify")
+                        .executes(context -> cylindrify(context, 0, "y"))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
+                                .executes(context -> cylindrify(context,
+                                        IntegerArgumentType.getInteger(context, "radius"), "y"))
+                                .then(Commands.argument("axis", StringArgumentType.word())
+                                        .executes(context -> cylindrify(context,
+                                                IntegerArgumentType.getInteger(context, "radius"),
+                                                StringArgumentType.getString(context, "axis"))))))
+                .then(Commands.literal("spherify")
+                        .executes(context -> spherify(context, 0))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
+                                .executes(context -> spherify(context,
+                                        IntegerArgumentType.getInteger(context, "radius")))))
+                .then(Commands.literal("spline")
+                        .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                                .executes(context -> spline(context, 0, 0.0))
+                                .then(Commands.argument("width",
+                                                IntegerArgumentType.integer(0, 32))
+                                        .executes(context -> spline(context,
+                                                IntegerArgumentType.getInteger(context, "width"),
+                                                0.0))
+                                        .then(Commands.argument("curve",
+                                                        DoubleArgumentType.doubleArg(0.0, 2.0))
+                                                .executes(context -> spline(context,
+                                                        IntegerArgumentType.getInteger(context,
+                                                                "width"),
+                                                        DoubleArgumentType.getDouble(context,
+                                                                "curve")))))));
         final var node = dispatcher.register(root);
         addAlias(dispatcher, "//ezsm", node.getChild("smooth"));
         addAlias(dispatcher, "//inflate", node.getChild("inflate"));
@@ -90,6 +140,13 @@ public final class EzEditsCommands {
         addAlias(dispatcher, "//ezsu", node.getChild("surface"));
         addAlias(dispatcher, "//eztexture", node.getChild("texture"));
         addAlias(dispatcher, "//ezt", node.getChild("texture"));
+        addAlias(dispatcher, "//ezcylindrify", node.getChild("cylindrify"));
+        addAlias(dispatcher, "//cylindrify", node.getChild("cylindrify"));
+        addAlias(dispatcher, "//ezspherify", node.getChild("spherify"));
+        addAlias(dispatcher, "//spherify", node.getChild("spherify"));
+        addAlias(dispatcher, "//ezspline", node.getChild("spline"));
+        addAlias(dispatcher, "//ezstroke", node.getChild("spline"));
+        addAlias(dispatcher, "//ezline", node.getChild("spline"));
         final var brush = dispatcher.getRoot().getChild("brush");
         if (brush != null) {
             addAlias(dispatcher, "//ezbrush", brush);
@@ -103,11 +160,64 @@ public final class EzEditsCommands {
         }
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> textureNode(String mode) {
+        return Commands.literal(mode)
+                .then(Commands.argument("mask", CreativeTokenArgument.token())
+                        .then(Commands.argument("palette", CreativeTokenArgument.token())
+                                .executes(context -> texture(context, mode, 0))
+                                .then(Commands.argument("scale",
+                                                IntegerArgumentType.integer(1, 64))
+                                        .executes(context -> texture(context, mode,
+                                                IntegerArgumentType.getInteger(context,
+                                                        "scale"))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> surfaceNode(String mode) {
+        return Commands.literal(mode)
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .executes(context -> surface(context, mode, BlockMask.always(), 0))
+                        .then(Commands.argument("mask", CreativeTokenArgument.token())
+                                .executes(context -> surface(context, mode,
+                                        CommandSupport.mask(context, "mask"), 0))
+                                .then(Commands.argument("scale",
+                                                IntegerArgumentType.integer(1, 100))
+                                        .executes(context -> surface(context, mode,
+                                                CommandSupport.mask(context, "mask"),
+                                                IntegerArgumentType.getInteger(context,
+                                                        "scale"))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> terrainNode(String name,
+                                                                         boolean advanced) {
+        return Commands.literal(name)
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .executes(context -> terrain(context, advanced, 0, 0))
+                        .then(Commands.argument("height", IntegerArgumentType.integer(1))
+                                .executes(context -> terrain(context, advanced,
+                                        IntegerArgumentType.getInteger(context, "height"), 0))
+                                .then(Commands.argument("scale",
+                                                IntegerArgumentType.integer(1, 64))
+                                        .executes(context -> terrain(context, advanced,
+                                                IntegerArgumentType.getInteger(context,
+                                                        "height"),
+                                                IntegerArgumentType.getInteger(context,
+                                                        "scale"))))));
+    }
+
     private static int help(CommandContext<CommandSourceStack> context) {
         final Component text = Component.literal("""
                 ezEdits subset:
                 //ezsmooth [radius]     smooth the selected terrain
                 //eznoise <pattern>      fill the selection with a random pattern
+                //ezinflate|ezdeflate <radius>
+                //eznoisegen heightmap <pattern> [height]
+                //eznoisegen terrain|advanced <pattern> [height] [scale]
+                //ezsurface rockify <pattern> [mask]
+                //ezsurface fuzzify|noisify|voronoify <pattern> [mask] [scale/chance]
+                //eztexture axisgradient <mask> <palette> [x|y|z]
+                //eztexture blend|ambient|blocklight|cells|curvature|noise <mask> <palette> [scale]
+                //ezcylindrify [radius] [x|y|z] / //spherify [radius]
+                //ezspline <pattern> [width] [curve]
                 """);
         final ServerPlayer player = context.getSource().getPlayer();
         if (player != null) {
@@ -241,7 +351,7 @@ public final class EzEditsCommands {
         } else {
             final EditEngine.Result result = EditEngine.applyPositions(
                     CommandSupport.session(context), level, positions,
-                    BlockPattern.of(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()),
+                    BlockPattern.of(Blocks.AIR.defaultBlockState()),
                     null, 1_000_000, "ezdeflate");
             Messages.send(player, Messages.success(result.summary()));
         }
@@ -297,6 +407,73 @@ public final class EzEditsCommands {
         return 1;
     }
 
+    private static int terrain(CommandContext<CommandSourceStack> context, boolean advanced,
+                               int height, int scale) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final EditEngine.Result result = EzNoiseGen.terrain(CommandSupport.session(context),
+                player.level(), selection, pattern, height, scale, advanced);
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static int texture(CommandContext<CommandSourceStack> context, String mode,
+                               int option) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockMask mask = CommandSupport.mask(context, "mask");
+        final BlockPattern palette = CommandSupport.pattern(context, "palette");
+        final EditEngine.Result result = EzTextures.apply(CommandSupport.session(context),
+                player.level(), selection, mode, mask, palette, option);
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static int surface(CommandContext<CommandSourceStack> context, String mode,
+                               BlockMask mask, int option) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        final EditEngine.Result result = EzSurfaces.apply(CommandSupport.session(context),
+                player.level(), selection, mode, pattern, mask, option);
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static int cylindrify(CommandContext<CommandSourceStack> context, int radius,
+                                  String axis) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final EditEngine.Result result = EzDeform.cylindrify(CommandSupport.session(context),
+                player.level(), selection, radius, axis);
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static int spherify(CommandContext<CommandSourceStack> context, int radius)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final EditEngine.Result result = EzDeform.spherify(CommandSupport.session(context),
+                player.level(), selection, radius);
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
+    private static int spline(CommandContext<CommandSourceStack> context, int width,
+                              double curve) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = BlockPattern.parse(
+                CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final EditEngine.Result result = EzSpline.apply(CommandSupport.session(context),
+                player.level(), selection, pattern, width, curve);
+        Messages.send(player, Messages.success(result.summary()));
+        return 1;
+    }
+
     private static int axisGradient(CommandContext<CommandSourceStack> context, String axis)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
@@ -308,7 +485,7 @@ public final class EzEditsCommands {
         if (palette.entries().isEmpty()) {
             return 0;
         }
-        final String direction = axis.toLowerCase(java.util.Locale.ROOT);
+        final String direction = axis.toLowerCase(Locale.ROOT);
         final int min = switch (direction) {
             case "x" -> selection.minX();
             case "z" -> selection.minZ();
@@ -353,12 +530,14 @@ public final class EzEditsCommands {
         return 1;
     }
 
-    private static int rockify(CommandContext<CommandSourceStack> context)
+    private static int rockify(CommandContext<CommandSourceStack> context, BlockMask mask)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Selection selection = CommandSupport.selection(context);
         final BlockPattern pattern = BlockPattern.parse(
                 CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
+        final BlockMask effective = mask == null ? BlockMask.always() : mask;
+        final BlockMask.BlockLookup lookup = BlockMask.lookup(player.level());
         final List<BlockChange> changes = new ArrayList<>();
         long visited = 0;
         for (int y = selection.minY(); y <= selection.maxY(); y++) {
@@ -367,14 +546,16 @@ public final class EzEditsCommands {
                     final BlockPos pos = new BlockPos(x, y, z);
                     final BlockState state = player.level().getBlockState(pos);
                     visited++;
+                    if (!effective.test(lookup, pos, state)) {
+                        continue;
+                    }
                     if (state.isAir() || !player.level().getBlockState(pos.above()).isAir()) {
                         continue;
                     }
-                    if (Math.random() < 0.45) {
+                    if (player.level().getRandom().nextDouble() < 0.45) {
                         changes.add(new BlockChange(pos,
-                                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-                                null, state));
-                    } else if (Math.random() < 0.5) {
+                                Blocks.AIR.defaultBlockState(), null, state));
+                    } else if (player.level().getRandom().nextDouble() < 0.5) {
                         changes.add(new BlockChange(pos.above(),
                                 pattern.next(player.level().getRandom()), null,
                                 player.level().getBlockState(pos.above())));

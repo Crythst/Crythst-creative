@@ -103,6 +103,10 @@ public final class AxiomTunnel {
             AxiomEntityActions.spawn(player, decoded);
         } else if (packetId.equals(AxiomPayloads.RawC2S.MANIPULATE_ENTITY.id())) {
             AxiomEntityActions.manipulate(player, decoded);
+        } else if (packetId.equals(AxiomPayloads.RawC2S.TICK_BLOCKS.id())) {
+            AxiomBlockActions.tickBlocks(player, decoded);
+        } else if (packetId.equals(AxiomPayloads.RawC2S.FIX_AREA.id())) {
+            AxiomBlockActions.fixArea(player, decoded);
         }
     }
 }

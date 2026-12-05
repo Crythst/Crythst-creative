@@ -55,6 +55,10 @@ public final class CreativeConfig {
         public String plotSchematic = "";
         public String roadSchematic = "";
         public String worldGamemode = "creative";
+        /** Place a claim sign on the road boundary after /plot claim and /plot auto. */
+        public boolean createSigns = false;
+        /** Block id for claim signs; PlotSquared uses oak_wall_sign. */
+        public String signMaterial = "minecraft:oak_wall_sign";
         public int minBuildHeight = -64;
         public int maxBuildHeight = 319;
         public java.util.Map<String, String> defaultFlags = new java.util.LinkedHashMap<>();
@@ -94,6 +98,9 @@ public final class CreativeConfig {
         plotWorld.minBuildHeight = Math.clamp(plotWorld.minBuildHeight, -2048, 319);
         plotWorld.maxBuildHeight = Math.clamp(plotWorld.maxBuildHeight,
                 plotWorld.minBuildHeight, 2048);
+        if (plotWorld.signMaterial == null || plotWorld.signMaterial.isBlank()) {
+            plotWorld.signMaterial = "minecraft:oak_wall_sign";
+        }
         return this;
     }
 
@@ -125,6 +132,8 @@ public final class CreativeConfig {
         target.plotSchematic = source.plotSchematic;
         target.roadSchematic = source.roadSchematic;
         target.worldGamemode = source.worldGamemode;
+        target.createSigns = source.createSigns;
+        target.signMaterial = source.signMaterial;
         target.minBuildHeight = source.minBuildHeight;
         target.maxBuildHeight = source.maxBuildHeight;
         target.defaultFlags = new java.util.LinkedHashMap<>(source.defaultFlags);

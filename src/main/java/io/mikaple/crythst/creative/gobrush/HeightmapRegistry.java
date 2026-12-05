@@ -29,10 +29,15 @@ public final class HeightmapRegistry {
     public static synchronized void reload() {
         MAPS.clear();
         MAPS.put("sphere", Heightmap.sphere());
+        MAPS.put("ball", Heightmap.sphere());
+        MAPS.put("dome", Heightmap.dome());
+        MAPS.put("bowl", Heightmap.bowl());
         MAPS.put("mountain", Heightmap.mountain());
         MAPS.put("mountain1", Heightmap.mountain());
         MAPS.put("mountain2", Heightmap.mountain());
         MAPS.put("mountain3", Heightmap.mountain());
+        MAPS.put("mountains", Heightmap.mountain());
+        MAPS.put("mtn", Heightmap.mountain());
         MAPS.put("crater", Heightmap.crater());
         MAPS.put("cliff", Heightmap.cliff());
         MAPS.put("sharpcliff", Heightmap.cliff());
@@ -41,6 +46,22 @@ public final class HeightmapRegistry {
         MAPS.put("volcano", Heightmap.volcano());
         MAPS.put("smoothsphere", Heightmap.sphere());
         MAPS.put("circle", Heightmap.sphere());
+        MAPS.put("cone", Heightmap.cone());
+        MAPS.put("plateau", Heightmap.plateau());
+        MAPS.put("mesa", Heightmap.plateau());
+        MAPS.put("ring", Heightmap.ring());
+        MAPS.put("torus", Heightmap.ring());
+        MAPS.put("valley", Heightmap.valley());
+        MAPS.put("island", Heightmap.island());
+        MAPS.put("dunes", Heightmap.dunes());
+        MAPS.put("bumps", Heightmap.bumps());
+        MAPS.put("spike", Heightmap.spike());
+        MAPS.put("ramp", Heightmap.ramp());
+        MAPS.put("wave", Heightmap.wave());
+        MAPS.put("terrace", Heightmap.terrace());
+        MAPS.put("diamond", Heightmap.diamond());
+        MAPS.put("cube", Heightmap.cube());
+        MAPS.put("canyon", Heightmap.canyon());
 
         final Path directory = directory();
         try {

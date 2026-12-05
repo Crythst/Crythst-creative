@@ -13,6 +13,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -203,6 +205,24 @@ public interface BlockMask {
         }
 
         private BlockMask parseToken(String token, String lower) throws CommandSyntaxException {
+            if (lower.startsWith("#arcangle[")) {
+                return arcAngle(token);
+            }
+            if (lower.startsWith("#prox3d[")) {
+                return proximity(token, false);
+            }
+            if (lower.startsWith("#prox[")) {
+                return proximity(token, true);
+            }
+            if (lower.equals("#above") || lower.startsWith("#above[")) {
+                return exposure(true);
+            }
+            if (lower.equals("#below") || lower.startsWith("#below[")) {
+                return exposure(false);
+            }
+            if (lower.startsWith("#y[")) {
+                return heightRange(token);
+            }
             if (ArceonPalette.isSpecial(token)) {
                 return (level, x, y, z, state) -> ArceonPalette.matches(state, token);
             }
@@ -233,6 +253,164 @@ public interface BlockMask {
             } catch (CommandSyntaxException error) {
                 throw CommandErrors.BAD_MASK.create();
             }
+        }
+
+        /**
+         * Extracts the contents of every top-level {@code [...]} group,
+         * preserving nested groups (for example {@code #prox[#cc[red]][4]}).
+         */
+        private List<String> bracketGroups(String token) throws CommandSyntaxException {
+            final List<String> groups = new ArrayList<>();
+            int start = token.indexOf('[');
+            while (start >= 0) {
+                int depth = 0;
+                int end = start;
+                for (; end < token.length(); end++) {
+                    final char c = token.charAt(end);
+                    if (c == '[') {
+                        depth++;
+                    } else if (c == ']') {
+                        depth--;
+                        if (depth == 0) {
+                            break;
+                        }
+                    }
+                }
+                if (depth != 0) {
+                    throw CommandErrors.BAD_MASK.create();
+                }
+                groups.add(token.substring(start + 1, end));
+                start = token.indexOf('[', end + 1);
+            }
+            return groups;
+        }
+
+        private double number(String value, double fallback) throws CommandSyntaxException {
+            final String trimmed = value == null ? "" : value.trim();
+            if (trimmed.isEmpty()) {
+                return fallback;
+            }
+            try {
+                return Double.parseDouble(trimmed);
+            } catch (NumberFormatException error) {
+                throw CommandErrors.BAD_MASK.create();
+            }
+        }
+
+        private BlockMask arcAngle(String token) throws CommandSyntaxException {
+            final List<String> groups = bracketGroups(token);
+            double min = groups.isEmpty() ? 0.0 : number(groups.get(0), 0.0);
+            double max = groups.size() < 2 ? 90.0 : number(groups.get(1), 90.0);
+            if (min > max) {
+                final double swap = min;
+                min = max;
+                max = swap;
+            }
+            final double lo = Math.max(0.0, Math.min(180.0, min));
+            final double hi = Math.max(0.0, Math.min(180.0, max));
+            final int range = groups.size() < 3 ? 2
+                    : Math.max(1, Math.min(6, (int) Math.round(number(groups.get(2), 2.0))));
+            return (level, x, y, z, state) -> {
+                if (state.isAir()) {
+                    return false;
+                }
+                double nx = 0.0;
+                double ny = 0.0;
+                double nz = 0.0;
+                double length = 0.0;
+                for (int dy = -range; dy <= range; dy++) {
+                    for (int dz = -range; dz <= range; dz++) {
+                        for (int dx = -range; dx <= range; dx++) {
+                            if (dx == 0 && dy == 0 && dz == 0) {
+                                continue;
+                            }
+                            final double distanceSq = dx * dx + dy * dy + dz * dz;
+                            if (distanceSq > range * range) {
+                                continue;
+                            }
+                            final BlockState neighbour = level.state(x + dx, y + dy, z + dz);
+                            if (!neighbour.isAir()) {
+                                continue;
+                            }
+                            final double weight = 1.0 / Math.sqrt(distanceSq);
+                            nx += dx * weight;
+                            ny += dy * weight;
+                            nz += dz * weight;
+                            length += weight;
+                        }
+                    }
+                }
+                if (length < 1.0e-6) {
+                    return false;
+                }
+                final double normalLength = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (normalLength < 1.0e-6) {
+                    return false;
+                }
+                final double cosine = Math.max(-1.0, Math.min(1.0, ny / normalLength));
+                final double angle = Math.toDegrees(Math.acos(cosine));
+                return angle >= lo && angle <= hi;
+            };
+        }
+
+        private BlockMask proximity(String token, boolean horizontal)
+                throws CommandSyntaxException {
+            final List<String> groups = bracketGroups(token);
+            if (groups.size() < 2) {
+                throw CommandErrors.BAD_MASK.create();
+            }
+            final BlockMask inner = parse(groups.get(0).trim(), blocks);
+            final double requested = number(groups.get(1), 3.0);
+            if (!(requested >= 0.0)) {
+                throw CommandErrors.BAD_MASK.create();
+            }
+            final int distance = Math.max(0, Math.min(16, (int) Math.ceil(requested)));
+            final int distanceSq = distance * distance;
+            return (level, x, y, z, state) -> {
+                for (int dy = horizontal ? 0 : -distance;
+                     dy <= (horizontal ? 0 : distance); dy++) {
+                    for (int dz = -distance; dz <= distance; dz++) {
+                        for (int dx = -distance; dx <= distance; dx++) {
+                            if (dx == 0 && dy == 0 && dz == 0) {
+                                continue;
+                            }
+                            if (dx * dx + dy * dy + dz * dz > distanceSq) {
+                                continue;
+                            }
+                            final int px = x + dx;
+                            final int py = y + dy;
+                            final int pz = z + dz;
+                            final BlockState neighbour = level.state(px, py, pz);
+                            if (inner.test(level, px, py, pz, neighbour)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            };
+        }
+
+        private BlockMask exposure(boolean above) {
+            final int offset = above ? 1 : -1;
+            return (level, x, y, z, state) -> !state.isAir()
+                    && level.state(x, y + offset, z).isAir();
+        }
+
+        private BlockMask heightRange(String token) throws CommandSyntaxException {
+            final List<String> groups = bracketGroups(token);
+            if (groups.isEmpty()) {
+                return always();
+            }
+            final int minimum = groups.get(0).trim().isEmpty()
+                    ? Integer.MIN_VALUE
+                    : (int) Math.round(number(groups.get(0), Integer.MIN_VALUE));
+            final int maximum = groups.size() < 2 || groups.get(1).trim().isEmpty()
+                    ? Integer.MAX_VALUE
+                    : (int) Math.round(number(groups.get(1), Integer.MAX_VALUE));
+            final int lo = Math.min(minimum, maximum);
+            final int hi = Math.max(minimum, maximum);
+            return (level, x, y, z, state) -> y >= lo && y <= hi;
         }
 
         private boolean peek(char c) {

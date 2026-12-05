@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
+import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import io.mikaple.crythst.creative.core.command.CreativeTokenArgument;
@@ -26,6 +27,7 @@ import io.mikaple.crythst.creative.core.selection.Selection;
 import io.mikaple.crythst.creative.core.session.CreativeSession;
 import io.mikaple.crythst.creative.core.shape.Shapes;
 import io.mikaple.crythst.integration.minecraft.world.RegionSnapshot;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -46,8 +48,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -70,6 +74,7 @@ public final class WorldEditCommands {
             "move", "stack", "place", "limit", "fast",
             "copy", "cut", "paste", "rotate", "flip", "undo", "redo", "clear",
             "size", "count", "distr", "expand", "contract", "shift", "outset", "inset",
+            "smooth", "fill", "fall", "transform", "desel",
             "up", "ceil", "thru", "jumpto", "help");
 
     private WorldEditCommands() {
@@ -88,6 +93,11 @@ public final class WorldEditCommands {
                 .then(Commands.literal("sel").executes(WorldEditCommands::selectionInfo))
                 .then(set())
                 .then(replace())
+                .then(smooth())
+                .then(fill())
+                .then(fall())
+                .then(transform())
+                .then(Commands.literal("desel").executes(WorldEditCommands::deselect))
                 .then(shape("walls", ShapeKind.WALLS))
                 .then(shape("faces", ShapeKind.FACES))
                 .then(shape("outline", ShapeKind.OUTLINE))
@@ -221,6 +231,30 @@ public final class WorldEditCommands {
             }
             dispatcher.register(aliasNode);
         }
+        // Common WorldEdit spellings that do not share a name with the target.
+        redirectAlias(dispatcher, registered, "/deselect", "desel");
+        redirectAlias(dispatcher, registered, "/remove", "clear");
+        redirectAlias(dispatcher, registered, "/cnt", "count");
+        redirectAlias(dispatcher, registered, "/distribution", "distr");
+        redirectAlias(dispatcher, registered, "/sz", "size");
+    }
+
+    private static void redirectAlias(CommandDispatcher<CommandSourceStack> dispatcher,
+                                      CommandNode<CommandSourceStack> root,
+                                      String alias, String target) {
+        final CommandNode<CommandSourceStack> child = root.getChild(target);
+        if (child == null) {
+            return;
+        }
+        final var node = Commands.literal(alias)
+                .requires(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.WORLD_EDIT)
+                        && CreativeDimensions.isEnabled(source.getLevel()))
+                .redirect(child);
+        if (child.getCommand() != null) {
+            node.executes(child.getCommand());
+        }
+        dispatcher.register(node);
     }
 
     // ------------------------------------------------------------------
@@ -249,6 +283,68 @@ public final class WorldEditCommands {
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
                                 .suggests(CommandSuggestions::pattern)
                                 .executes(WorldEditCommands::replace)));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> smooth() {
+        return Commands.literal("smooth")
+                .executes(context -> smooth(context, 1, null))
+                .then(Commands.argument("iterations", IntegerArgumentType.integer(1, 8))
+                        .executes(context -> smooth(context,
+                                IntegerArgumentType.getInteger(context, "iterations"), null)))
+                .then(Commands.literal("mask")
+                        .then(Commands.argument("mask", CreativeTokenArgument.token())
+                                .suggests(CommandSuggestions::mask)
+                                .executes(context -> smooth(context, 1, "mask"))
+                                .then(Commands.argument("iterations",
+                                                IntegerArgumentType.integer(1, 8))
+                                        .executes(context -> smooth(context,
+                                                IntegerArgumentType.getInteger(context, "iterations"),
+                                                "mask")))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> fill() {
+        return Commands.literal("fill")
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::pattern)
+                        .executes(context -> fill(context, 8, 8))
+                        .then(Commands.argument("radius",
+                                        IntegerArgumentType.integer(1, 64))
+                                .executes(context -> fill(context,
+                                        IntegerArgumentType.getInteger(context, "radius"), 8))
+                                .then(Commands.argument("depth",
+                                                IntegerArgumentType.integer(1, 64))
+                                        .executes(context -> fill(context,
+                                                IntegerArgumentType.getInteger(context, "radius"),
+                                                IntegerArgumentType.getInteger(context, "depth"))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> fall() {
+        return Commands.literal("fall")
+                .executes(context -> fall(context, null))
+                .then(Commands.argument("mask", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::mask)
+                        .executes(context -> fall(context, "mask")));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> transform() {
+        return Commands.literal("transform")
+                .then(Commands.literal("rotate")
+                        .then(Commands.argument("angle", IntegerArgumentType.integer())
+                                .executes(WorldEditCommands::transformRotate)))
+                .then(Commands.literal("flip")
+                        .then(Commands.argument("direction", StringArgumentType.word())
+                                .suggests((context, builder) -> {
+                                    for (String value : List.of("north", "south", "east", "west")) {
+                                        builder.suggest(value);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(WorldEditCommands::transformFlip)))
+                .then(Commands.argument("mask", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::mask)
+                        .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                                .suggests(CommandSuggestions::pattern)
+                                .executes(WorldEditCommands::transformReplace)));
     }
 
     private enum ShapeKind {
@@ -437,6 +533,308 @@ public final class WorldEditCommands {
                 CommandSupport.session(context), CommandSupport.level(context), positions,
                 pattern, mask, MAX_VOLUME, "replace");
         report(context, result);
+        return 1;
+    }
+
+    /**
+     * Majority-state terrain smoothing. Each non-air block is replaced by the
+     * most common solid state among itself and its six neighbours when at least
+     * four of those seven cells agree. This is deliberately conservative: it
+     * rounds exposed surfaces without dissolving thin structures.
+     */
+    private static int smooth(CommandContext<CommandSourceStack> context, int iterations,
+                              String maskName) throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        if (selection.volume() > MAX_VOLUME) {
+            Messages.send(CommandSupport.player(context), Messages.error(
+                    "Selection is too large for //smooth (max " + MAX_VOLUME + " blocks)"));
+            return 0;
+        }
+        final ServerLevel level = CommandSupport.level(context);
+        final CreativeSession session = CommandSupport.session(context);
+        final BlockMask mask = maskName == null ? null : CommandSupport.mask(context, maskName);
+        final BlockMask.BlockLookup lookup = BlockMask.lookup(level);
+        final int effectiveMax = Math.min(MAX_VOLUME, session.blockLimit());
+        long totalChanged = 0;
+        long totalVisited = 0;
+        boolean limited = false;
+        for (int iteration = 0; iteration < iterations; iteration++) {
+            final List<BlockChange> changes = new ArrayList<>();
+            out:
+            for (int y = selection.minY(); y <= selection.maxY(); y++) {
+                for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                    for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                        if (changes.size() >= effectiveMax) {
+                            limited = true;
+                            break out;
+                        }
+                        final BlockPos pos = new BlockPos(x, y, z);
+                        final BlockState current = level.getBlockState(pos);
+                        if (current.isAir() || current.hasBlockEntity()
+                                || !current.getFluidState().isEmpty()) {
+                            continue;
+                        }
+                        if (mask != null && !mask.test(lookup, pos, current)) {
+                            continue;
+                        }
+                        final Map<BlockState, Integer> counts = new HashMap<>();
+                        counts.merge(current, 1, Integer::sum);
+                        for (Direction direction : Direction.values()) {
+                            final BlockState neighbour = level.getBlockState(pos.relative(direction));
+                            if (neighbour.isAir() || neighbour.hasBlockEntity()
+                                    || !neighbour.getFluidState().isEmpty()
+                                    || neighbour.canBeReplaced()) {
+                                continue;
+                            }
+                            counts.merge(neighbour, 1, Integer::sum);
+                        }
+                        BlockState best = current;
+                        int bestCount = 0;
+                        for (Map.Entry<BlockState, Integer> entry : counts.entrySet()) {
+                            if (entry.getValue() > bestCount) {
+                                best = entry.getKey();
+                                bestCount = entry.getValue();
+                            }
+                        }
+                        if (bestCount < 4 || best.equals(current)) {
+                            continue;
+                        }
+                        changes.add(new BlockChange(pos, best, null, current));
+                    }
+                }
+            }
+            totalVisited += changes.size();
+            if (changes.isEmpty()) {
+                break;
+            }
+            final EditEngine.Result result = EditEngine.applyChanges(session, level,
+                    changes, changes.size(), 0, limited, "smooth");
+            totalChanged += result.changed();
+            if (limited) {
+                break;
+            }
+        }
+        report(context, new EditEngine.Result(totalChanged, totalVisited, 0, limited, 0));
+        return 1;
+    }
+
+    /** Flood-fills the hole or air pocket the player is standing in. */
+    private static int fill(CommandContext<CommandSourceStack> context, int radius, int depth)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        final ServerLevel level = CommandSupport.level(context);
+        final CreativeSession session = CommandSupport.session(context);
+        BlockPos start = player.blockPosition();
+        if (!fillable(level.getBlockState(start))) {
+            start = start.above();
+        }
+        if (!fillable(level.getBlockState(start))) {
+            Messages.send(player, Messages.error(
+                    "Stand in an air pocket or liquid to use //fill"));
+            return 0;
+        }
+        final int limit = Math.min(MAX_VOLUME, session.blockLimit());
+        final List<BlockPos> positions = new ArrayList<>();
+        final ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        final LongOpenHashSet visited = new LongOpenHashSet();
+        queue.add(start);
+        visited.add(start.asLong());
+        final double radiusSquared = (double) radius * radius;
+        while (!queue.isEmpty() && positions.size() < limit) {
+            final BlockPos pos = queue.poll();
+            final int dx = pos.getX() - start.getX();
+            final int dy = pos.getY() - start.getY();
+            final int dz = pos.getZ() - start.getZ();
+            if (Math.abs(dy) > depth || (double) dx * dx + (double) dz * dz > radiusSquared) {
+                continue;
+            }
+            if (!fillable(level.getBlockState(pos))) {
+                continue;
+            }
+            positions.add(pos);
+            for (Direction direction : Direction.values()) {
+                final BlockPos next = pos.relative(direction);
+                if (visited.add(next.asLong())) {
+                    queue.add(next);
+                }
+            }
+        }
+        if (positions.isEmpty()) {
+            Messages.send(player, Messages.error("No replaceable blocks found"));
+            return 0;
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(session, level, positions,
+                pattern, null, limit, "fill");
+        report(context, result);
+        return 1;
+    }
+
+    private static boolean fillable(BlockState state) {
+        return state.isAir() || state.canBeReplaced()
+                || !state.getFluidState().isEmpty();
+    }
+
+    /**
+     * Gravity compaction. With no mask every non-air block in each column is
+     * packed downwards; with a mask only matching blocks move, and unmatching
+     * blocks act as floors.
+     */
+    private static int fall(CommandContext<CommandSourceStack> context, String maskName)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        if (selection.volume() > MAX_VOLUME) {
+            Messages.send(CommandSupport.player(context), Messages.error(
+                    "Selection is too large for //fall (max " + MAX_VOLUME + " blocks)"));
+            return 0;
+        }
+        final ServerLevel level = CommandSupport.level(context);
+        final CreativeSession session = CommandSupport.session(context);
+        final BlockMask mask = maskName == null ? null : CommandSupport.mask(context, maskName);
+        final BlockMask.BlockLookup lookup = BlockMask.lookup(level);
+        final int effectiveMax = Math.min(MAX_VOLUME, session.blockLimit());
+        final List<BlockChange> changes = new ArrayList<>();
+        boolean limited = false;
+        out:
+        for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+            for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                int segmentStart = selection.minY();
+                for (int y = selection.minY(); y <= selection.maxY() + 1; y++) {
+                    final boolean boundary = y > selection.maxY();
+                    if (!boundary) {
+                        final BlockState state = level.getBlockState(new BlockPos(x, y, z));
+                        if (!state.isAir() && mask != null
+                                && !mask.test(lookup, new BlockPos(x, y, z), state)) {
+                            if (!compactSegment(level, changes, x, z,
+                                    segmentStart, y - 1, effectiveMax)) {
+                                limited = true;
+                                break out;
+                            }
+                            segmentStart = y + 1;
+                        }
+                    } else if (!compactSegment(level, changes, x, z,
+                            segmentStart, selection.maxY(), effectiveMax)) {
+                        limited = true;
+                        break out;
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyChanges(session, level, changes,
+                changes.size(), 0, limited, "fall");
+        report(context, result);
+        return 1;
+    }
+
+    /**
+     * Compacts non-air blocks inside one obstacle-free vertical segment.
+     *
+     * @return {@code false} when the edit limit was reached
+     */
+    private static boolean compactSegment(ServerLevel level, List<BlockChange> changes,
+                                          int x, int z, int fromY, int toY, int maximum) {
+        if (fromY > toY) {
+            return true;
+        }
+        final List<BlockState> falling = new ArrayList<>();
+        for (int y = fromY; y <= toY; y++) {
+            final BlockState state = level.getBlockState(new BlockPos(x, y, z));
+            if (!state.isAir()) {
+                falling.add(state);
+            }
+        }
+        int index = 0;
+        for (int y = fromY; y <= toY; y++) {
+            if (changes.size() >= maximum) {
+                return false;
+            }
+            final BlockPos pos = new BlockPos(x, y, z);
+            final BlockState current = level.getBlockState(pos);
+            final BlockState desired = index < falling.size()
+                    ? falling.get(index++) : Blocks.AIR.defaultBlockState();
+            if (!current.equals(desired)) {
+                changes.add(new BlockChange(pos, desired, null, current));
+            }
+        }
+        return true;
+    }
+
+    private static int transformReplace(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final BlockMask mask = CommandSupport.mask(context, "mask");
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), CommandSupport.level(context),
+                collect(selection, false), pattern, mask, MAX_VOLUME, "transform");
+        report(context, result);
+        return 1;
+    }
+
+    private static int transformRotate(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final int angle = IntegerArgumentType.getInteger(context, "angle");
+        final Rotation rotation = switch (((angle % 360) + 360) % 360) {
+            case 90 -> Rotation.CLOCKWISE_90;
+            case 180 -> Rotation.CLOCKWISE_180;
+            case 270 -> Rotation.COUNTERCLOCKWISE_90;
+            case 0 -> Rotation.NONE;
+            default -> throw CommandErrors.BAD_NUMBER.create();
+        };
+        return transformStates(context, state -> state.rotate(rotation), "transform rotate");
+    }
+
+    private static int transformFlip(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final String direction = CommandSupport.lower(context, "direction");
+        final Mirror mirror = switch (direction) {
+            case "north", "south", "z" -> Mirror.FRONT_BACK;
+            case "east", "west", "x" -> Mirror.LEFT_RIGHT;
+            default -> throw CommandErrors.BAD_NUMBER.create();
+        };
+        return transformStates(context, state -> state.mirror(mirror), "transform flip");
+    }
+
+    private static int transformStates(CommandContext<CommandSourceStack> context,
+                                       java.util.function.UnaryOperator<BlockState> transform,
+                                       String description)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final ServerLevel level = CommandSupport.level(context);
+        final CreativeSession session = CommandSupport.session(context);
+        final List<BlockChange> changes = new ArrayList<>();
+        final int effectiveMax = Math.min(MAX_VOLUME, session.blockLimit());
+        boolean limited = false;
+        out:
+        for (int y = selection.minY(); y <= selection.maxY(); y++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                    if (changes.size() >= effectiveMax) {
+                        limited = true;
+                        break out;
+                    }
+                    final BlockPos pos = new BlockPos(x, y, z);
+                    final BlockState current = level.getBlockState(pos);
+                    if (current.isAir()) {
+                        continue;
+                    }
+                    final BlockState next = transform.apply(current);
+                    if (!next.equals(current)) {
+                        changes.add(new BlockChange(pos, next, null, current));
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyChanges(session, level, changes,
+                selection.volume(), 0, limited, description);
+        report(context, result);
+        return 1;
+    }
+
+    private static int deselect(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        CommandSupport.session(context).setSelection(null);
+        Messages.send(CommandSupport.player(context), Messages.success("Selection cleared"));
         return 1;
     }
 
@@ -1228,10 +1626,13 @@ public final class WorldEditCommands {
         final Component lines = Component.literal("""
                 /creative wand | pos1 | pos2 | hpos1 | hpos2 | sel
                 /creative set <pattern> | replace <mask> <pattern>
+                /creative smooth [iterations] | smooth mask <mask> [iterations]
+                /creative fill <pattern> [radius] [depth] | fall [mask]
+                /creative transform <mask> <pattern> | transform rotate <angle> | transform flip <dir>
                 /creative walls|faces|outline|line <pattern>
                 /creative sphere|hsphere|cyl|hcyl|cone <pattern> [radius] [height]
                 /creative copy|cut|paste|rotate <angle>|flip <direction>
-                /creative undo|redo|clear|size|count [mask]|distr
+                /creative undo|redo|clear|desel|size|count [mask]|distr
                 /creative expand|contract|shift <amount> [direction] | outset|inset <amount>
                 /creative up|ceil|thru|jumpto
                 /creative dimensions [add|remove] <dimension>

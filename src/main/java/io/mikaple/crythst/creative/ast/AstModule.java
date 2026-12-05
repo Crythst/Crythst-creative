@@ -13,6 +13,6 @@ public final class AstModule implements CreativeModule {
     @Override
     public void initialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, selection) ->
-                AstCommands.register(dispatcher));
+                AstCommands.register(dispatcher, registry));
     }
 }

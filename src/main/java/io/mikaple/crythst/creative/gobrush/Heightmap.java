@@ -105,6 +105,176 @@ public final class Heightmap {
         });
     }
 
+    /** Rounded dome; useful for hills and spheres that should not clip sharply. */
+    public static Heightmap dome() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = dx * dx + dz * dz;
+            if (d >= 1.0) {
+                return 0.0;
+            }
+            return Math.sqrt(1.0 - d);
+        });
+    }
+
+    /** Shallow bowl / basin. */
+    public static Heightmap bowl() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = dx * dx + dz * dz;
+            if (d >= 1.0) {
+                return 0.0;
+            }
+            return 0.15 + 0.85 * d;
+        });
+    }
+
+    /** Straight-sided cone. */
+    public static Heightmap cone() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = Math.sqrt(dx * dx + dz * dz);
+            return d >= 1.0 ? 0.0 : 1.0 - d;
+        });
+    }
+
+    /** Flat-topped mesa. */
+    public static Heightmap plateau() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = Math.sqrt(dx * dx + dz * dz);
+            return d < 0.62 ? 1.0 : Math.max(0.0, (1.0 - d) / 0.38);
+        });
+    }
+
+    /** Ring / torus. */
+    public static Heightmap ring() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = Math.sqrt(dx * dx + dz * dz);
+            if (d >= 1.0) {
+                return 0.0;
+            }
+            return Math.max(0.0, 1.0 - Math.abs(d - 0.62) * 3.4);
+        });
+    }
+
+    /** Descending V-shaped valley. */
+    public static Heightmap valley() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = Math.sqrt(dx * dx + dz * dz);
+            return d >= 1.0 ? 0.0 : Math.max(0.0, (d - 0.18) / 0.82);
+        });
+    }
+
+    /** Island: smooth dome plus a noisy coastline. */
+    public static Heightmap island() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = dx * dx + dz * dz;
+            if (d >= 1.0) {
+                return 0.0;
+            }
+            final double coast = 0.65 + 0.12 * Math.sin(u * 17.0)
+                    * Math.cos(v * 19.0);
+            return Math.max(0.0, Math.min(1.0,
+                    (coast - Math.sqrt(d)) * 4.0));
+        });
+    }
+
+    /** Asymmetric dune field. */
+    public static Heightmap dunes() {
+        return procedural(64, (u, v) -> {
+            final double wave = Math.sin(u * 14.0
+                    + Math.sin(v * 9.0) * 0.8);
+            final double ridge = Math.max(0.0, wave);
+            final double falloff = Math.max(0.0, 1.0 - Math.abs(v * 2.0 - 1.0));
+            return ridge * falloff;
+        });
+    }
+
+    /** Several soft gaussian bumps. */
+    public static Heightmap bumps() {
+        return procedural(64, (u, v) -> {
+            double value = 0.0;
+            for (int i = 0; i < 7; i++) {
+                final double cx = 0.5 + 0.36 * Math.cos(i * 2.399);
+                final double cz = 0.5 + 0.36 * Math.sin(i * 2.399);
+                final double dx = u - cx;
+                final double dz = v - cz;
+                value += Math.exp(-(dx * dx + dz * dz) * 24.0);
+            }
+            return Math.min(1.0, value);
+        });
+    }
+
+    /** Sharp central spike. */
+    public static Heightmap spike() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = Math.sqrt(dx * dx + dz * dz);
+            return d >= 1.0 ? 0.0 : Math.pow(1.0 - d, 5.0);
+        });
+    }
+
+    /** Linear ramp from west to east. */
+    public static Heightmap ramp() {
+        return procedural(64, (u, v) -> u);
+    }
+
+    /** Sinusoidal wave. */
+    public static Heightmap wave() {
+        return procedural(64, (u, v) -> 0.5 + 0.5 * Math.sin(u * Math.PI * 4.0));
+    }
+
+    /** Stepped terraces. */
+    public static Heightmap terrace() {
+        return procedural(64, (u, v) -> {
+            final double dx = u * 2.0 - 1.0;
+            final double dz = v * 2.0 - 1.0;
+            final double d = Math.min(1.0, Math.sqrt(dx * dx + dz * dz));
+            final double raw = 1.0 - d;
+            return Math.floor(raw * 5.0) / 5.0;
+        });
+    }
+
+    /** Diamond / rotated square plateau. */
+    public static Heightmap diamond() {
+        return procedural(64, (u, v) -> {
+            final double dx = Math.abs(u * 2.0 - 1.0);
+            final double dz = Math.abs(v * 2.0 - 1.0);
+            final double d = dx + dz;
+            return d >= 1.0 ? 0.0 : 1.0 - d;
+        });
+    }
+
+    /** Sharp square plateau. */
+    public static Heightmap cube() {
+        return procedural(64, (u, v) -> {
+            final double dx = Math.abs(u * 2.0 - 1.0);
+            final double dz = Math.abs(v * 2.0 - 1.0);
+            return Math.max(dx, dz) < 0.7 ? 1.0 : 0.0;
+        });
+    }
+
+    /** Narrow canyon along the north-south axis. */
+    public static Heightmap canyon() {
+        return procedural(64, (u, v) -> {
+            final double distance = Math.abs(u * 2.0 - 1.0);
+            final double sides = Math.min(1.0, distance * 2.2);
+            return Math.max(0.0, sides);
+        });
+    }
+
     public static Heightmap procedural(int size, SampleFunction function) {
         final float[] data = new float[size * size];
         for (int y = 0; y < size; y++) {

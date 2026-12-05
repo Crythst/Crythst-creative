@@ -51,11 +51,10 @@ import java.util.Optional;
 /**
  * Plot commands that work on existing terrain.
  *
- * <p>Clearly absent by design: {@code /plot auto}, {@code /plot setup},
- * {@code /plot merge}/{@code unmerge} and anything that would need a plot
- * chunk generator. Those wait for Crythst's world-generation API. Claiming,
- * membership, flags, info, visit, home and clear operate on ordinary world
- * regions.</p>
+ * <p>The plot world is shipped as a datapack dimension. Claiming, membership,
+ * flags, merging/unmerging, info, visit, home, terrain components and
+ * plot-local schematics all operate on ordinary world regions. Area-wide
+ * administration commands still wait for a fuller area model.</p>
  */
 public final class PlotCommands {
     private static final SimpleCommandExceptionType NO_PLOT =
@@ -78,7 +77,9 @@ public final class PlotCommands {
                 .then(Commands.literal("set")
                         .then(Commands.argument("component", StringArgumentType.word())
                                 .suggests((context, builder) -> {
-                                    for (String value : List.of("floor", "wall", "road", "all")) {
+                                    for (String value : List.of("floor", "wall", "road",
+                                            "all", "air", "main", "middle", "outline",
+                                            "border", "biome")) {
                                         builder.suggest(value);
                                     }
                                     return builder.buildFuture();
@@ -173,10 +174,31 @@ public final class PlotCommands {
                                 .executes(context -> tickFreeze(context, true))))
                 .then(Commands.literal("world").executes(PlotCommands::world))
                 .then(Commands.literal("setup").executes(PlotCommands::setup))
-                .then(Commands.literal("merge").executes(context -> unavailable(context,
-                        "Plot merge is not implemented yet")))
-                .then(Commands.literal("unmerge").executes(context -> unavailable(context,
-                        "Plot unmerge is not implemented yet")))
+                .then(Commands.literal("merge")
+                        .executes(context -> merge(context, "all"))
+                        .then(Commands.argument("direction", StringArgumentType.word())
+                                .suggests((context, builder) -> {
+                                    for (String value : List.of("all", "north", "south",
+                                            "east", "west")) {
+                                        builder.suggest(value);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(context -> merge(context,
+                                        CommandSupport.lower(context, "direction")))))
+                .then(Commands.literal("unmerge").executes(PlotCommands::unmerge))
+                .then(Commands.literal("schematic")
+                        .executes(PlotCommands::schematicList)
+                        .then(Commands.literal("list").executes(PlotCommands::schematicList))
+                        .then(Commands.literal("save")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .executes(context -> schematicSave(context, "name", false))))
+                        .then(Commands.literal("saveall")
+                                .executes(context -> schematicSave(context, null, true)))
+                        .then(Commands.literal("paste")
+                                .executes(PlotCommands::schematicPaste)
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .executes(PlotCommands::schematicPaste))))
                 .then(Commands.literal("help").executes(PlotCommands::help))
                 .executes(PlotCommands::info);
 
@@ -222,6 +244,8 @@ public final class PlotCommands {
         addAlias(plotNode, "dispose", "delete");
         addAlias(plotNode, "del", "delete");
         addAlias(plotNode, "s", "set");
+        addAlias(plotNode, "m", "merge");
+        addAlias(plotNode, "schem", "schematic");
         addAlias(plotNode, "create", "setup");
         addAlias(plotNode, "u", "unmerge");
         final CommandNode<CommandSourceStack> flagNode = plotNode.getChild("flag");
@@ -294,6 +318,7 @@ public final class PlotCommands {
             PlotTickRegions.sync(player.level(), plot);
             if (PlotWorld.isPlotWorld(player.level())) {
                 setPlotWall(player.level(), plot, true);
+                PlotSignService.placeClaimSign(player.level(), plot);
             }
             Messages.send(player, Messages.success("Claimed plot " + plot.describe()));
             return 1;
@@ -333,6 +358,7 @@ public final class PlotCommands {
                             player.getScoreboardName());
                     PlotTickRegions.sync(player.level(), plot);
                     setPlotWall(player.level(), plot, true);
+                    PlotSignService.placeClaimSign(player.level(), plot);
                     teleportToPlot(player, plot);
                     Messages.send(player, Messages.success("Claimed " + plot.describe()));
                     return 1;
@@ -374,11 +400,6 @@ public final class PlotCommands {
         return 1;
     }
 
-    private static int unavailable(CommandContext<CommandSourceStack> context, String message)
-            throws CommandSyntaxException {
-        throw new SimpleCommandExceptionType(Component.literal(message)).create();
-    }
-
     private static int setComponent(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
@@ -387,61 +408,175 @@ public final class PlotCommands {
             throw NOT_TRUSTED.create();
         }
         final String component = CommandSupport.lower(context, "component");
-        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
-        final List<BlockPos> positions = new ArrayList<>();
-        final var settings = PlotWorld.settings();
-        final var bounds = plot.bounds();
-        switch (component) {
-            case "floor" -> {
-                for (int x = bounds.west(); x <= bounds.east(); x++) {
-                    for (int z = bounds.north(); z <= bounds.south(); z++) {
-                        positions.add(new BlockPos(x, settings.plotHeight, z));
-                    }
-                }
-            }
-            case "wall" -> {
-                for (BlockPos pos : PlotWorld.wallTopPositions(bounds, settings)) {
-                    positions.add(pos);
-                }
-                for (int y = settings.roadHeight + 1; y <= settings.wallHeight; y++) {
-                    for (BlockPos pos : PlotWorld.wallTopPositions(bounds, settings)) {
-                        positions.add(new BlockPos(pos.getX(), y, pos.getZ()));
-                    }
-                }
-            }
-            case "road" -> {
-                final var center = plot.center();
-                final var cell = PlotWorld.cellAt(center.getX(), center.getZ(), settings);
-                final int size = PlotWorld.cellSize(settings);
-                final int originX = cell.x() * size + settings.roadOffsetX;
-                final int originZ = cell.z() * size + settings.roadOffsetZ;
-                for (int x = 0; x < size; x++) {
-                    for (int z = 0; z < size; z++) {
-                        if (PlotWorld.kindAt(x, z, settings) == PlotWorld.Kind.ROAD) {
-                            positions.add(new BlockPos(originX + x, settings.roadHeight, originZ + z));
-                        }
-                    }
-                }
-            }
-            case "all" -> {
-                for (int y = settings.plotHeight; y <= settings.plotHeight + 1; y++) {
-                    for (int x = bounds.west(); x <= bounds.east(); x++) {
-                        for (int z = bounds.north(); z <= bounds.south(); z++) {
-                            positions.add(new BlockPos(x, y, z));
-                        }
-                    }
-                }
-            }
-            default -> {
-                Messages.send(player, Messages.error("Unknown component: " + component));
+        if (component.equals("biome")) {
+            final String biome = CreativeTokenArgument.getToken(context, "pattern");
+            try {
+                final int chunks = PlotTerrainService.setBiome(player.level(), plot, biome);
+                Messages.send(player, Messages.success("Set biome to " + biome
+                        + " in " + chunks + " chunk(s)"));
+                return 1;
+            } catch (IllegalArgumentException error) {
+                Messages.send(player, Messages.error(error.getMessage()));
                 return 0;
             }
         }
-        final EditEngine.Result result = EditEngine.applyPositions(
-                CommandSupport.session(context), player.level(), positions, pattern, null,
-                1_000_000, "plot set " + component);
-        Messages.send(player, Messages.success("Set " + component + ": " + result.summary()));
-        return 1;
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        try {
+            final EditEngine.Result result = PlotTerrainService.setComponent(
+                    CommandSupport.session(context), player.level(), plot, component, pattern);
+            Messages.send(player, Messages.success("Set " + component + ": " + result.summary()));
+            return 1;
+        } catch (IllegalArgumentException error) {
+            Messages.send(player, Messages.error(error.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int merge(CommandContext<CommandSourceStack> context, String direction)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Plot plot = plotAt(player);
+        requireOwner(player, plot);
+        try {
+            final PlotMergeService.MergeResult result = PlotMergeService.merge(
+                    player.level(), PlotManager.get(player.level()), plot, direction);
+            Messages.send(player, Messages.success("Merged " + result.absorbedPlots()
+                    + " plot(s) into " + result.plot().describe()
+                    + " changed=" + result.changedBlocks()));
+            return 1;
+        } catch (IllegalArgumentException error) {
+            Messages.send(player, Messages.error(error.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int unmerge(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Plot plot = plotAt(player);
+        requireOwner(player, plot);
+        try {
+            final PlotMergeService.UnmergeResult result = PlotMergeService.unmerge(
+                    player.level(), PlotManager.get(player.level()), plot);
+            Messages.send(player, Messages.success("Split into " + result.plots().size()
+                    + " plots; changed=" + result.changedBlocks()));
+            return 1;
+        } catch (IllegalArgumentException error) {
+            Messages.send(player, Messages.error(error.getMessage()));
+            return 0;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Plot schematics
+    // ------------------------------------------------------------------
+
+    private static int schematicList(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final List<String> files = io.mikaple.crythst.creative.blueprint.BlueprintService
+                .list(context.getSource().getServer());
+        if (files.isEmpty()) {
+            Messages.send(player, Messages.info("No plot schematics found"));
+        } else {
+            Messages.send(player, Messages.info("Plot schematics (" + files.size() + "): "
+                    + String.join(", ", files)));
+        }
+        return files.size();
+    }
+
+    private static int schematicSave(CommandContext<CommandSourceStack> context, String nameArg,
+                                     boolean all)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        if (!PlotWorld.isPlotWorld(player.level())) {
+            Messages.send(player, Messages.error(
+                    "Plot schematics can only be saved in the plot world"));
+            return 0;
+        }
+        final List<Plot> plots;
+        if (all) {
+            plots = PlotManager.get(player.level()).store()
+                    .ownedBy(player.getUUID(), player.getScoreboardName());
+            if (plots.isEmpty()) {
+                Messages.send(player, Messages.error("You do not own any plots"));
+                return 0;
+            }
+        } else {
+            plots = List.of(plotAt(player));
+            if (!PlotPermissions.canBuild(player, plots.getFirst())) {
+                throw NOT_TRUSTED.create();
+            }
+        }
+        final String name = nameArg == null ? null
+                : StringArgumentType.getString(context, nameArg);
+        int saved = 0;
+        for (Plot plot : plots) {
+            final String plotName = all ? schematicName(plot) : name;
+            try {
+                final var path = io.mikaple.crythst.creative.blueprint.BlueprintService.save(
+                        player.level(), plotSelection(plot), plotName,
+                        io.mikaple.crythst.creative.blueprint.BlueprintService.Format.SPONGE,
+                        player.getScoreboardName());
+                Messages.send(player, Messages.success("Saved plot schematic to " + path));
+                saved++;
+            } catch (java.io.IOException | IllegalArgumentException error) {
+                Messages.send(player, Messages.error("Could not save plot schematic: "
+                        + error.getMessage()));
+            }
+        }
+        return saved;
+    }
+
+    private static int schematicPaste(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Plot plot = plotAt(player);
+        if (!PlotPermissions.canBuild(player, plot)) {
+            throw NOT_TRUSTED.create();
+        }
+        final String name = context.getNodes().stream()
+                .anyMatch(node -> node.getNode().getName().equals("name"))
+                ? StringArgumentType.getString(context, "name") : null;
+        try {
+            final var blueprint = name == null
+                    ? CommandSupport.session(context).blueprint()
+                    : io.mikaple.crythst.creative.blueprint.BlueprintService
+                            .load(context.getSource().getServer(), name);
+            if (blueprint == null) {
+                Messages.send(player, Messages.error(
+                        "No plot schematic loaded; use /plot schematic paste <name>"));
+                return 0;
+            }
+            final var settings = PlotWorld.settings();
+            final var target = new BlockPos(plot.bounds().west(), settings.plotHeight + 1,
+                    plot.bounds().north());
+            final EditEngine.Result result = io.mikaple.crythst.creative.blueprint
+                    .BlueprintService.paste(CommandSupport.session(context), player.level(),
+                            blueprint, target);
+            Messages.send(player, Messages.success("Pasted " + blueprint.name()
+                    + ": " + result.summary()));
+            return 1;
+        } catch (java.io.IOException | IllegalArgumentException error) {
+            Messages.send(player, Messages.error("Could not paste plot schematic: "
+                    + error.getMessage()));
+            return 0;
+        }
+    }
+
+    private static String schematicName(Plot plot) {
+        final String base = plot.alias() != null && !plot.alias().isBlank()
+                ? plot.alias() : "plot_" + plot.id();
+        return base.replaceAll("[^A-Za-z0-9_.-]", "_");
+    }
+
+    private static io.mikaple.crythst.creative.core.selection.Selection plotSelection(Plot plot) {
+        final var settings = PlotWorld.settings();
+        return io.mikaple.crythst.creative.core.selection.Selection.of(plot.dimension(),
+                new BlockPos(plot.bounds().west(), settings.plotHeight + 1,
+                        plot.bounds().north()),
+                new BlockPos(plot.bounds().east(), Math.max(settings.plotHeight + 1,
+                        settings.maxBuildHeight - 1), plot.bounds().south()));
     }
 
     private static int info(CommandContext<CommandSourceStack> context)
@@ -908,8 +1043,11 @@ public final class PlotCommands {
                 /plot flag list [category] | info <flag> | get <flag>
                 /plot flag set|add <flag> <value> | remove <flag> | clear
                 Flags use clear canonical names; old PlotSquared names are aliases.
+                /plot set floor|wall|road|all|air|main|middle|outline|border <pattern>
+                /plot set biome <biome>
                 /plot world | auto | setup
-                /plot merge/unmerge are not implemented yet.
+                /plot merge [all|north|south|east|west] | unmerge
+                /plot schematic list|save <name>|saveall|paste [name]
                 """);
         final ServerPlayer player = context.getSource().getPlayer();
         if (player != null) {

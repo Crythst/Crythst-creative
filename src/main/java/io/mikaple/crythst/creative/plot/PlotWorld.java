@@ -84,8 +84,19 @@ public final class PlotWorld {
 
     /** Whether this world position is plot boundary/wall or a road. */
     public static boolean isInfrastructure(Level level, BlockPos pos) {
-        return level != null && isPlotWorld(level)
-                && isInfrastructure(pos.getX(), pos.getZ(), settings());
+        if (level == null || !isPlotWorld(level)) {
+            return false;
+        }
+        if (!isInfrastructure(pos.getX(), pos.getZ(), settings())) {
+            return false;
+        }
+        // A merged plot covers the road/wall strip between its original
+        // cells. Those blocks are ordinary plot floor now, so they must not
+        // keep the global infrastructure protection.
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            return PlotManager.get(server).at(pos).isEmpty();
+        }
+        return true;
     }
 
     public static Cell cellAt(int blockX, int blockZ) {

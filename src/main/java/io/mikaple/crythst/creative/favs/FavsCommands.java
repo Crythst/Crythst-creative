@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.brush.BrushRegistry;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.command.CommandSuggestions;
@@ -17,13 +18,33 @@ import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
+import io.mikaple.crythst.creative.core.selection.Selection;
 import io.mikaple.crythst.creative.core.session.CreativeSession;
+import io.mikaple.crythst.creative.plot.PlotProtection;
+import io.mikaple.crythst.creative.worldedit.Clipboard;
+import io.mikaple.crythst.integration.minecraft.world.RegionSnapshot;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * FastAsyncVoxelSniper command surface backed by the shared brush/history
@@ -35,6 +56,10 @@ import java.util.List;
  * {@code v}, {@code over}, {@code under}, {@code e}.</p>
  */
 public final class FavsCommands {
+    private static final List<String> TREE_TYPES = List.of(
+            "oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
+            "cherry", "mangrove", "pale_oak");
+
     private FavsCommands() {
     }
 
@@ -68,7 +93,35 @@ public final class FavsCommands {
                 .executes(FavsCommands::info)
                 .then(Commands.literal("info").executes(FavsCommands::info))
                 .then(Commands.literal("brushes").executes(FavsCommands::brushes))
-                .then(Commands.literal("perf").executes(FavsCommands::info)));
+                .then(Commands.literal("perf").executes(FavsCommands::info))
+                .then(Commands.literal("help").executes(FavsCommands::help))
+                .then(Commands.literal("clone")
+                        .executes(context -> cloneSelection(context, true))
+                        .then(Commands.literal("air")
+                                .executes(context -> cloneSelection(context, true)))
+                        .then(Commands.literal("solid")
+                                .executes(context -> cloneSelection(context, false))))
+                .then(Commands.literal("stencil")
+                        .executes(context -> cloneSelection(context, false)))
+                .then(Commands.literal("tree")
+                        .executes(context -> tree(context, "oak"))
+                        .then(Commands.argument("type", StringArgumentType.word())
+                                .suggests((context, builder) -> {
+                                    for (String type : TREE_TYPES) {
+                                        builder.suggest(type);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(context -> tree(context,
+                                        StringArgumentType.getString(context, "type")))))
+                .then(Commands.literal("entity")
+                        .then(Commands.argument("type", StringArgumentType.word())
+                                .executes(context -> entity(context,
+                                        StringArgumentType.getString(context, "type"), 1))
+                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
+                                        .executes(context -> entity(context,
+                                                StringArgumentType.getString(context, "type"),
+                                                IntegerArgumentType.getInteger(context, "count")))))));
         for (String voxelAlias : java.util.List.of("voxelsniper", "voxel")) {
             final var alias = Commands.literal(voxelAlias)
                     .requires(source -> CreativePermissions.allowed(source,
@@ -234,6 +287,195 @@ public final class FavsCommands {
         return undone;
     }
 
+    /**
+     * Clipboard clone/stencil. Clone includes air so the pasted volume is an
+     * exact copy; stencil skips air so it can be stamped over existing terrain.
+     */
+    private static int cloneSelection(CommandContext<CommandSourceStack> context,
+                                      boolean includeAir) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final Selection selection = CommandSupport.selection(context);
+        if (selection.volume() > 1_000_000L) {
+            Messages.send(player, Messages.error(
+                    "Selection is too large for a clipboard operation (max 1000000 blocks)"));
+            return 0;
+        }
+        final ServerLevel level = CommandSupport.level(context);
+        final CreativeSession session = CommandSupport.session(context);
+        final RegionSnapshot snapshot = RegionSnapshot.capture(level, selection.bounds(), true);
+        final Clipboard clipboard = new Clipboard(level.dimension(), snapshot, selection.min());
+        session.setClipboard(clipboard);
+        final List<BlockChange> changes = clipboard.pasteChanges(player.blockPosition(), includeAir);
+        final EditEngine.Result result = EditEngine.applyChanges(session, level, changes,
+                changes.size(), 0, false, includeAir ? "vs clone" : "vs stencil");
+        Messages.send(player, Messages.success((includeAir ? "Cloned " : "Stencilled ")
+                + selection.describe() + "; " + result.summary()));
+        return 1;
+    }
+
+    private static int tree(CommandContext<CommandSourceStack> context, String requestedType)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final ServerLevel level = CommandSupport.level(context);
+        final CreativeSession session = CommandSupport.session(context);
+        final String type = requestedType.toLowerCase(Locale.ROOT).replace('-', '_');
+        final TreeMaterials materials = treeMaterials(type);
+        if (materials == null) {
+            Messages.send(player, Messages.error("Unknown tree type: " + requestedType));
+            return 0;
+        }
+        final BlockPos base = targetPosition(player);
+        final int height = 5 + level.getRandom().nextInt(3)
+                + (type.equals("jungle") ? 2 : 0);
+        final List<BlockChange> changes = new ArrayList<>();
+        final BlockState log = materials.log().defaultBlockState();
+        final BlockState leaves = materials.leaves().defaultBlockState()
+                .setValue(LeavesBlock.PERSISTENT, true);
+        for (int i = 0; i < height; i++) {
+            final BlockPos pos = base.offset(0, i, 0);
+            if (!PlotProtection.canModifyBlock(player, level, pos)) {
+                continue;
+            }
+            final BlockState current = level.getBlockState(pos);
+            if (canReplaceForTree(current, materials)) {
+                changes.add(new BlockChange(pos, log, null, current));
+            }
+        }
+        final int canopyBase = height - 2;
+        if (materials.conical()) {
+            for (int layer = 0; layer < 4; layer++) {
+                final int radius = Math.max(0, 3 - layer);
+                final int y = base.getY() + canopyBase - layer;
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.abs(dx) == radius && Math.abs(dz) == radius
+                                && radius > 0) {
+                            continue;
+                        }
+                        addLeaf(level, player, changes, materials, leaves,
+                                new BlockPos(base.getX() + dx, y, base.getZ() + dz));
+                    }
+                }
+            }
+        } else {
+            final int radius = 2;
+            for (int dy = -1; dy <= 3; dy++) {
+                final int layerRadius = dy >= 2 ? radius - 1 : radius;
+                for (int dx = -layerRadius; dx <= layerRadius; dx++) {
+                    for (int dz = -layerRadius; dz <= layerRadius; dz++) {
+                        if (dx * dx + dz * dz > layerRadius * layerRadius + 1) {
+                            continue;
+                        }
+                        if (dy == 3 && Math.abs(dx) + Math.abs(dz) > 1) {
+                            continue;
+                        }
+                        addLeaf(level, player, changes, materials, leaves,
+                                new BlockPos(base.getX() + dx,
+                                        base.getY() + canopyBase + dy,
+                                        base.getZ() + dz));
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyChanges(session, level, changes,
+                changes.size(), 0, false, "vs tree " + type);
+        Messages.send(player, Messages.success("Placed " + type + " tree at "
+                + base.toShortString() + "; " + result.summary()));
+        return 1;
+    }
+
+    private static void addLeaf(ServerLevel level, ServerPlayer player,
+                                List<BlockChange> changes, TreeMaterials materials,
+                                BlockState leaves, BlockPos pos) {
+        if (!PlotProtection.canModifyBlock(player, level, pos)) {
+            return;
+        }
+        final BlockState current = level.getBlockState(pos);
+        if (canReplaceForTree(current, materials)) {
+            changes.add(new BlockChange(pos, leaves, null, current));
+        }
+    }
+
+    private static boolean canReplaceForTree(BlockState state, TreeMaterials materials) {
+        return state.isAir() || state.canBeReplaced()
+                || state.getBlock() == materials.leaves()
+                || state.getBlock() == materials.log();
+    }
+
+    private static int entity(CommandContext<CommandSourceStack> context, String typeName,
+                              int count) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final ServerLevel level = CommandSupport.level(context);
+        final Identifier id = Identifier.tryParse(typeName.contains(":")
+                ? typeName : "minecraft:" + typeName.toLowerCase(Locale.ROOT));
+        if (id == null) {
+            Messages.send(player, Messages.error("Invalid entity id: " + typeName));
+            return 0;
+        }
+        final EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id)
+                .orElse(null);
+        if (type == null || type == EntityTypes.PLAYER) {
+            Messages.send(player, Messages.error("Unknown or unsupported entity type: "
+                    + typeName));
+            return 0;
+        }
+        final BlockPos base = targetPosition(player);
+        int spawned = 0;
+        for (int i = 0; i < count; i++) {
+            final BlockPos pos = base.offset((i % 3) - 1, i / 9, ((i / 3) % 3) - 1);
+            if (!PlotProtection.canModifyBlock(player, level, pos)) {
+                continue;
+            }
+            final Entity entity = type.create(level, EntitySpawnReason.COMMAND);
+            if (entity == null) {
+                continue;
+            }
+            entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+                    player.getYRot(), 0.0F);
+            entity.setYHeadRot(player.getYRot());
+            if (level.tryAddFreshEntityWithPassengers(entity)) {
+                spawned++;
+            }
+        }
+        if (spawned == 0) {
+            Messages.send(player, Messages.error("No entity could be spawned there"));
+            return 0;
+        }
+        Messages.send(player, Messages.success("Spawned " + spawned + " "
+                + id + " at " + base.toShortString()));
+        return spawned;
+    }
+
+    private static BlockPos targetPosition(ServerPlayer player) {
+        final HitResult hit = player.pick(64.0, 0.0F, false);
+        if (hit instanceof BlockHitResult blockHit) {
+            return blockHit.getBlockPos().above();
+        }
+        return player.blockPosition();
+    }
+
+    private static TreeMaterials treeMaterials(String type) {
+        return switch (type) {
+            case "oak" -> new TreeMaterials(Blocks.OAK_LOG, Blocks.OAK_LEAVES, false);
+            case "spruce", "pine" ->
+                    new TreeMaterials(Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES, true);
+            case "birch" -> new TreeMaterials(Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, false);
+            case "jungle" -> new TreeMaterials(Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES, false);
+            case "acacia" -> new TreeMaterials(Blocks.ACACIA_LOG, Blocks.ACACIA_LEAVES, false);
+            case "dark_oak", "darkoak" ->
+                    new TreeMaterials(Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LEAVES, false);
+            case "cherry" -> new TreeMaterials(Blocks.CHERRY_LOG, Blocks.CHERRY_LEAVES, false);
+            case "mangrove" -> new TreeMaterials(Blocks.MANGROVE_LOG,
+                    Blocks.MANGROVE_LEAVES, false);
+            case "pale_oak", "paleoak" ->
+                    new TreeMaterials(Blocks.PALE_OAK_LOG, Blocks.PALE_OAK_LEAVES, false);
+            default -> null;
+        };
+    }
+
+    private record TreeMaterials(Block log, Block leaves, boolean conical) {
+    }
+
     private static int info(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final CreativeSession session = CommandSupport.session(context);
@@ -245,6 +487,24 @@ public final class FavsCommands {
                 + " height=" + brush.height()
                 + " center=" + brush.size()
                 + " performer=" + brush.performer()));
+        return 1;
+    }
+
+    private static int help(CommandContext<CommandSourceStack> context) {
+        final Component text = Component.literal("""
+                /vs clone [air|solid] - copy the selection to the clipboard and paste it
+                /vs stencil - paste only non-air clipboard blocks
+                /vs tree [oak|spruce|birch|jungle|acacia|dark_oak|cherry|mangrove|pale_oak]
+                /vs entity <type> [count]
+                /v <pattern> | /vr <mask> | /vh <height> | /vc <center> | /vl <mask>
+                /b <brush> <pattern> [radius] [height] | /u [count] | /d
+                """);
+        final ServerPlayer player = context.getSource().getPlayer();
+        if (player != null) {
+            Messages.send(player, text);
+        } else {
+            context.getSource().sendSuccess(() -> text, false);
+        }
         return 1;
     }
 

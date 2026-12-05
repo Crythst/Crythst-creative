@@ -56,6 +56,7 @@ public final class GoBrushCommands {
                                 .executes(context -> setIntensity(context,
                                         IntegerArgumentType.getInteger(context, "intensity")))))
                 .then(Commands.literal("brush")
+                        .executes(GoBrushCommands::listBrushes)
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .suggests((context, builder) -> {
                                     for (String name : HeightmapRegistry.names()) {
@@ -65,6 +66,22 @@ public final class GoBrushCommands {
                                 })
                                 .executes(context -> setBrush(context,
                                         StringArgumentType.getString(context, "name")))))
+                .then(Commands.literal("preset")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .suggests((context, builder) -> {
+                                    for (String name : HeightmapRegistry.names()) {
+                                        builder.suggest(name);
+                                    }
+                                    return builder.buildFuture();
+                                })
+                                .executes(context -> setBrush(context,
+                                        StringArgumentType.getString(context, "name")))))
+                .then(Commands.literal("list").executes(GoBrushCommands::listBrushes))
+                .then(Commands.literal("next").executes(context -> cycleBrush(context, 1)))
+                .then(Commands.literal("prev").executes(context -> cycleBrush(context, -1)))
+                .then(Commands.literal("reset").executes(GoBrushCommands::reset))
+                .then(Commands.literal("on").executes(context -> setEnabled(context, true)))
+                .then(Commands.literal("off").executes(context -> setEnabled(context, false)))
                 .then(Commands.literal("toggle").executes(GoBrushCommands::toggle))
                 .then(Commands.literal("direction")
                         .then(Commands.literal("up").executes(context -> setDirection(context, true)))
@@ -143,7 +160,13 @@ public final class GoBrushCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final CreativeSession session = CommandSupport.session(context);
-        final boolean enabled = !session.goBrush().enabled();
+        return setEnabled(context, !session.goBrush().enabled());
+    }
+
+    private static int setEnabled(CommandContext<CommandSourceStack> context, boolean enabled)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final CreativeSession session = CommandSupport.session(context);
         session.setGoBrush(session.goBrush().withEnabled(enabled));
         if (enabled) {
             boolean hasFlint = false;
@@ -159,6 +182,52 @@ public final class GoBrushCommands {
         }
         Messages.send(player, Messages.success("GoBrush " + (enabled ? "enabled" : "disabled")
                 + " (right-click with flint)"));
+        return 1;
+    }
+
+    private static int reset(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final CreativeSession session = CommandSupport.session(context);
+        session.setGoBrush(GoBrushSettings.DEFAULT);
+        Messages.send(CommandSupport.player(context), Messages.success("GoBrush settings reset"));
+        return 1;
+    }
+
+    private static int listBrushes(CommandContext<CommandSourceStack> context) {
+        final Component text = Component.literal("GoBrush heightmaps ("
+                + HeightmapRegistry.names().size() + "): "
+                + String.join(", ", HeightmapRegistry.names()));
+        final ServerPlayer player = context.getSource().getPlayer();
+        if (player != null) {
+            Messages.send(player, text);
+        } else {
+            context.getSource().sendSuccess(() -> text, false);
+        }
+        return 1;
+    }
+
+    private static int cycleBrush(CommandContext<CommandSourceStack> context, int step)
+            throws CommandSyntaxException {
+        final CreativeSession session = CommandSupport.session(context);
+        final var names = HeightmapRegistry.names();
+        if (names.isEmpty()) {
+            Messages.send(CommandSupport.player(context),
+                    Messages.error("No GoBrush heightmaps are available"));
+            return 0;
+        }
+        final String current = session.goBrush().brush();
+        int index = -1;
+        for (int i = 0; i < names.size(); i++) {
+            if (names.get(i).equalsIgnoreCase(current)) {
+                index = i;
+                break;
+            }
+        }
+        index = Math.floorMod(index + step, names.size());
+        final String next = names.get(index);
+        session.setGoBrush(session.goBrush().withBrush(next));
+        Messages.send(CommandSupport.player(context),
+                Messages.success("GoBrush heightmap: " + next));
         return 1;
     }
 
@@ -278,8 +347,9 @@ public final class GoBrushCommands {
 
     private static int help(CommandContext<CommandSourceStack> context) {
         final Component text = Component.literal("""
-                /gb size <5-305> | intensity <1-10> | brush <name>
-                /gb toggle | direction up|down | flat on|off | 3d on|off | rotate on|off
+                /gb size <5-305> | intensity <1-10> | brush|preset <name>
+                /gb list | next | prev | reset | on | off | toggle
+                /gb direction up|down | flat on|off | 3d on|off | rotate on|off
                 /gb info | reload | export <name>
                 Right-click with flint to apply. Heightmaps live in
                 config/crythst/creative/gobrush (PNG/JPG); built-ins are procedural.

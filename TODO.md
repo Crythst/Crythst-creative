@@ -1,6 +1,6 @@
 # Crythst Creative TODO
 
-Status: `0.1.0-dev.13` is usable for the core command surface, but the plugin
+Status: `0.1.0-dev.19` is usable for the core command surface, but the plugin
 ports are not feature-complete. This file tracks the remaining gaps.
 
 Legend: `[x]` implemented, `[ ]` not implemented, `[~]` partial/simplified.
@@ -15,23 +15,24 @@ Legend: `[x]` implemented, `[ ]` not implemented, `[~]` partial/simplified.
 
 ## PlotSquared
 
-- [ ] `/plot merge` and `/plot unmerge`
-- [ ] claim sign support (`plot.create_signs`, sign material, facing, text)
-- [ ] `/plot set` remaining components:
-  - [ ] `air`
-  - [ ] `main`
-  - [ ] `middle`
-  - [ ] `outline`
-  - [ ] `border`
-  - [ ] `biome`
-- [ ] `/plot schematic save|saveall|paste|list`
+- [x] `/plot merge` and `/plot unmerge`
+- [x] claim sign support (`plotWorld.createSigns`, `plotWorld.signMaterial`,
+      facing, text)
+- [x] `/plot set` remaining components:
+  - [x] `air`
+  - [x] `main`
+  - [x] `middle`
+  - [x] `outline`
+  - [x] `border`
+  - [x] `biome` (chunk-section based)
+- [x] `/plot schematic save|saveall|paste|list`
 - [ ] `/plot createroadschematic`
 - [ ] `/plot regenallroads`
 - [ ] `/plot area create|info|list|tp|regen`
 - [ ] `/plot condense`
 - [ ] `/plot trim`
 - [ ] `/plot purge`
-- [ ] claimed-wall/sign updates after merge/unlink
+- [~] claimed-wall/sign updates after merge/unlink (walls rebuilt, signs not moved)
 - [ ] area/road flag inheritance in all runtime paths
 - [ ] event-driven flags:
   - [ ] `world.physics.allow` / legacy `disable-physics`
@@ -72,33 +73,33 @@ Still missing:
 
 - [ ] full `cube` brush parameters/flags
 - [ ] full `erodeblend` algorithm and types
-- [ ] `vine` brush
-- [ ] `crop` brush
-- [ ] `revolve` brush/tool
-- [ ] full `spike` brush options and `-n`
-- [ ] `arch` tool
-- [ ] `resize` tool
-- [ ] `rope` tool
-- [ ] `shadow` tool
-- [ ] smooth snow tool (`//smoothsnow`, `//ss`)
-- [ ] road tool
+- [x] `vine` brush
+- [x] `crop` brush
+- [x] `revolve` brush/tool
+- [~] full `spike` brush options and `-n` (multi-spike `size`)
+- [x] `arch` tool
+- [~] `resize` tool (uniform scale)
+- [x] `rope` tool
+- [x] `shadow` tool
+- [x] smooth snow tool (`//smoothsnow`, `//ss`)
+- [x] road tool
 - [ ] loft tool
 - [ ] terrain command / Terragen
-- [ ] river tool
-- [ ] text tool / `//font`
+- [~] river tool (simplified winding carve)
+- [x] text tool / `//font` (built-in font)
 - [ ] wave function collapse (`//wfc`)
 - [ ] full wax/fixconnect behavior
 - [ ] masks:
-  - [ ] `#arcangle`
-  - [ ] `#prox`
-  - [ ] `#prox3D`
-  - [ ] `#above`
-  - [ ] `#below`
-  - [ ] `#y`
+  - [x] `#arcangle`
+  - [x] `#prox`
+  - [x] `#prox3D`
+  - [x] `#above`
+  - [x] `#below`
+  - [x] `#y`
   - [ ] noise masks (`#noise`, turbulence, electric, crack, cell, voronoi, fractal)
   - [ ] y-gradient mask
 - [ ] patterns:
-  - [ ] `#blend`
+  - [x] `#blend` (including weighted)
   - [ ] `#invert`
   - [ ] `#dp` double plant
   - [ ] noise patterns (turbulence, electric, voronoi, fractal, cell)
@@ -120,23 +121,23 @@ Still missing:
 
 - [ ] full `//ezsmooth` radii/iterations/bias profile
 - [ ] `//ezsmoothblocks` / slab+stair smoothing
-- [ ] `//eznoisegen terrain` and advanced modes
-- [ ] full `//ezsurface`:
-  - [ ] `fuzzify`
-  - [ ] `voronoify`
-  - [ ] `noisify`
-- [ ] `//eztexture` remaining modes:
-  - [ ] ambient
-  - [ ] blend
-  - [ ] blocklight
-  - [ ] cells
-  - [ ] curvature
-  - [ ] noise and other presets
-- [ ] deformation commands:
-  - [ ] cylindrify
-  - [ ] spherify
-- [ ] spline command family:
-  - [ ] 2D splines
+- [x] `//eznoisegen terrain` and advanced modes (simplified)
+- [x] `//ezsurface`:
+  - [x] `fuzzify`
+  - [x] `voronoify`
+  - [x] `noisify`
+- [x] `//eztexture` remaining modes:
+  - [x] ambient
+  - [x] blend
+  - [x] blocklight
+  - [x] cells
+  - [x] curvature
+  - [x] noise (preset library still missing)
+- [x] deformation commands:
+  - [x] cylindrify
+  - [x] spherify
+- [~] spline command family:
+  - [x] 2D splines (single two-point stroke)
   - [ ] 3D splines
   - [ ] braid/chainlink/fishnet/noodle variants
 - [ ] structures / placement / array / scatter
@@ -159,10 +160,10 @@ Implemented core:
 Still missing:
 
 - [ ] inventory/GUI editor
-- [ ] native goPaint brush list
-- [ ] full surface-mode variants
-- [ ] goPaint mask/pattern presets
-- [ ] exact command and permission parity with goPaint
+- [~] native goPaint brush list (presets/aliases, no full catalog)
+- [x] surface-mode variants (`on|off|rock|smooth|melt`)
+- [~] goPaint mask/pattern presets (brush presets only)
+- [~] command parity with goPaint (undo/redo/reset/status added)
 
 ## Armor Stand Tools
 
@@ -177,37 +178,38 @@ Still missing:
 
 - [ ] GUI editor
 - [ ] visual pose/equipment editor
-- [ ] saved armor-stand presets
-- [ ] ride/lock and remaining AST menu features
+- [~] saved armor-stand presets (in-memory per player)
+- [~] ride/lock and remaining AST menu features (flag based)
 - [ ] exact NBT/entity parity with AST
 
 ## FAWE / WorldEdit
 
-- [ ] `//smooth`
-- [ ] `//fill`
-- [ ] `//fall`
-- [ ] `//transform`
+- [x] `//smooth` (conservative, mask support)
+- [~] `//fill` (pocket flood-fill)
+- [x] `//fall`
+- [x] `//transform` (rotate/flip/mask+pattern)
 - [ ] full selector support
 - [ ] remaining masks/patterns
 - [ ] remaining brush types and flags
 
 ## FAVS
 
-- [ ] clone/stencil brushes
-- [ ] tree brushes
-- [ ] entity brushes
+- [~] clone/stencil brushes (`/vs clone`, `/vs stencil`)
+- [x] tree brushes (`/vs tree`, `tree` brush)
+- [x] entity brushes (`/vs entity`)
 - [ ] remaining VoxelSniper command families
 
 ## GoBrush
 
-- [ ] full heightmap preset catalog
+- [~] full heightmap preset catalog (procedural presets added)
+- [x] `/gb preset|list|next|prev|reset|on|off`
 - [ ] remaining configuration parity
 
 ## Axiom
 
 - [ ] chunk response beyond loaded chunks
-- [ ] `axiom:tick_blocks`
-- [ ] `axiom:fix_area`
+- [x] `axiom:tick_blocks`
+- [~] `axiom:fix_area` (wire format unverified)
 - [ ] real world-property registry
 - [ ] persistent blueprint sharing
 - [ ] persistent annotations/markers

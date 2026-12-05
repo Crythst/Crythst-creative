@@ -258,3 +258,41 @@ every player by default:
 
 Remove entries (or replace them with explicit Crythst permission nodes) to
 restrict the corresponding plugin. No admin/bypass node is granted by default.
+
+### Merging plots
+
+`/plot merge [all|north|south|east|west]` unions the bounds of connected
+same-owner cells. Absorbed plots are deleted, their members and flags are
+copied into the receiving plot, the road/wall strip between the cells becomes
+ordinary plot floor and the outer claimed wall is redrawn. The original cell
+list is saved with the plot.
+
+`/plot unmerge` restores those cells as separate plots (copying members and
+flags to each) and rebuilds the roads, walls and claimed wall tops between
+them. Both operations keep the plot tick regions in sync.
+
+### Claim signs
+
+Claim signs are off by default. Enable them in `config/crythst/creative.json`:
+
+```json
+"plotWorld": {
+  "createSigns": true,
+  "signMaterial": "minecraft:oak_wall_sign"
+}
+```
+
+The snake_case keys `create_signs` and `sign_material` are accepted too. A
+sign is placed on the road strip outside the plot wall after `/plot claim` and
+`/plot auto`, facing away from the plot, with the plot ID, owner and alias.
+
+### Plot set components and schematics
+
+`/plot set <component> <pattern>` supports `floor`, `wall`, `road`, `all`,
+`air`, `main`, `middle`, `outline`, `border` and `biome`. The `biome`
+component is applied per chunk section, so it can bleed slightly past the
+exact plot edge.
+
+`/plot schematic list`, `/plot schematic save <name>`,
+`/plot schematic saveall` and `/plot schematic paste [name]` use the shared
+blueprint service and the configured plot schematic directory.
