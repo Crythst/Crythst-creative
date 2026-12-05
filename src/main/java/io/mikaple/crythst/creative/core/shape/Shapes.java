@@ -134,44 +134,31 @@ public final class Shapes {
         return true;
     }
 
-    /** 3D Bresenham line. */
+    /** Continuous inclusive line using axis-normalised interpolation. */
     public static boolean line(BlockPos from, BlockPos to, Sink sink) {
-        int x = from.getX();
-        int y = from.getY();
-        int z = from.getZ();
-        final int dx = Math.abs(to.getX() - x);
-        final int dy = Math.abs(to.getY() - y);
-        final int dz = Math.abs(to.getZ() - z);
-        final int sx = x < to.getX() ? 1 : -1;
-        final int sy = y < to.getY() ? 1 : -1;
-        final int sz = z < to.getZ() ? 1 : -1;
-        int err = dx - dy;
-        int err2 = dx - dz;
-        int guard = 0;
-        final int maxSteps = dx + dy + dz + 3;
-        while (guard++ <= maxSteps) {
+        final int dx = to.getX() - from.getX();
+        final int dy = to.getY() - from.getY();
+        final int dz = to.getZ() - from.getZ();
+        final int steps = Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
+        if (steps == 0) {
+            return sink.accept(from.getX(), from.getY(), from.getZ());
+        }
+        int lastX = Integer.MIN_VALUE;
+        int lastY = Integer.MIN_VALUE;
+        int lastZ = Integer.MIN_VALUE;
+        for (int i = 0; i <= steps; i++) {
+            final double t = (double) i / steps;
+            final int x = from.getX() + (int) Math.round(dx * t);
+            final int y = from.getY() + (int) Math.round(dy * t);
+            final int z = from.getZ() + (int) Math.round(dz * t);
+            if (x == lastX && y == lastY && z == lastZ) {
+                continue;
+            }
+            lastX = x;
+            lastY = y;
+            lastZ = z;
             if (!sink.accept(x, y, z)) {
                 return false;
-            }
-            if (x == to.getX() && y == to.getY() && z == to.getZ()) {
-                return true;
-            }
-            final int e2 = 2 * err;
-            final int e3 = 2 * err2;
-            if (e2 > -dy) {
-                err -= dy;
-                x += sx;
-            }
-            if (e2 < dx) {
-                err += dx;
-                y += sy;
-            }
-            if (e3 > -dz) {
-                err2 -= dz;
-                z += sz;
-            }
-            if (e3 < dx) {
-                err2 += dx;
             }
         }
         return true;

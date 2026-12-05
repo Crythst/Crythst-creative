@@ -83,6 +83,8 @@ tasks.named('processResources').configure {
             description          : project.description,
             license              : project.license,
             mod_environment      : project.mod_environment,
+            java_version         : project.java_version,
+            crythst_version      : project.crythst_version,
             minecraft_version    : project.minecraft_version,
             fabric_loader_version: project.fabric_loader_version,
             fabric_version       : project.fabric_version
