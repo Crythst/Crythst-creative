@@ -137,7 +137,7 @@ public final class AxiomModule implements CreativeModule {
 
     private static void tick(List<ServerPlayer> players) {
         final AxiomConfig config = AxiomConfigs.get();
-        if (!config.enabled || ++ticker % config.handshakeIntervalTicks != 0) {
+        if (!config.enabled) {
             return;
         }
         for (ServerPlayer player : players) {
