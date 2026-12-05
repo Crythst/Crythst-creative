@@ -40,6 +40,8 @@ public final class CreativeConfig {
         public String worldGamemode = "creative";
         public int minBuildHeight = -64;
         public int maxBuildHeight = 319;
+        public java.util.Map<String, String> defaultFlags = new java.util.LinkedHashMap<>();
+        public java.util.Map<String, String> roadFlags = new java.util.LinkedHashMap<>();
     }
 
     public CreativeConfig sanitise() {
@@ -94,6 +96,8 @@ public final class CreativeConfig {
         target.worldGamemode = source.worldGamemode;
         target.minBuildHeight = source.minBuildHeight;
         target.maxBuildHeight = source.maxBuildHeight;
+        target.defaultFlags = new java.util.LinkedHashMap<>(source.defaultFlags);
+        target.roadFlags = new java.util.LinkedHashMap<>(source.roadFlags);
         copy.plotWorld = target;
         return copy;
     }

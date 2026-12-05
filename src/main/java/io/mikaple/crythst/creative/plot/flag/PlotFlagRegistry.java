@@ -162,7 +162,7 @@ public final class PlotFlagRegistry {
                 true, "world", "redstone"));
         add(PlotFlag.bool("world.physics.allow",
                 "Block physics work on this plot (old disable-physics is inverted)",
-                false, "world", "disable-physics"));
+                true, "world", "disable-physics"));
         add(PlotFlag.enumeration("world.liquid.flow.mode",
                 "Liquid flow policy (default = inherit world)",
                 "default", List.of("true", "false", "default"), "world", "liquid-flow"));

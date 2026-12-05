@@ -165,7 +165,20 @@ public final class Plot {
         if (flag == null) {
             return null;
         }
-        return flags.getOrDefault(flag.id(), flag.defaultValue());
+        final String override = flags.get(flag.id());
+        if (override != null) {
+            return override;
+        }
+        if (PlotWorld.isPlotDimension(dimension)) {
+            final String areaDefault = PlotWorld.settings().defaultFlags.get(flag.id());
+            if (areaDefault != null) {
+                try {
+                    return flag.coerce(areaDefault);
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        return flag.defaultValue();
     }
 
     public boolean booleanFlag(String flagName) {
@@ -195,7 +208,15 @@ public final class Plot {
         if (flag == null) {
             return Optional.empty();
         }
-        flags.put(flag.id(), flag.coerce(rawValue));
+        String value = flag.coerce(rawValue);
+        // Legacy negative flags are inverted when written through their alias.
+        if (flag.id().equals("world.physics.allow") && flagName.equalsIgnoreCase("disable-physics")) {
+            value = Boolean.toString(!Boolean.parseBoolean(value));
+        } else if (flag.id().equals("world.worldedit.allow")
+                && flagName.equalsIgnoreCase("no-worldedit")) {
+            value = Boolean.toString(!Boolean.parseBoolean(value));
+        }
+        flags.put(flag.id(), value);
         return Optional.of(flag.id());
     }
 

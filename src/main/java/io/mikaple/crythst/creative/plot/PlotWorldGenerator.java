@@ -127,7 +127,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         final int maxY = context.maxY();
         final int startY = plotBedrock ? minY + 1 : minY;
         // Use a local layout view with the resolved generator values.
-        final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
+        final int lower = roadWidth == 0 ? -1 : ((roadWidth & 1) == 0
+                ? roadWidth / 2 - 1 : roadWidth / 2);
         final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
 
         for (int localZ = 0; localZ < 16; localZ++) {
@@ -190,6 +191,16 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
                 final int worldY = baseY + y;
                 if (worldY >= context.minY() && worldY <= context.maxY()) {
                     context.setBlock(localX, worldY, localZ, state);
+                    final var blockEntity = blueprint.blockEntityAt(
+                            blueprint.minX() + schematicX,
+                            blueprint.minY() + y,
+                            blueprint.minZ() + schematicZ);
+                    if (blockEntity != null) {
+                        try {
+                            context.setBlockEntity(localX, worldY, localZ, blockEntity);
+                        } catch (UnsupportedOperationException ignored) {
+                        }
+                    }
                 }
             }
         }
@@ -221,20 +232,22 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
     @Override
     public int surfaceHeightAt(long seed, int blockX, int blockZ) {
         final int cellSize = plotSize + roadWidth;
-        final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
+        final int lower = roadWidth == 0 ? -1 : ((roadWidth & 1) == 0
+                ? roadWidth / 2 - 1 : roadWidth / 2);
         final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
         final int x = Math.floorMod(blockX - roadOffsetX, cellSize);
         final int z = Math.floorMod(blockZ - roadOffsetZ, cellSize);
         final boolean road = roadWidth != 0 && (x < lower || x > upper || z < lower || z > upper);
         final boolean wall = roadWidth != 0 && !road
                 && (x == lower || x == upper || z == lower || z == upper);
-        return road ? roadHeight : wall ? wallHeight + (placeTopBlock ? 1 : 0) : plotHeight;
+        return plotHeight;
     }
 
     @Override
     public BlockState blockAt(long seed, int blockX, int blockZ, int blockY) {
         final int cellSize = plotSize + roadWidth;
-        final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
+        final int lower = roadWidth == 0 ? -1 : ((roadWidth & 1) == 0
+                ? roadWidth / 2 - 1 : roadWidth / 2);
         final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
         final int x = Math.floorMod(blockX - roadOffsetX, cellSize);
         final int z = Math.floorMod(blockZ - roadOffsetZ, cellSize);

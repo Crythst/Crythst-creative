@@ -112,8 +112,6 @@ public final class PlotFlagRuntime {
                 final long time = Long.parseLong(timeText);
                 if (time != Long.MIN_VALUE) {
                     sendTime(player, time);
-                } else {
-                    sendActualTime(player);
                 }
             } catch (NumberFormatException ignored) {
             }
@@ -123,14 +121,23 @@ public final class PlotFlagRuntime {
             switch (weather) {
                 case "clear" -> sendWeather(player, false, 0.0F, 0.0F);
                 case "rain" -> sendWeather(player, true, 1.0F, 0.0F);
-                default -> sendActualWeather(player);
+                case "reset" -> sendActualWeather(player);
+                default -> {
+                }
             }
         }
     }
 
     private static void restore(ServerPlayer player, Applied applied) {
-        if (applied.originalMode != null && player.gameMode() != applied.originalMode) {
-            player.setGameMode(applied.originalMode);
+        GameType restoreMode = applied.originalMode;
+        if (PlotWorld.isPlotWorld(player.level())) {
+            final GameType worldMode = GameType.byName(PlotWorld.settings().worldGamemode);
+            if (worldMode != null) {
+                restoreMode = worldMode;
+            }
+        }
+        if (restoreMode != null && player.gameMode() != restoreMode) {
+            player.setGameMode(restoreMode);
         }
         player.getAbilities().mayfly = applied.originalMayfly;
         player.getAbilities().flying = applied.originalFlying;

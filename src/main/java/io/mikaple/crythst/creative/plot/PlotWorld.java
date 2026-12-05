@@ -25,6 +25,10 @@ public final class PlotWorld {
         return level != null && level.dimension().equals(DIMENSION);
     }
 
+    public static boolean isPlotDimension(ResourceKey<Level> dimension) {
+        return DIMENSION.equals(dimension);
+    }
+
     public static CreativeConfig.PlotWorld settings() {
         return CreativeConfigs.get().plotWorld;
     }
@@ -34,7 +38,12 @@ public final class PlotWorld {
     }
 
     public static int pathLower(CreativeConfig.PlotWorld settings) {
-        return settings.roadWidth == 0 ? 0 : (int) Math.floor(settings.roadWidth / 2.0);
+        if (settings.roadWidth == 0) {
+            return -1;
+        }
+        return (settings.roadWidth & 1) == 0
+                ? settings.roadWidth / 2 - 1
+                : settings.roadWidth / 2;
     }
 
     public static int pathUpper(CreativeConfig.PlotWorld settings) {
@@ -68,7 +77,7 @@ public final class PlotWorld {
         final int cellZ = Math.floorDiv(blockZ - settings.roadOffsetZ, size);
         final int localX = Math.floorMod(blockX - settings.roadOffsetX, size);
         final int localZ = Math.floorMod(blockZ - settings.roadOffsetZ, size);
-        return new Cell(cellX, cellZ, kindAt(localX, localZ, settings) == Kind.ROAD);
+        return new Cell(cellX, cellZ, kindAt(localX, localZ, settings) != Kind.PLOT);
     }
 
     /** Inclusive plot bounds for a cell. */
