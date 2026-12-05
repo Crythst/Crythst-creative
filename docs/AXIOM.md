@@ -1,6 +1,6 @@
 # Axiom server bridge
 
-Status: **handshake foundation only**.
+Status: **handshake + tunnel + set_buffer**; blueprints/entities are pending.
 
 The mod registers these `axiom:*` payloads:
 
@@ -10,8 +10,9 @@ The mod registers these `axiom:*` payloads:
 | `axiom:hello` | C→S API/data/protocol + handshakeId | yes |
 | `axiom:enable` | S→C new 6.x ServerConfig | yes |
 | `axiom:goodbye` | S→C reason | yes |
-| `axiom:tunnel` | C→S | no |
-| `axiom:set_buffer` / `axiom:set_block` | C→S | no |
+| `axiom:tunnel` | C→S | yes |
+| `axiom:set_buffer` | C→S | yes |
+| `axiom:set_block` | C→S | no |
 | `axiom:request_chunk_data` | C→S | no |
 | blueprints/entities/properties | both | no |
 
@@ -25,8 +26,10 @@ The handshake follows Axiom 6.x:
    format: format byte 0, blueprint version 2, tunnel split size, maximum
    tunnel packet size, empty custom-data/rotation lists, and an explicit list of
    supported serverbound packets.
-4. Until block/tunnel/blueprint handlers exist, that list is empty. The client
-   will not send unsupported operations.
+4. The supported list contains `axiom:set_buffer` and `axiom:tunnel`. The
+   client tunnels block buffers; the server decodes the paletted sections,
+   applies changes through the shared `EditEngine`, and handles the shared
+   Axiom zstd block-entity dictionary.
 
 Config: `config/crythst/axiom.json` through Crythst's `ConfigFile` API.
 
@@ -44,11 +47,9 @@ Config: `config/crythst/axiom.json` through Crythst's `ConfigFile` API.
 
 ## Next
 
-- `axiom:tunnel` accumulation + zstd decompression;
-- `axiom:set_buffer` section decode and a single `AxiomWorldWriter` that calls
-  the shared `core.edit`/Crythst `WorldEditBackend` path;
-- blueprint request/upload with size/path/NBT limits;
-- entities/world properties/annotations/markers.
+- `axiom:set_block` and blueprint request/upload with size/path/NBT limits;
+- entities/world properties/annotations/markers;
+- optional client-side channel list/restrictions packet.
 
 Do not copy the Axiom client jar (All Rights Reserved) or GPL PlotSquared
 integration code from the MIT Paper plugin.

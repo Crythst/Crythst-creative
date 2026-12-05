@@ -11,8 +11,9 @@ copied unless explicitly noted.
 | VoxelSniper / FastAsyncVoxelSniper | GPL-3.0 | Brush behaviour reference only. No source copied. |
 | PlotSquared | GPL-3.0 | Plot/flags/semantics reference only. No source copied. |
 | GoBrush | GPL-3.0 (verify upstream) | Brush behaviour reference only. No source copied. |
-| Axiom Paper Plugin | MIT | Server protocol/behaviour reference; attribution kept when code is adapted. |
+| Axiom Paper Plugin | MIT | Server protocol/behaviour reference; `zstd_dictionaries/block_entities_v1.dict` is copied as an MIT-licensed data asset. |
 | Axiom client | All Rights Reserved | Not bundled, not decompiled into this repository. Optional client counterpart only. |
+| zstd-jni | BSD-2-Clause | Jar-in-jar compression runtime for Axiom payloads. |
 
 If a future change adapts Axiom Paper Plugin code, keep the MIT copyright
 notice and mark the adapted files. Do not copy GPL code from WorldEdit,

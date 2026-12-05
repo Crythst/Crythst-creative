@@ -115,6 +115,41 @@ public final class AxiomPayloads {
         }
     }
 
+    /** Raw serverbound payload used by set_buffer and the tunnel envelope. */
+    public record RawC2S(Type<RawC2S> payloadType, byte[] data) implements CustomPacketPayload {
+        public static final Type<RawC2S> SET_BUFFER = new Type<>(
+                Identifier.fromNamespaceAndPath(NAMESPACE, "set_buffer"));
+        public static final Type<RawC2S> TUNNEL = new Type<>(
+                Identifier.fromNamespaceAndPath(NAMESPACE, "tunnel"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RawC2S> SET_BUFFER_CODEC =
+                codec(SET_BUFFER);
+        public static final StreamCodec<RegistryFriendlyByteBuf, RawC2S> TUNNEL_CODEC =
+                codec(TUNNEL);
+
+        private static StreamCodec<RegistryFriendlyByteBuf, RawC2S> codec(Type<RawC2S> type) {
+            return StreamCodec.of((buffer, payload) -> buffer.writeBytes(payload.data()),
+                    buffer -> {
+                        final byte[] data = new byte[buffer.readableBytes()];
+                        buffer.readBytes(data);
+                        return new RawC2S(type, data);
+                    });
+        }
+
+        public RawC2S {
+            data = data == null ? new byte[0] : data.clone();
+        }
+
+        @Override
+        public byte[] data() {
+            return data.clone();
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return payloadType;
+        }
+    }
+
     private AxiomPayloads() {
     }
 

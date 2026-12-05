@@ -42,6 +42,10 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
+    // Axiom block-entity payloads use a shared zstd dictionary.
+    implementation "com.github.luben:zstd-jni:1.5.5-4"
+    include "com.github.luben:zstd-jni:1.5.5-4"
+
     // The jar is a normal named-mappings mod jar, so a file dependency is
     // enough for both compile and dev runtime. Do not `include` it: Crythst is
     // a separate mod that the user installs.

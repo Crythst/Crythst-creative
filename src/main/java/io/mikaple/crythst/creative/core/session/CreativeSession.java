@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.core.session;
 
 import io.mikaple.crythst.creative.core.history.HistoryEntry;
 import io.mikaple.crythst.creative.core.selection.Selection;
+import io.mikaple.crythst.api.blueprint.Blueprint;
 import io.mikaple.crythst.creative.gobrush.GoBrushSettings;
 import io.mikaple.crythst.creative.worldedit.Clipboard;
 import org.jetbrains.annotations.Nullable;
@@ -23,6 +24,7 @@ public final class CreativeSession {
     private final UUID playerId;
     private Selection selection;
     private Clipboard clipboard;
+    private Blueprint blueprint;
     private final Deque<HistoryEntry> undo = new ArrayDeque<>();
     private final Deque<HistoryEntry> redo = new ArrayDeque<>();
     private BrushSettings brush = BrushSettings.DEFAULT;
@@ -53,6 +55,14 @@ public final class CreativeSession {
 
     public void setClipboard(Clipboard clipboard) {
         this.clipboard = clipboard;
+    }
+
+    public @Nullable Blueprint blueprint() {
+        return blueprint;
+    }
+
+    public void setBlueprint(@Nullable Blueprint blueprint) {
+        this.blueprint = blueprint;
     }
 
     public void record(HistoryEntry entry) {

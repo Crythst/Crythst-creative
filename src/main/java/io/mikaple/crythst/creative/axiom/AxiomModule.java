@@ -1,7 +1,9 @@
 package io.mikaple.crythst.creative.axiom;
 
 import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomBufferHandler;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomPayloads;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomTunnel;
 import io.mikaple.crythst.creative.core.CreativeModule;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -46,18 +48,36 @@ public final class AxiomModule implements CreativeModule {
                 AxiomPayloads.EnableS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(AxiomPayloads.GoodbyeS2C.TYPE,
                 AxiomPayloads.GoodbyeS2C.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(
+                AxiomPayloads.RawC2S.SET_BUFFER, AxiomPayloads.RawC2S.SET_BUFFER_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(
+                AxiomPayloads.RawC2S.TUNNEL, AxiomPayloads.RawC2S.TUNNEL_CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(AxiomPayloads.HelloC2S.TYPE,
                 (payload, context) -> handleHello(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(AxiomPayloads.RawC2S.SET_BUFFER,
+                (payload, context) -> {
+                    if (ACTIVE.contains(context.player().getUUID())) {
+                        AxiomBufferHandler.handle(context.player(), payload.data());
+                    }
+                });
+        ServerPlayNetworking.registerGlobalReceiver(AxiomPayloads.RawC2S.TUNNEL,
+                (payload, context) -> {
+                    if (ACTIVE.contains(context.player().getUUID())) {
+                        AxiomTunnel.handle(context.player(), payload.data());
+                    }
+                });
         ServerTickEvents.END_SERVER_TICK.register(server -> tick(server.getPlayerList()
                 .getPlayers()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             PENDING.remove(handler.player.getUUID());
             ACTIVE.remove(handler.player.getUUID());
+            AxiomTunnel.clear(handler.player.getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PENDING.clear();
             ACTIVE.clear();
+            AxiomTunnel.clearAll();
             ticker = 0;
         });
     }
@@ -108,11 +128,11 @@ public final class AxiomModule implements CreativeModule {
             return;
         }
         ACTIVE.add(player.getUUID());
-        // No serverbound Axiom packets beyond hello are implemented yet. Do not
-        // advertise set_buffer/tunnel/blueprint support until they exist.
         ServerPlayNetworking.send(player, new AxiomPayloads.EnableS2C(true,
                 config.blueprintVersion, config.tunnelSplitSize,
-                config.maximumTunnelPacketSize, List.of()));
+                config.maximumTunnelPacketSize, List.of(
+                        AxiomPayloads.RawC2S.SET_BUFFER.id(),
+                        AxiomPayloads.RawC2S.TUNNEL.id())));
         CrythstCreative.LOGGER.info("Axiom handshake completed for {}", player.getScoreboardName());
     }
 

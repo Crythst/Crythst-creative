@@ -28,10 +28,10 @@ Implemented:
 
 Not implemented yet:
 
-- Axiom server protocol beyond the 6.x handshake: tunnel, block buffers,
-  blueprints and entity/world packets are still pending;
+- Axiom server protocol beyond handshake + tunnel + `set_buffer`: set_block,
+  blueprint sharing and entity/world packets are still pending;
 - plot merge/unmerge (road removal/rebuild);
-- schematic file save/load beyond the in-memory clipboard.
+- Axiom blueprint upload/request; file-based `//schem` read/write is available.
 
 ## Build
 
@@ -58,6 +58,7 @@ Gradle itself must run on JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
 /gb size 15 | /gb brush mountain | /gb toggle
 /plot world | /plot auto | /plot claim
 /plot flag list | /plot flag info pvp
+//schem list | info <file> | load <file> | paste [pos] | save <name> [sponge|vanilla|axiom]
 /creative dimensions
 ```
 
