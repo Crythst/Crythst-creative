@@ -1,8 +1,15 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
+import io.mikaple.crythst.creative.plot.PlotManager;
+import io.mikaple.crythst.creative.plot.PlotPermissions;
 import io.mikaple.crythst.creative.plot.PlotWorld;
+import io.mikaple.crythst.creative.plot.PlotWriteGuard;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,11 +32,51 @@ public abstract class LevelMixin {
                                                            int flags, int recursion,
                                                            CallbackInfoReturnable<Boolean> callback) {
         final Level level = (Level) (Object) this;
-        if (level.isClientSide() || !state.isAir()
-                || PlotInfrastructureGuard.isBypassed()
-                || !PlotWorld.isInfrastructure(level, pos)) {
+        if (level.isClientSide() || PlotInfrastructureGuard.isBypassed()) {
             return;
         }
-        callback.setReturnValue(false);
+        // Growth features (trees, mushrooms, bonemeal) may only write inside
+        // the plot they started in, matching PlotSquared's StructureGrowEvent.
+        if (PlotWriteGuard.shouldBlock(level, pos)
+                || PlotWorld.isInfrastructure(level, pos)) {
+            callback.setReturnValue(false);
+        }
+    }
+
+    /**
+     * Mirrors PlotSquared's {@code EntityChangeBlockEvent} checks for
+     * block-destruction paths that do not go through a player break event
+     * (withers, ravagers, other mob abilities).
+     */
+    @Inject(method = "destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z",
+            at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$guardEntityBlockDestruction(BlockPos pos, boolean drop,
+                                                             Entity entity, int recursion,
+                                                             CallbackInfoReturnable<Boolean> callback) {
+        final Level level = (Level) (Object) this;
+        if (level.isClientSide() || !(level instanceof ServerLevel server)
+                || !PlotWorld.isPlotWorld(server)
+                || PlotInfrastructureGuard.isBypassed()) {
+            return;
+        }
+        final Plot target = PlotManager.get(server).at(pos).orElse(null);
+        if (entity == null) {
+            return; // system/explosion paths are handled by their own guards
+        }
+        if (entity instanceof ServerPlayer player) {
+            if (target == null || !PlotPermissions.canBuild(player, target)) {
+                callback.setReturnValue(false);
+            }
+            return;
+        }
+        if (target == null) {
+            callback.setReturnValue(false);
+            return;
+        }
+        final Plot source = PlotManager.get(server).at(entity.blockPosition()).orElse(null);
+        if (source == null || source.id() != target.id()
+                || !target.booleanFlag("build.entity.change-block.allow")) {
+            callback.setReturnValue(false);
+        }
     }
 }

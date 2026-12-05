@@ -166,3 +166,27 @@ Plot worlds do not run natural mob spawning, including the initial per-chunk
 animal spawn during chunk generation. Custom spawners such as patrols,
 phantoms and wandering traders are disabled too. Blocks configured as mob
 spawners keep working.
+
+## Cross-boundary effects (PlotSquared event parity)
+
+Effects started inside a plot must not leak into roads or other plots. The
+following vanilla paths now mirror PlotSquared's Bukkit listeners:
+
+| Effect | PlotSquared event | Fabric implementation |
+| --- | --- | --- |
+| Piston extend/retract | `BlockPistonExtendEvent`, `BlockPistonRetractEvent` | `PistonStructureResolverMixin`: piston, moved blocks and destinations must stay in the same plot |
+| TNT / explosions | `EntityExplodeEvent`, `BlockExplodeEvent` | `ServerExplosionMixin`: block list is filtered to the source plot; disabled entirely when `damage.explosion.block.allow=false` or the source is a road/unclaimed plot |
+| Trees, huge mushrooms, bonemeal | `StructureGrowEvent` | `TreeGrowerMixin`, `MushroomBlockMixin`, `BoneMealItemMixin` + `PlotWriteGuard`: generated blocks outside the origin plot are rejected |
+| Water/lava flow | `BlockFromToEvent` | `FlowingFluidMixin`: liquids may not flow onto roads or between different plots |
+| Fire/spread/form/decay | `BlockBurnEvent`, `BlockSpreadEvent`, `BlockFormEvent`, `BlockFadeEvent` | `LevelMixin` blocks all non-command changes to road/wall columns |
+| Falling blocks | `EntityChangeBlockEvent` | falling blocks cannot land on protected roads/walls |
+| Dispensers / mobs changing blocks | `BlockDispenseEvent`, `EntityChangeBlockEvent` | block changes on roads/walls are rejected; tree-style feature writes are plot-scoped |
+
+`damage.explosion.block.allow` defaults to `false` (matching PlotSquared), so
+TNT does not destroy blocks in a plot until the owner enables it. When enabled,
+an explosion can still only destroy blocks in its own plot.
+
+Road and boundary columns are protected by `LevelMixin` even for changes that
+do not go through a player event. Command edits (`EditEngine`, `/plot set`,
+claim-wall updates) use `PlotInfrastructureGuard.bypass`, so admins keep the
+ability to repair or modify them.

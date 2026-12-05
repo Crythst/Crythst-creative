@@ -30,7 +30,8 @@ Implemented:
   terrain and optional generation schematics appear;
 - claimed plot boundaries switch to the configured claimed-wall block; roads
   and boundary walls are protected from unauthorised players, mobs and
-  explosions;
+  explosions, and pistons, TNT, trees, liquids and other cross-boundary effects
+  are confined to their plot;
 - dimension allowlist: overworld and the plot world are enabled by default; the
   Nether and End are opt-in and are **not generated** by default
   (`/creative dimensions add minecraft:the_nether`);

@@ -2,6 +2,11 @@ package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
@@ -35,6 +40,44 @@ public abstract class ServerPlayerGameModeMixin {
     @Inject(method = "destroyBlock", at = @At("RETURN"))
     private void crythstCreative$endOperatorBreak(BlockPos pos,
                                                   CallbackInfoReturnable<Boolean> callback) {
+        if (PlotPermissions.canBypass(player)) {
+            PlotInfrastructureGuard.end();
+        }
+    }
+
+    @Inject(method = "useItem", at = @At("HEAD"))
+    private void crythstCreative$beginOperatorItemUse(ServerPlayer player, Level level,
+                                                      ItemStack stack, InteractionHand hand,
+                                                      CallbackInfoReturnable<InteractionResult> callback) {
+        if (PlotPermissions.canBypass(player)) {
+            PlotInfrastructureGuard.begin();
+        }
+    }
+
+    @Inject(method = "useItem", at = @At("RETURN"))
+    private void crythstCreative$endOperatorItemUse(ServerPlayer player, Level level,
+                                                    ItemStack stack, InteractionHand hand,
+                                                    CallbackInfoReturnable<InteractionResult> callback) {
+        if (PlotPermissions.canBypass(player)) {
+            PlotInfrastructureGuard.end();
+        }
+    }
+
+    @Inject(method = "useItemOn", at = @At("HEAD"))
+    private void crythstCreative$beginOperatorBlockUse(ServerPlayer player, Level level,
+                                                       ItemStack stack, InteractionHand hand,
+                                                       BlockHitResult hit,
+                                                       CallbackInfoReturnable<InteractionResult> callback) {
+        if (PlotPermissions.canBypass(player)) {
+            PlotInfrastructureGuard.begin();
+        }
+    }
+
+    @Inject(method = "useItemOn", at = @At("RETURN"))
+    private void crythstCreative$endOperatorBlockUse(ServerPlayer player, Level level,
+                                                     ItemStack stack, InteractionHand hand,
+                                                     BlockHitResult hit,
+                                                     CallbackInfoReturnable<InteractionResult> callback) {
         if (PlotPermissions.canBypass(player)) {
             PlotInfrastructureGuard.end();
         }

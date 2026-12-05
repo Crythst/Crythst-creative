@@ -76,12 +76,16 @@ public final class PlotWorld {
     }
 
     /** Whether this column is plot boundary/wall or a road. */
-    public static boolean isInfrastructure(Level level, BlockPos pos) {
-        if (!isPlotWorld(level)) {
-            return false;
-        }
-        final Kind kind = kindAtWorld(pos.getX(), pos.getZ(), settings());
+    public static boolean isInfrastructure(int blockX, int blockZ,
+                                           CreativeConfig.PlotWorld settings) {
+        final Kind kind = kindAtWorld(blockX, blockZ, settings);
         return kind == Kind.WALL || kind == Kind.ROAD;
+    }
+
+    /** Whether this world position is plot boundary/wall or a road. */
+    public static boolean isInfrastructure(Level level, BlockPos pos) {
+        return level != null && isPlotWorld(level)
+                && isInfrastructure(pos.getX(), pos.getZ(), settings());
     }
 
     public static Cell cellAt(int blockX, int blockZ) {

@@ -10,7 +10,13 @@
     "ServerPlayerGameModeMixin",
     "LevelMixin",
     "NaturalSpawnerMixin",
-    "ServerLevelSpawnMixin"
+    "ServerLevelSpawnMixin",
+    "TreeGrowerMixin",
+    "BoneMealItemMixin",
+    "MushroomBlockMixin",
+    "PistonStructureResolverMixin",
+    "ServerExplosionMixin",
+    "FlowingFluidMixin"
   ],
   "injectors": {
     "defaultRequire": 1

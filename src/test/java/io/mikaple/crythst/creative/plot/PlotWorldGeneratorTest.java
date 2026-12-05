@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlotWorldGeneratorTest {
@@ -51,6 +52,11 @@ class PlotWorldGeneratorTest {
                 defaults.roadOffsetZ + PlotWorld.pathLower(defaults) + 5, defaults));
         assertEquals(PlotWorld.Kind.ROAD, PlotWorld.kindAtWorld(
                 defaults.roadOffsetX, defaults.roadOffsetZ, defaults));
+        assertTrue(PlotWorld.isInfrastructure(eastWall,
+                defaults.roadOffsetZ + PlotWorld.pathLower(defaults) + 5, defaults));
+        assertFalse(PlotWorld.isInfrastructure(
+                defaults.roadOffsetX + PlotWorld.pathLower(defaults) + 5,
+                defaults.roadOffsetZ + PlotWorld.pathLower(defaults) + 5, defaults));
     }
 
     @Test
