@@ -241,12 +241,20 @@ state untouched. This fixes flight resets when moving between plots.
 
 ### Default plot permissions
 
-`config/crythst/creative.json` grants the claim/auto permission to every player
-by default:
+`config/crythst/creative.json` grants the player-facing tool permissions to
+every player by default:
 
 ```json
-"defaultPermissions": ["crythst.creative.plot.claim"]
+"defaultPermissions": [
+  "crythst.creative.worldedit",
+  "crythst.creative.brush",
+  "crythst.creative.plot.claim",
+  "crythst.creative.ast",
+  "crythst.creative.arceon",
+  "crythst.creative.ezedits",
+  "crythst.creative.gopaint"
+]
 ```
 
-Remove that entry (or replace it with explicit Crythst permission nodes) to
-restrict plot claiming. No admin/bypass node is granted by default.
+Remove entries (or replace them with explicit Crythst permission nodes) to
+restrict the corresponding plugin. No admin/bypass node is granted by default.

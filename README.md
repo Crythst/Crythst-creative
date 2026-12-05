@@ -16,8 +16,8 @@ Implemented:
 - WorldEdit/FAVS-style brushes (`/brush`, `/b`, `/v`, `/vr`, `/vh`, `/vc`,
   `/vl`, `/performer`, `/d`, `/u`);
 - GoBrush-style heightmap brushes (`/gb size|intensity|brush|toggle|...`);
-- default `/plot claim` permission for normal players while plot admin/bypass
-  nodes stay restricted;
+- default player-facing permissions for WorldEdit/FAWE, brushes, plot claim,
+  AST, Arceon, ezEdits and goPaint while admin/bypass nodes stay restricted;
 - default vanilla client permissions for F3+F4 gamemode switching and the
   debug stick, while server-side plot protection still applies;
 - Armor Stand Tools (`/ast`), Arceon tool subset, ezEdits smoothing/noise and

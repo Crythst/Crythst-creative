@@ -22,7 +22,13 @@ public final class CreativeConfig {
      * remove entries to restrict them through the Crythst permission module.
      */
     public List<String> defaultPermissions = new ArrayList<>(List.of(
-            "crythst.creative.plot.claim"));
+            "crythst.creative.worldedit",
+            "crythst.creative.brush",
+            "crythst.creative.plot.claim",
+            "crythst.creative.ast",
+            "crythst.creative.arceon",
+            "crythst.creative.ezedits",
+            "crythst.creative.gopaint"));
     /** Let headless pistons remove only their own plot's boundary wall. */
     public boolean allowHeadlessPistonBoundaryBreak = true;
     public PlotWorld plotWorld = new PlotWorld();
@@ -66,7 +72,14 @@ public final class CreativeConfig {
             enabledDimensions.add("crythst_creative:plot");
         }
         if (defaultPermissions == null) {
-            defaultPermissions = new ArrayList<>(List.of("crythst.creative.plot.claim"));
+            defaultPermissions = new ArrayList<>(List.of(
+                    "crythst.creative.worldedit",
+                    "crythst.creative.brush",
+                    "crythst.creative.plot.claim",
+                    "crythst.creative.ast",
+                    "crythst.creative.arceon",
+                    "crythst.creative.ezedits",
+                    "crythst.creative.gopaint"));
         }
         defaultPermissions.removeIf(value -> value == null || value.isBlank());
         if (plotWorld == null) {
