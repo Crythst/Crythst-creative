@@ -182,7 +182,7 @@ public final class WorldEditCommands {
             if (child == null) {
                 continue;
             }
-            dispatcher.register(Commands.literal("//" + alias)
+            dispatcher.register(Commands.literal("/" + alias)
                     .requires(source -> CreativePermissions.allowed(source,
                             CreativePermissions.WORLD_EDIT)
                             && CreativeDimensions.isEnabled(source.getLevel()))

@@ -37,7 +37,7 @@ Crythst integration    WorldEditor -> WorldEditBackend -> vanilla/native
 - `worldedit`: command syntax and shape choice; delegates to `core`.
 - `brush`: brush registry plus item-bound brush use; shape classes are shared
   by GoBrush and VoxelSniper aliases.
-- `blueprint`: `//schem` multi-format load (Sponge v1/v2/v3, MCEdit,
+- `blueprint`: `//schematic` multi-format load (Sponge v1/v2/v3, MCEdit,
   Litematica, Axiom `.bp`, vanilla, Crythst volume) and write (Sponge v3,
   vanilla, Axiom `.bp`).
 - `gobrush`: GoBrush-compatible heightmap brushes; built-ins are procedural,

@@ -93,15 +93,15 @@ public final class BrushCommands {
         }
         dispatcher.register(Commands.literal("b")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(brushNode));
-        dispatcher.register(Commands.literal("//brush")
+        dispatcher.register(Commands.literal("/brush")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(brushNode));
-        dispatcher.register(Commands.literal("//mask")
+        dispatcher.register(Commands.literal("/mask")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
                 brushNode.getChild("mask")));
-        dispatcher.register(Commands.literal("//gmask")
+        dispatcher.register(Commands.literal("/gmask")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
                 brushNode.getChild("gmask")));
-        dispatcher.register(Commands.literal("//pattern")
+        dispatcher.register(Commands.literal("/pattern")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
                 brushNode.getChild("pattern")));
     }

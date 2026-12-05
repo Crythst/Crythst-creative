@@ -71,17 +71,17 @@ public final class BlueprintCommands {
                                         .executes(context -> save(context, "format")))));
 
         final CommandNode<CommandSourceStack> node = dispatcher.register(root);
-        dispatcher.register(Commands.literal("//schem")
+        dispatcher.register(Commands.literal("/schematic")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(node));
-        dispatcher.register(Commands.literal("//schematic")
+        dispatcher.register(Commands.literal("/schematics")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
                         && CreativeDimensions.isEnabled(source.getLevel()))
                 .redirect(node));
-        dispatcher.register(Commands.literal("//blueprint")
+        dispatcher.register(Commands.literal("/cblueprint")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
                         && CreativeDimensions.isEnabled(source.getLevel()))

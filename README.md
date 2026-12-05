@@ -33,7 +33,7 @@ Not implemented yet:
   in-memory blueprint sharing, marker NBT and annotation relay are implemented;
   world-property registry and tick_blocks/fix_area are still partial;
 - plot merge/unmerge (road removal/rebuild);
-- Axiom blueprint upload/request; file-based `//schem` read/write is available.
+- Axiom blueprint upload/request; file-based `//schematic` read/write is available.
 
 ## Build
 
@@ -60,7 +60,7 @@ Gradle itself must run on JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
 /gb size 15 | /gb brush mountain | /gb toggle
 /plot world | /plot auto | /plot claim
 /plot flag list | /plot flag info pvp
-//schem list | info <file> | load <file> | paste [pos] | save <name> [sponge|vanilla|axiom]
+//schematic list | info <file> | load <file> | paste [pos] | save <name> [sponge|vanilla|axiom]
 /creative dimensions
 ```
 
