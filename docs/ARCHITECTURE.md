@@ -89,7 +89,8 @@ the remaining phases.
   patterns. The full Arceon brush/tool catalog is still being ported.
 - **ezEdits** (`ezedits`): `//ezsmooth`, `//eznoise`, `//ezinflate`,
   `//ezdeflate`, `//eznoisegen heightmap`, `//ezsurface rockify` and
-  `//eztexture axisgradient` over the shared selection/edit engine;
+  `//eztexture axisgradient` over the shared selection/edit engine, with
+  `//ezbrush`/`//ezbr` as the ezEdits brush entry point;
   additional ezEdits commands can use the same core. The shared brush
   registry also exposes `spike`, `boulder` and `erodeblend`.
 - **goPaint** (`gopaint`): `/gopaint`/`/gp` controls over the shared brush

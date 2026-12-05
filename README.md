@@ -96,6 +96,7 @@ Plugin command surfaces:
 //eznoisegen heightmap <pattern> [height]
 //ezsurface rockify <pattern>
 //eztexture axisgradient <mask> <palette> [x|y|z]
+//ezbrush ... | //ezbr ...   (ezEdits brush entry)
 /gopaint | /gp surface <true|false> | /gp brush <name> | /gp size <radius>
 /gopaint mask <mask>
 ```

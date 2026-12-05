@@ -90,6 +90,11 @@ public final class EzEditsCommands {
         addAlias(dispatcher, "//ezsu", node.getChild("surface"));
         addAlias(dispatcher, "//eztexture", node.getChild("texture"));
         addAlias(dispatcher, "//ezt", node.getChild("texture"));
+        final var brush = dispatcher.getRoot().getChild("brush");
+        if (brush != null) {
+            addAlias(dispatcher, "//ezbrush", brush);
+            addAlias(dispatcher, "//ezbr", brush);
+        }
         for (String alias : List.of("ezedits", "ez")) {
             dispatcher.register(Commands.literal(alias)
                     .requires(source -> CreativePermissions.allowed(source,
