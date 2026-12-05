@@ -28,7 +28,8 @@ Implemented:
 
 Not implemented yet:
 
-- Axiom server protocol (handshake, tunnel, block buffers, blueprints);
+- Axiom server protocol beyond the 6.x handshake: tunnel, block buffers,
+  blueprints and entity/world packets are still pending;
 - plot merge/unmerge (road removal/rebuild);
 - schematic file save/load beyond the in-memory clipboard.
 

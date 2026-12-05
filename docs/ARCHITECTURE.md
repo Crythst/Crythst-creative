@@ -43,8 +43,8 @@ Crythst integration    WorldEditor -> WorldEditBackend -> vanilla/native
   `/d`, `/u`; brushes are the shared brush registry plus aliases.
 - `plot`: plot metadata, the PlotSquared 7.x flag catalog, protection, and a
   Crythst-backed plot-grid world (`PlotWorldGenerator`).
-- `axiom` (planned): server protocol bridge; must call `core.edit`, not
-  `ServerLevel#setBlock`.
+- `axiom`: 6.x handshake/enable/goodbye foundation; future block/tunnel/
+  blueprint handlers must call `core.edit`, not `ServerLevel#setBlock`.
 
 ### Dimension policy
 
@@ -70,7 +70,8 @@ owner runs `/creative dimensions add ...` or edits the file.
 
 ## Axiom plan
 
-The MIT Axiom Paper Plugin is the behavioural reference. The Fabric port will
-reuse `core` for buffer application, blueprint paste and permission checks.
-The Axiom client jar is All Rights Reserved and must not be a compile
-dependency or a source of copied code.
+The MIT Axiom Paper Plugin is the behavioural reference. The Fabric port reuses
+`core` for buffer application, blueprint paste and permission checks. The
+Axiom client jar is All Rights Reserved and must not be a compile dependency or
+a source of copied code. See `docs/AXIOM.md` for the implemented handshake and
+the remaining phases.

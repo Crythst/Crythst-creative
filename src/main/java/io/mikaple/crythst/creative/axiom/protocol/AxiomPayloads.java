@@ -1,0 +1,162 @@
+package io.mikaple.crythst.creative.axiom.protocol;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Minimal Axiom 6.x wire payloads.
+ *
+ * <p>Only the handshake/enable/goodbye path is implemented so far. Block
+ * buffers, tunnel payloads and blueprint transfer are deliberately not listed
+ * as supported until their handlers exist; the client will not send them.</p>
+ */
+public final class AxiomPayloads {
+    private static final String NAMESPACE = "axiom";
+
+    public static final class HelloC2S implements CustomPacketPayload {
+        public static final Type<HelloC2S> TYPE = new Type<>(
+                Identifier.fromNamespaceAndPath(NAMESPACE, "hello"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, HelloC2S> CODEC =
+                StreamCodec.of(
+                        (buffer, payload) -> {
+                            buffer.writeVarInt(payload.apiVersion());
+                            buffer.writeVarInt(payload.dataVersion());
+                            buffer.writeVarInt(payload.protocolVersion());
+                            buffer.writeLong(payload.handshakeId());
+                        },
+                        buffer -> new HelloC2S(buffer.readVarInt(), buffer.readVarInt(),
+                                buffer.readVarInt(), buffer.readLong()));
+
+        private final int apiVersion;
+        private final int dataVersion;
+        private final int protocolVersion;
+        private final long handshakeId;
+
+        public HelloC2S(int apiVersion, int dataVersion, int protocolVersion, long handshakeId) {
+            this.apiVersion = apiVersion;
+            this.dataVersion = dataVersion;
+            this.protocolVersion = protocolVersion;
+            this.handshakeId = handshakeId;
+        }
+
+        public int apiVersion() {
+            return apiVersion;
+        }
+
+        public int dataVersion() {
+            return dataVersion;
+        }
+
+        public int protocolVersion() {
+            return protocolVersion;
+        }
+
+        public long handshakeId() {
+            return handshakeId;
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record HelloS2C(long handshakeId) implements CustomPacketPayload {
+        public static final Type<HelloS2C> TYPE = new Type<>(
+                Identifier.fromNamespaceAndPath(NAMESPACE, "hello"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, HelloS2C> CODEC =
+                StreamCodec.of((buffer, payload) -> buffer.writeLong(payload.handshakeId()),
+                        buffer -> new HelloS2C(buffer.readLong()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** New 6.x enable payload: boolean + formatVersion + ServerConfig. */
+    public record EnableS2C(boolean enabled, int blueprintVersion, int tunnelSplitSize,
+                            int maximumTunnelPacketSize, List<Identifier> supportedPackets)
+            implements CustomPacketPayload {
+        public static final Type<EnableS2C> TYPE = new Type<>(
+                Identifier.fromNamespaceAndPath(NAMESPACE, "enable"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, EnableS2C> CODEC =
+                StreamCodec.of(AxiomPayloads::writeEnable, AxiomPayloads::readEnable);
+
+        public EnableS2C {
+            supportedPackets = supportedPackets == null ? List.of() : List.copyOf(supportedPackets);
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record GoodbyeS2C(String reason) implements CustomPacketPayload {
+        public static final Type<GoodbyeS2C> TYPE = new Type<>(
+                Identifier.fromNamespaceAndPath(NAMESPACE, "goodbye"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, GoodbyeS2C> CODEC =
+                StreamCodec.of((buffer, payload) -> buffer.writeUtf(payload.reason()),
+                        buffer -> new GoodbyeS2C(buffer.readUtf()));
+
+        public GoodbyeS2C {
+            reason = reason == null ? "" : reason;
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    private AxiomPayloads() {
+    }
+
+    private static void writeEnable(RegistryFriendlyByteBuf buffer, EnableS2C payload) {
+        buffer.writeBoolean(payload.enabled());
+        if (!payload.enabled()) {
+            return;
+        }
+        buffer.writeByte(0); // ServerConfig format version
+        buffer.writeVarInt(payload.blueprintVersion());
+        buffer.writeInt(payload.tunnelSplitSize());
+        buffer.writeInt(payload.maximumTunnelPacketSize());
+        buffer.writeVarInt(0); // blocks with custom data
+        buffer.writeVarInt(0); // ignore-rotation set
+        buffer.writeVarInt(payload.supportedPackets().size());
+        for (Identifier id : payload.supportedPackets()) {
+            buffer.writeIdentifier(id);
+        }
+    }
+
+    private static EnableS2C readEnable(RegistryFriendlyByteBuf buffer) {
+        final boolean enabled = buffer.readBoolean();
+        if (!enabled) {
+            return new EnableS2C(false, 0, 0, 0, List.of());
+        }
+        buffer.readByte();
+        final int blueprint = buffer.readVarInt();
+        final int split = buffer.readInt();
+        final int maximum = buffer.readInt();
+        final int customBlocks = buffer.readVarInt();
+        for (int i = 0; i < customBlocks; i++) {
+            buffer.readIdentifier();
+        }
+        final int ignored = buffer.readVarInt();
+        for (int i = 0; i < ignored; i++) {
+            buffer.readIdentifier();
+        }
+        final int count = buffer.readVarInt();
+        final List<Identifier> ids = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            ids.add(buffer.readIdentifier());
+        }
+        return new EnableS2C(true, blueprint, split, maximum, ids);
+    }
+}

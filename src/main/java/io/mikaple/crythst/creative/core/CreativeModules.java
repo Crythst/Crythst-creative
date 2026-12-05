@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.core;
 
 import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.brush.BrushModule;
 import io.mikaple.crythst.creative.favs.FavsModule;
 import io.mikaple.crythst.creative.gobrush.GoBrushModule;
@@ -24,6 +25,7 @@ public final class CreativeModules {
             new BrushModule(),
             new FavsModule(),
             new GoBrushModule(),
+            new AxiomModule(),
             new PlotModule()
     );
     private static final List<CreativeModule> INITIALIZED = new ArrayList<>();
