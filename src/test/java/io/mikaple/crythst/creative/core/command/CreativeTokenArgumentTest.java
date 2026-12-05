@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
+import io.mikaple.crythst.creative.axiom.AxiomCommands;
 import io.mikaple.crythst.creative.brush.BrushCommands;
 import io.mikaple.crythst.creative.plot.PlotCommands;
 import io.mikaple.crythst.creative.worldedit.WorldEditCommands;
@@ -88,6 +89,7 @@ class CreativeTokenArgumentTest {
         WorldEditCommands.register(dispatcher);
         BrushCommands.register(dispatcher);
         PlotCommands.register(dispatcher);
+        AxiomCommands.register(dispatcher);
 
         final Set<ArgumentType<?>> types = new LinkedHashSet<>();
         final Deque<CommandNode<CommandSourceStack>> pending = new ArrayDeque<>();
@@ -117,6 +119,7 @@ class CreativeTokenArgumentTest {
         WorldEditCommands.register(dispatcher);
         BrushCommands.register(dispatcher);
         PlotCommands.register(dispatcher);
+        AxiomCommands.register(dispatcher);
 
         final ClientboundCommandsPacket packet = new ClientboundCommandsPacket(
                 dispatcher.getRoot(), new TestNodeInspector());
@@ -136,6 +139,8 @@ class CreativeTokenArgumentTest {
         assertNotNull(creative.getChild("set"), "//set is missing from the decoded tree");
         assertNotNull(creative.getChild("replace"), "//replace is missing from the decoded tree");
         assertNotNull(root.getChild("brush"), "/brush is missing from the decoded tree");
+        assertNotNull(root.getChild("axiomhandshake"),
+                "/axiomhandshake is missing from the decoded tree");
     }
 
     private static boolean isVanilla(Class<?> type) {

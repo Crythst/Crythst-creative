@@ -194,7 +194,7 @@ public final class AxiomActions {
 
     public static void sendRestrictions(ServerPlayer player) {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
-        final boolean all = net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+        final boolean all = AxiomPermissions.hasAll(player);
         buffer.writeVarInt(1);
         buffer.writeUtf(all ? "axiom.all" : "axiom.default");
         buffer.writeVarInt(0);

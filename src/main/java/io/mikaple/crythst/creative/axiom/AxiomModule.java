@@ -10,6 +10,7 @@ import io.mikaple.crythst.creative.axiom.protocol.AxiomEntityActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomMarkerActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomPayloads;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomTunnel;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import io.mikaple.crythst.creative.core.CreativeModule;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomPermissions;
 import net.fabricmc.api.EnvType;
@@ -136,6 +137,8 @@ public final class AxiomModule implements CreativeModule {
             ticker = 0;
             dispatchTicker = 0;
         });
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, selection) ->
+                AxiomCommands.register(dispatcher));
     }
 
     private static void registerC2S(net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<AxiomPayloads.RawC2S> type,
@@ -169,12 +172,46 @@ public final class AxiomModule implements CreativeModule {
                     || !ServerPlayNetworking.canSend(player, AxiomPayloads.HelloS2C.TYPE)) {
                 continue;
             }
-            final long handshakeId = ThreadLocalRandom.current().nextLong();
-            PENDING.put(player.getUUID(), handshakeId);
-            CrythstCreative.LOGGER.info("Sending Axiom handshake {} to {}",
-                    handshakeId, player.getScoreboardName());
-            ServerPlayNetworking.send(player, new AxiomPayloads.HelloS2C(handshakeId));
+            // Do not repeatedly handshake players who lack permission. Once
+            // they are opped/granted the node they can wait for the next tick
+            // or use /axiomhandshake to retry immediately.
+            if (!canUse(player)) {
+                continue;
+            }
+            sendHandshake(player);
         }
+    }
+
+    private static void sendHandshake(ServerPlayer player) {
+        final long handshakeId = ThreadLocalRandom.current().nextLong();
+        PENDING.put(player.getUUID(), handshakeId);
+        CrythstCreative.LOGGER.info("Sending Axiom handshake {} to {}",
+                handshakeId, player.getScoreboardName());
+        ServerPlayNetworking.send(player, new AxiomPayloads.HelloS2C(handshakeId));
+    }
+
+    /** Clears pending/active state and sends a fresh handshake. */
+    public static boolean forceHandshake(ServerPlayer player) {
+        if (player == null || !AxiomConfigs.get().enabled
+                || !ServerPlayNetworking.canSend(player, AxiomPayloads.HelloS2C.TYPE)
+                || !canUse(player)) {
+            return false;
+        }
+        PENDING.remove(player.getUUID());
+        ACTIVE.remove(player.getUUID());
+        sendHandshake(player);
+        return true;
+    }
+
+    /** Whether the player satisfies the configured Axiom permission gate. */
+    public static boolean canUseAxiom(ServerPlayer player) {
+        return player != null && AxiomConfigs.get().enabled && canUse(player);
+    }
+
+    /** Whether the client advertises the Axiom hello channel. */
+    public static boolean hasAxiomClient(ServerPlayer player) {
+        return player != null
+                && ServerPlayNetworking.canSend(player, AxiomPayloads.HelloS2C.TYPE);
     }
 
     private static void handleHello(ServerPlayer player, AxiomPayloads.HelloC2S hello) {

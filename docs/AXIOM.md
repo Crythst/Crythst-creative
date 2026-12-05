@@ -96,3 +96,26 @@ skips those movement-collision and speed rejections for an active Axiom player
 who is flying, matching AxiomPaper's `PlayerFailMoveEvent` bypass. Players must
 be in creative/spectator flight, and the server must have completed the Axiom
 handshake.
+
+## Permissions and retry
+
+Server operators are detected directly from the server OP list
+(`PlayerList.isOp`) as well as through the permission set, so a player opped
+in-game can use Axiom without editing `permissions.json`.
+
+`axiom.default` is a curated subset, matching AxiomPaper: it grants `use`,
+chunk/build/editor/player/world/capability/tool/builder-tool nodes but not
+`axiom.entity.*`, `axiom.blueprint.*`, `axiom.annotation.*` or
+`axiom.build_dangerous.*`. `axiom.all` / `axiom.*` and OP grant everything.
+
+The server does not send repeated handshakes to players who lack
+`axiom.use`. After being opped or granted the node, use:
+
+```text
+/axiomhandshake
+/axiomhandshake <player>
+```
+
+The command clears pending/active handshake state and sends a fresh
+`axiom:hello`. The single-player form can be used by the player themselves;
+targeting another player requires OP or `axiom.all`.
