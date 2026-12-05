@@ -161,10 +161,13 @@ public final class PlotCommands {
             pAlias.executes(infoNode.getCommand());
         }
         dispatcher.register(pAlias);
-        dispatcher.register(Commands.literal("plots")
-                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(plotNode));
+        for (String plotAlias : List.of("plots", "plotme", "plotsquared")) {
+            dispatcher.register(Commands.literal(plotAlias)
+                    .requires(source -> CreativePermissions.allowed(source,
+                            CreativePermissions.PLOT)
+                            && CreativeDimensions.isEnabled(source.getLevel()))
+                    .redirect(plotNode));
+        }
         final CommandNode<CommandSourceStack> flagNode = plotNode.getChild("flag");
         final var flagsAlias = Commands.literal("flags")
                 .requires(source -> CreativePermissions.allowed(source, CreativePermissions.PLOT)

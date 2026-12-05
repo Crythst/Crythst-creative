@@ -78,6 +78,10 @@ Gradle itself must run on JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
 /creative dimensions
 ```
 
+Plugin-style aliases are registered as well: `/worldedit`, `/fawe`,
+`/fastasyncworldedit`, `/plotme`, `/plotsquared`, `/voxelsniper`, `/voxel`,
+`//brush`, `//mask`, `//gmask` and `//pattern`.
+
 ## Design rule
 
 Every port shares `core/`: one selection type, one pattern parser, one mask

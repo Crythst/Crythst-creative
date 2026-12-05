@@ -197,7 +197,8 @@ ability to repair or modify them.
 feature. An extended sticky piston without a head may remove the wall in front
 of it only when:
 
-- the piston is inside a claimed plot,
+- the piston is inside a claimed plot (including the intermediate moving-piston
+  block entity vanilla creates before removing the wall),
 - the removed block is that plot's own boundary wall,
 - the target is not a road or another plot's wall.
 

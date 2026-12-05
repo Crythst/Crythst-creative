@@ -61,7 +61,7 @@ public final class FavsCommands {
                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
                         .executes(context -> undo(context,
                                 IntegerArgumentType.getInteger(context, "count")))));
-        dispatcher.register(Commands.literal("vs")
+        final var vsNode = dispatcher.register(Commands.literal("vs")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
                         && CreativeDimensions.isEnabled(source.getLevel()))
@@ -69,6 +69,17 @@ public final class FavsCommands {
                 .then(Commands.literal("info").executes(FavsCommands::info))
                 .then(Commands.literal("brushes").executes(FavsCommands::brushes))
                 .then(Commands.literal("perf").executes(FavsCommands::info)));
+        for (String voxelAlias : java.util.List.of("voxelsniper", "voxel")) {
+            final var alias = Commands.literal(voxelAlias)
+                    .requires(source -> CreativePermissions.allowed(source,
+                            CreativePermissions.BRUSH)
+                            && CreativeDimensions.isEnabled(source.getLevel()))
+                    .redirect(vsNode);
+            if (vsNode.getCommand() != null) {
+                alias.executes(vsNode.getCommand());
+            }
+            dispatcher.register(alias);
+        }
         dispatcher.register(Commands.literal("favs")
                 .requires(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)

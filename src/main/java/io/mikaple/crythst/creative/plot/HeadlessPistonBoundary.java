@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.piston.MovingPistonBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -35,11 +36,21 @@ public final class HeadlessPistonBoundary {
         for (Direction direction : Direction.values()) {
             final BlockPos pistonPos = pos.relative(direction);
             final BlockState pistonState = level.getBlockState(pistonPos);
-            if (!(pistonState.getBlock() instanceof PistonBaseBlock)
-                    || !pistonState.getValue(PistonBaseBlock.EXTENDED)) {
+            final Direction facing;
+            if (pistonState.getBlock() instanceof PistonBaseBlock
+                    && pistonState.getValue(PistonBaseBlock.EXTENDED)) {
+                facing = pistonState.getValue(PistonBaseBlock.FACING);
+            } else if (pistonState.getBlock() instanceof MovingPistonBlock
+                    && level.getBlockEntity(pistonPos) instanceof PistonMovingBlockEntity moving
+                    && moving.isSourcePiston() && !moving.isExtending()) {
+                // Vanilla replaces the extended piston base with a moving-piston
+                // block before it removes the head/wall block. Detect that
+                // intermediate state too, otherwise the headless-piston path is
+                // never recognized.
+                facing = moving.getDirection();
+            } else {
                 continue;
             }
-            final Direction facing = pistonState.getValue(PistonBaseBlock.FACING);
             if (!pistonPos.relative(facing).equals(pos)) {
                 continue;
             }

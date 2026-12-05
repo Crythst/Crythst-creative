@@ -197,11 +197,13 @@ public final class WorldEditCommands {
                 .then(Commands.literal("help").executes(WorldEditCommands::help));
 
         final CommandNode<CommandSourceStack> registered = dispatcher.register(root);
-        dispatcher.register(Commands.literal("we")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.WORLD_EDIT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
-                .redirect(registered));
+        for (String pluginAlias : List.of("we", "worldedit", "fawe", "fastasyncworldedit")) {
+            dispatcher.register(Commands.literal(pluginAlias)
+                    .requires(source -> CreativePermissions.allowed(source,
+                            CreativePermissions.WORLD_EDIT)
+                            && CreativeDimensions.isEnabled(source.getLevel()))
+                    .redirect(registered));
+        }
         for (String alias : ALIASES) {
             final CommandNode<CommandSourceStack> child = registered.getChild(alias);
             if (child == null) {
