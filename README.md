@@ -16,6 +16,8 @@ Implemented:
 - WorldEdit/FAVS-style brushes (`/brush`, `/b`, `/v`, `/vr`, `/vh`, `/vc`,
   `/vl`, `/performer`, `/d`, `/u`);
 - GoBrush-style heightmap brushes (`/gb size|intensity|brush|toggle|...`);
+- default vanilla client permissions for F3+F4 gamemode switching and the
+  debug stick, while server-side plot protection still applies;
 - plot claims, members and the full PlotSquared 7.x flag catalog with clearer
   canonical names, `en_us`/`zh_cn` translation keys and paginated
   `/plot flag list [category] [page]`;

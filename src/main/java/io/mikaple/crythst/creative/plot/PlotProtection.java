@@ -33,15 +33,17 @@ public final class PlotProtection {
         if (PlotPermissions.canBypass(player)) {
             return true;
         }
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server)
-                || !PlotWorld.isPlotWorld(server)) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return true;
         }
-        if (PlotWorld.isInfrastructure(server, pos)) {
+        if (PlotWorld.isPlotWorld(server) && PlotWorld.isInfrastructure(server, pos)) {
             return false;
         }
         final Plot plot = PlotManager.get(server).at(pos).orElse(null);
-        return plot != null
+        if (plot == null) {
+            return !PlotWorld.isPlotWorld(server);
+        }
+        return plot.booleanFlag("world.worldedit.allow")
                 && plot.canBuild(player.getUUID(), player.getScoreboardName());
     }
 
@@ -58,7 +60,8 @@ public final class PlotProtection {
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(hit.getBlockPos()).orElse(null);
         if (plot == null) {
-            return InteractionResult.PASS;
+            return PlotWorld.isPlotWorld(serverPlayer.level())
+                    ? InteractionResult.FAIL : InteractionResult.PASS;
         }
         if (PlotPermissions.canBypass(serverPlayer)) {
             return InteractionResult.PASS;
@@ -94,7 +97,8 @@ public final class PlotProtection {
         }
         final Plot plot = PlotManager.get(serverPlayer.level()).at(pos).orElse(null);
         if (plot == null) {
-            return InteractionResult.PASS;
+            return PlotWorld.isPlotWorld(serverPlayer.level())
+                    ? InteractionResult.FAIL : InteractionResult.PASS;
         }
         if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return InteractionResult.PASS;
@@ -121,7 +125,7 @@ public final class PlotProtection {
         }
         final Plot plot = PlotManager.get(serverPlayer.level()).at(pos).orElse(null);
         if (plot == null) {
-            return true;
+            return !PlotWorld.isPlotWorld(serverPlayer.level());
         }
         if (PlotPermissions.canBypass(serverPlayer) || plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return true;
@@ -144,7 +148,8 @@ public final class PlotProtection {
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(target.blockPosition()).orElse(null);
         if (plot == null) {
-            return InteractionResult.PASS;
+            return PlotWorld.isPlotWorld(serverPlayer.level())
+                    ? InteractionResult.FAIL : InteractionResult.PASS;
         }
         if (PlotPermissions.canBypass(serverPlayer)) {
             return InteractionResult.PASS;

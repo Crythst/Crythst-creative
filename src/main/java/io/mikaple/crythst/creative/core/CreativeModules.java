@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.core;
 
 import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.creative.core.permission.VanillaPermissionsModule;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.blueprint.BlueprintModule;
 import io.mikaple.crythst.creative.brush.BrushModule;
@@ -28,7 +29,8 @@ public final class CreativeModules {
             new GoBrushModule(),
             new BlueprintModule(),
             new AxiomModule(),
-            new PlotModule()
+            new PlotModule(),
+            new VanillaPermissionsModule()
     );
     private static final List<CreativeModule> INITIALIZED = new ArrayList<>();
     private static boolean initialized;

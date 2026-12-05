@@ -10,12 +10,15 @@ import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotManager;
+import io.mikaple.crythst.creative.plot.PlotPermissions;
+import io.mikaple.crythst.creative.plot.PlotWorld;
 import io.mikaple.crythst.creative.core.session.CreativeSession;
 import io.mikaple.crythst.integration.minecraft.world.WorldEditor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -83,7 +86,7 @@ public final class EditEngine {
             if (!seen.add(pos.asLong())) {
                 continue;
             }
-            if (!worldEditAllowed(level, pos)) {
+            if (!worldEditAllowed(session, level, pos)) {
                 skipped++;
                 continue;
             }
@@ -141,7 +144,7 @@ public final class EditEngine {
         final List<BlockChange> allowed = new ArrayList<>(requested.size());
         for (BlockChange change : requested) {
             final BlockPos pos = change.pos();
-            if (!worldEditAllowed(level, pos)) {
+            if (!worldEditAllowed(session, level, pos)) {
                 skipped++;
                 continue;
             }
@@ -189,9 +192,20 @@ public final class EditEngine {
                 result.limitReached(), result.elapsedNanos());
     }
 
-    private static boolean worldEditAllowed(ServerLevel level, BlockPos pos) {
+    private static boolean worldEditAllowed(CreativeSession session, ServerLevel level,
+                                            BlockPos pos) {
+        final ServerPlayer player = level.getServer() == null ? null
+                : level.getServer().getPlayerList().getPlayer(session.playerId());
+        final String name = player == null ? "" : player.getScoreboardName();
+        if (player != null && PlotPermissions.canBypass(player)) {
+            return true;
+        }
         final Plot plot = PlotManager.get(level).at(pos).orElse(null);
-        return plot == null || plot.booleanFlag("world.worldedit.allow");
+        if (plot == null) {
+            return !PlotWorld.isPlotWorld(level);
+        }
+        return plot.booleanFlag("world.worldedit.allow")
+                && plot.canBuild(session.playerId(), name);
     }
 
     private static @Nullable CompoundTag captureBlockEntity(ServerLevel level, BlockPos pos,

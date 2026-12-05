@@ -12,6 +12,7 @@ import io.mikaple.crythst.creative.axiom.protocol.AxiomPayloads;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomTunnel;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import io.mikaple.crythst.creative.core.CreativeModule;
+import io.mikaple.crythst.creative.core.permission.VanillaPermissions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomPermissions;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -272,6 +273,7 @@ public final class AxiomModule implements CreativeModule {
                         AxiomPayloads.RawC2S.MARKER_NBT_REQUEST.id(),
                         AxiomPayloads.RawC2S.ANNOTATION_UPDATE.id())));
         AxiomActions.sendRestrictions(player);
+        VanillaPermissions.sync(player);
         AxiomBlueprintShare.sendManifest(player.level().getServer());
         CrythstCreative.LOGGER.info("Axiom handshake completed for {}", player.getScoreboardName());
     }

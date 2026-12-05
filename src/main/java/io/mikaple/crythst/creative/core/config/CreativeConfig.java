@@ -14,6 +14,8 @@ import java.util.List;
 public final class CreativeConfig {
     public List<String> enabledDimensions = new ArrayList<>(List.of(
             "minecraft:overworld", "crythst_creative:plot"));
+    /** Fake client-side GAMEMASTER permissions for F3+F4 and the debug stick. */
+    public boolean defaultVanillaPermissions = true;
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
@@ -73,6 +75,7 @@ public final class CreativeConfig {
     public CreativeConfig copy() {
         final CreativeConfig copy = new CreativeConfig();
         copy.enabledDimensions = new ArrayList<>(enabledDimensions);
+        copy.defaultVanillaPermissions = defaultVanillaPermissions;
         final PlotWorld source = plotWorld;
         final PlotWorld target = new PlotWorld();
         target.plotSize = source.plotSize;

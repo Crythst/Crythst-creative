@@ -141,3 +141,21 @@ structure resolver runs. When a plot boundary cancels the move, the client can
 still render the pull animation. `PistonStructureResolverMixin` now re-sends
 the authoritative block states for the piston and nearby moved blocks, so the
 client snaps back immediately instead of showing a ghost pull.
+
+## Default vanilla client permissions
+
+By default the server sends a fake `ClientboundEntityEventPacket` with event
+id 26 (GAMEMASTER) to each player. This makes the vanilla client enable the
+F3+F4 gamemode switcher and the debug stick. The packet only changes the
+client's local permission set; it does not make the player an operator.
+
+Server-side support is implemented separately:
+
+- `GameModeChangeMixin` accepts F3+F4 gamemode changes for players covered by
+  the default permission setting.
+- `DebugStickItemMixin` allows debug-stick use for those players, but still
+  runs every change through plot protection (`canModifyBlock`), so it cannot
+  modify other plots, roads or boundary walls.
+
+Disable this with `defaultVanillaPermissions=false` in
+`config/crythst/creative.json`.
