@@ -1,6 +1,5 @@
 package io.mikaple.crythst.creative.axiom.protocol;
 
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -15,7 +14,7 @@ public final class AxiomMarkerActions {
     }
 
     public static void request(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.entity.requestdata")) {
+        if (!AxiomPermissions.allowed(player, "axiom.entity.requestdata")) {
             return;
         }
         try {

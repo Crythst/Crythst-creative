@@ -2,7 +2,6 @@ package io.mikaple.crythst.creative.axiom.protocol;
 
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -27,7 +26,7 @@ public final class AxiomBlueprintShare {
     }
 
     public static void upload(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.blueprint.upload")) {
+        if (!AxiomPermissions.allowed(player, "axiom.blueprint.upload")) {
             return;
         }
         try {
@@ -53,7 +52,7 @@ public final class AxiomBlueprintShare {
     }
 
     public static void request(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.blueprint.request")) {
+        if (!AxiomPermissions.allowed(player, "axiom.blueprint.request")) {
             return;
         }
         try {

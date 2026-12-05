@@ -11,7 +11,8 @@ import io.mikaple.crythst.creative.axiom.protocol.AxiomMarkerActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomPayloads;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomTunnel;
 import io.mikaple.crythst.creative.core.CreativeModule;
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomPermissions;
+import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -47,7 +48,8 @@ public final class AxiomModule implements CreativeModule {
 
     @Override
     public void initialize() {
-        if (FabricLoader.getInstance().isModLoaded("axiom")) {
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT
+                && FabricLoader.getInstance().isModLoaded("axiom")) {
             // The Axiom client jar also contains a server-side implementation
             // (used by integrated servers). Running our receiver as well would
             // create two pending handshakes and make the client reply to the
@@ -238,7 +240,7 @@ public final class AxiomModule implements CreativeModule {
 
     private static boolean canUse(ServerPlayer player) {
         final AxiomConfig config = AxiomConfigs.get();
-        return !config.requirePermission || CreativePermissions.allowed(player, "axiom.use");
+        return !config.requirePermission || AxiomPermissions.allowed(player, "axiom.use");
     }
 
     /** Visible for diagnostics. */

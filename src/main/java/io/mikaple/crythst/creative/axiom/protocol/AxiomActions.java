@@ -4,7 +4,6 @@ import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.mikaple.crythst.creative.core.session.CreativeSessions;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
@@ -88,7 +87,7 @@ public final class AxiomActions {
     }
 
     public static void setGamemode(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.player.gamemode")) {
+        if (!AxiomPermissions.allowed(player, "axiom.player.gamemode")) {
             return;
         }
         if (data.length < 1) {
@@ -101,7 +100,7 @@ public final class AxiomActions {
     }
 
     public static void setFlySpeed(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.player.speed") || data.length < 4) {
+        if (!AxiomPermissions.allowed(player, "axiom.player.speed") || data.length < 4) {
             return;
         }
         final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
@@ -111,7 +110,7 @@ public final class AxiomActions {
     }
 
     public static void teleport(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.player.teleport")) {
+        if (!AxiomPermissions.allowed(player, "axiom.player.teleport")) {
             return;
         }
         try {
@@ -133,7 +132,7 @@ public final class AxiomActions {
     }
 
     public static void setWorldTime(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.world.time")) {
+        if (!AxiomPermissions.allowed(player, "axiom.world.time")) {
             return;
         }
         try {
@@ -161,7 +160,7 @@ public final class AxiomActions {
     }
 
     public static void setNoPhysicalTrigger(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.player.nophysicaltrigger")) {
+        if (!AxiomPermissions.allowed(player, "axiom.player.nophysicaltrigger")) {
             return;
         }
         if (data.length < 1) {
@@ -176,7 +175,7 @@ public final class AxiomActions {
     }
 
     public static void setWorldProperty(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.world.property")) {
+        if (!AxiomPermissions.allowed(player, "axiom.world.property")) {
             return;
         }
         try {
@@ -226,6 +225,6 @@ public final class AxiomActions {
 
     private static boolean canBuild(ServerPlayer player) {
         return CreativeDimensions.isEnabled(player.level())
-                && CreativePermissions.allowed(player, "axiom.build.place");
+                && AxiomPermissions.allowed(player, "axiom.build.place");
     }
 }

@@ -71,7 +71,7 @@ public final class AxiomTunnel {
             throws IOException {
         final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(packet));
         final Identifier packetId = buffer.readIdentifier();
-        final int uncompressedSize = buffer.readVarInt();
+        final int uncompressedSize = buffer.readInt();
         final int flags = buffer.readByte() & 0xFF;
         final byte[] payload = new byte[buffer.readableBytes()];
         buffer.readBytes(payload);

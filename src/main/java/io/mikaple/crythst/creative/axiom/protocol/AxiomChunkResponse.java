@@ -1,7 +1,6 @@
 package io.mikaple.crythst.creative.axiom.protocol;
 
 import io.mikaple.crythst.creative.CrythstCreative;
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -37,10 +36,10 @@ public final class AxiomChunkResponse {
             final long id = buffer.readLong();
             final ResourceKey<Level> key = buffer.readResourceKey(Registries.DIMENSION);
             final boolean sendBlockEntitiesInChunks = buffer.readBoolean()
-                    && CreativePermissions.allowed(player, "axiom.chunk.requestblockentity");
+                    && AxiomPermissions.allowed(player, "axiom.chunk.requestblockentity");
             final ServerLevel level = player.level().getServer().getLevel(key);
             if (level == null || level != player.level()
-                    || !CreativePermissions.allowed(player, "axiom.chunk.request")) {
+                    || !AxiomPermissions.allowed(player, "axiom.chunk.request")) {
                 sendEmpty(player, id);
                 return;
             }

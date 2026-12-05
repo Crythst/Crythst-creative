@@ -1,7 +1,6 @@
 package io.mikaple.crythst.creative.axiom.protocol;
 
 import io.mikaple.crythst.creative.CrythstCreative;
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -44,7 +43,7 @@ public final class AxiomEntityActions {
             final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
             final long id = buffer.readLong();
             final Map<UUID, CompoundTag> result = new LinkedHashMap<>();
-            if (CreativePermissions.allowed(player, "axiom.entity.requestdata")) {
+            if (AxiomPermissions.allowed(player, "axiom.entity.requestdata")) {
                 final int count = Math.min(MAX_ENTRIES, Math.max(0, buffer.readVarInt()));
                 for (int i = 0; i < count; i++) {
                     final UUID uuid = buffer.readUUID();
@@ -74,7 +73,7 @@ public final class AxiomEntityActions {
     }
 
     public static void delete(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.entity.delete")) {
+        if (!AxiomPermissions.allowed(player, "axiom.entity.delete")) {
             return;
         }
         try {
@@ -94,7 +93,7 @@ public final class AxiomEntityActions {
     }
 
     public static void spawn(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.entity.spawn")) {
+        if (!AxiomPermissions.allowed(player, "axiom.entity.spawn")) {
             return;
         }
         try {
@@ -148,7 +147,7 @@ public final class AxiomEntityActions {
     }
 
     public static void manipulate(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.entity.manipulate")) {
+        if (!AxiomPermissions.allowed(player, "axiom.entity.manipulate")) {
             return;
         }
         try {

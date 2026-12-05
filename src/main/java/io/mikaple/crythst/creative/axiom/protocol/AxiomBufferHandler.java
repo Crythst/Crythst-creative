@@ -4,7 +4,6 @@ import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.mikaple.crythst.creative.core.session.CreativeSessions;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -49,7 +48,7 @@ public final class AxiomBufferHandler {
         if (!CreativeDimensions.isEnabled(player.level())) {
             return;
         }
-        if (!CreativePermissions.allowed(player, "axiom.build")) {
+        if (!AxiomPermissions.allowed(player, "axiom.build.section")) {
             return;
         }
         try {

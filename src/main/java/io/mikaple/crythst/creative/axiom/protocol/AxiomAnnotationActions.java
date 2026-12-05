@@ -1,7 +1,6 @@
 package io.mikaple.crythst.creative.axiom.protocol;
 
 import io.mikaple.crythst.creative.axiom.AxiomModule;
-import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +11,7 @@ public final class AxiomAnnotationActions {
     }
 
     public static void update(ServerPlayer player, byte[] data) {
-        if (!CreativePermissions.allowed(player, "axiom.annotation.create")) {
+        if (!AxiomPermissions.allowed(player, "axiom.annotation.create")) {
             return;
         }
         try {
