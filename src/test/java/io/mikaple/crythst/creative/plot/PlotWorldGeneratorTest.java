@@ -33,12 +33,13 @@ class PlotWorldGeneratorTest {
         final CreativeConfig.PlotWorld defaults = new CreativeConfig.PlotWorld();
         final PlotWorldGenerator generator = PlotWorldGenerator.fromConfig(defaults,
                 WorldGenSettings.EMPTY);
-        assertEquals(defaults.floorY, generator.surfaceHeightAt(0, 0, 0));
-        assertEquals(defaults.roadY, generator.surfaceHeightAt(0, defaults.plotSize, 0));
+        final int plotX = defaults.roadWidth / 2 + 1;
+        assertEquals(defaults.plotHeight, generator.surfaceHeightAt(0, plotX, plotX));
+        assertEquals(defaults.roadHeight, generator.surfaceHeightAt(0, 0, 0));
         assertEquals(Blocks.GRASS_BLOCK.defaultBlockState(),
-                generator.blockAt(0, 0, 0, defaults.floorY));
-        assertEquals(Blocks.SMOOTH_STONE.defaultBlockState(),
-                generator.blockAt(0, defaults.plotSize, 0, defaults.roadY));
+                generator.blockAt(0, plotX, plotX, defaults.plotHeight));
+        assertEquals(Blocks.QUARTZ_BLOCK.defaultBlockState(),
+                generator.blockAt(0, 0, 0, defaults.roadHeight));
     }
 
     @Test
@@ -48,10 +49,11 @@ class PlotWorldGeneratorTest {
                 WorldGenSettings.EMPTY);
         final FakeContext context = new FakeContext();
         generator.generate(context);
+        final int plotX = defaults.roadWidth / 2 + 1;
         assertEquals(Blocks.GRASS_BLOCK.defaultBlockState(),
-                context.blocks.get(key(0, defaults.floorY, 0)));
-        assertEquals(Blocks.AIR.defaultBlockState(),
-                context.blocks.get(key(0, defaults.floorY + 1, 0)));
+                context.blocks.get(key(plotX, defaults.plotHeight, plotX)));
+        org.junit.jupiter.api.Assertions.assertNull(
+                context.blocks.get(key(plotX, defaults.plotHeight + 1, plotX)));
     }
 
     private static long key(int x, int y, int z) {

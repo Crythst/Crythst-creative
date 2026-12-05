@@ -10,7 +10,9 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.tree.CommandNode;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
+import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
+import io.mikaple.crythst.integration.minecraft.world.WorldEditor;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
@@ -189,6 +191,9 @@ public final class PlotCommands {
         try {
             final Plot plot = manager.claim(bounds, player.getUUID(),
                     player.getScoreboardName());
+            if (PlotWorld.isPlotWorld(player.level())) {
+                setPlotWall(player.level(), plot, true);
+            }
             Messages.send(player, Messages.success("Claimed plot " + plot.describe()));
             return 1;
         } catch (IllegalArgumentException error) {
@@ -245,7 +250,7 @@ public final class PlotCommands {
             return 0;
         }
         final var settings = PlotWorld.settings();
-        player.teleportTo(target, 0.5, settings.floorY + 2.0, 0.5,
+        player.teleportTo(target, 0.5, settings.plotHeight + 2.0, 0.5,
                 java.util.Set.of(), 0.0F, 0.0F, true);
         Messages.send(player, Messages.success("Teleported to the plot world"));
         return 1;
@@ -402,6 +407,9 @@ public final class PlotCommands {
             Messages.send(player, Messages.warning("Run /plot delete confirm to delete "
                     + plot.describe()));
             return 0;
+        }
+        if (PlotWorld.isPlotWorld(player.level())) {
+            setPlotWall(player.level(), plot, false);
         }
         PlotManager.get(player.level()).delete(plot.id());
         Messages.send(player, Messages.success("Deleted plot " + plot.id()));
@@ -563,6 +571,20 @@ public final class PlotCommands {
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
+
+    private static void setPlotWall(ServerLevel level, Plot plot, boolean claimed) {
+        final var settings = PlotWorld.settings();
+        final var state = PlotWorld.blockState(claimed
+                ? settings.claimedWallBlock : settings.wallBlock);
+        final java.util.List<BlockChange> changes = new java.util.ArrayList<>();
+        for (BlockPos pos : PlotWorld.wallTopPositions(plot.bounds(), settings)) {
+            changes.add(BlockChange.of(pos, state));
+        }
+        if (!changes.isEmpty()) {
+            new WorldEditor(level,
+                    io.mikaple.crythst.api.world.WorldEditOptions.defaults()).apply(changes);
+        }
+    }
 
     private static Plot plotAt(ServerPlayer player) throws CommandSyntaxException {
         return PlotManager.get(player.level()).at(player.blockPosition())

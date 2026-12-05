@@ -17,16 +17,27 @@ public final class CreativeConfig {
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
-        public int plotSize = 32;
-        public int roadWidth = 8;
-        public int floorY = 64;
-        public int roadY = 63;
-        public int wallHeight = 0;
-        public String baseBlock = "minecraft:stone";
-        public String fillerBlock = "minecraft:dirt";
-        public String floorBlock = "minecraft:grass_block";
-        public String roadBlock = "minecraft:smooth_stone";
-        public String wallBlock = "minecraft:stone_bricks";
+        // PlotSquared Classic defaults: plot.size 42, road.width 7,
+        // plot.height 62, road.height 62, wall.height 62, bedrock true.
+        public int plotSize = 42;
+        public int roadWidth = 7;
+        public int plotHeight = 62;
+        public int roadHeight = 62;
+        public int wallHeight = 62;
+        public boolean plotBedrock = true;
+        public boolean placeTopBlock = true;
+        public String plotFillingBlock = "minecraft:stone";
+        public String plotFloorBlock = "minecraft:grass_block";
+        public String wallFillingBlock = "minecraft:stone";
+        public String wallBlock = "minecraft:stone_slab";
+        public String claimedWallBlock = "minecraft:sandstone_slab";
+        public String roadBlock = "minecraft:quartz_block";
+        public String biome = "minecraft:plains";
+        public String plotSchematic = "";
+        public String roadSchematic = "";
+        public String worldGamemode = "creative";
+        public int minBuildHeight = -64;
+        public int maxBuildHeight = 319;
     }
 
     public CreativeConfig sanitise() {
@@ -44,9 +55,13 @@ public final class CreativeConfig {
         }
         plotWorld.plotSize = Math.clamp(plotWorld.plotSize, 16, 512);
         plotWorld.roadWidth = Math.clamp(plotWorld.roadWidth, 0, 256);
-        plotWorld.wallHeight = Math.clamp(plotWorld.wallHeight, 0, 64);
-        plotWorld.floorY = Math.clamp(plotWorld.floorY, -64, 319);
-        plotWorld.roadY = Math.clamp(plotWorld.roadY, -64, Math.max(-64, plotWorld.floorY - 1));
+        plotWorld.plotHeight = Math.clamp(plotWorld.plotHeight, -64, 319);
+        plotWorld.roadHeight = Math.clamp(plotWorld.roadHeight, -64, 319);
+        plotWorld.wallHeight = Math.clamp(plotWorld.wallHeight,
+                plotWorld.roadHeight, Math.min(319, plotWorld.roadHeight + 128));
+        plotWorld.minBuildHeight = Math.clamp(plotWorld.minBuildHeight, -2048, 319);
+        plotWorld.maxBuildHeight = Math.clamp(plotWorld.maxBuildHeight,
+                plotWorld.minBuildHeight, 2048);
         return this;
     }
 
@@ -58,14 +73,23 @@ public final class CreativeConfig {
         final PlotWorld target = new PlotWorld();
         target.plotSize = source.plotSize;
         target.roadWidth = source.roadWidth;
-        target.floorY = source.floorY;
-        target.roadY = source.roadY;
+        target.plotHeight = source.plotHeight;
+        target.roadHeight = source.roadHeight;
         target.wallHeight = source.wallHeight;
-        target.baseBlock = source.baseBlock;
-        target.fillerBlock = source.fillerBlock;
-        target.floorBlock = source.floorBlock;
-        target.roadBlock = source.roadBlock;
+        target.plotBedrock = source.plotBedrock;
+        target.placeTopBlock = source.placeTopBlock;
+        target.plotFillingBlock = source.plotFillingBlock;
+        target.plotFloorBlock = source.plotFloorBlock;
+        target.wallFillingBlock = source.wallFillingBlock;
         target.wallBlock = source.wallBlock;
+        target.claimedWallBlock = source.claimedWallBlock;
+        target.roadBlock = source.roadBlock;
+        target.biome = source.biome;
+        target.plotSchematic = source.plotSchematic;
+        target.roadSchematic = source.roadSchematic;
+        target.worldGamemode = source.worldGamemode;
+        target.minBuildHeight = source.minBuildHeight;
+        target.maxBuildHeight = source.maxBuildHeight;
         copy.plotWorld = target;
         return copy;
     }

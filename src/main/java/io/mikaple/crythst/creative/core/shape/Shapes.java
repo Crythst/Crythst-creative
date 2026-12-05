@@ -134,6 +134,37 @@ public final class Shapes {
         return true;
     }
 
+    /** Square pyramid with the base at {@code baseY} and a one-block tip. */
+    public static boolean pyramid(int centerX, int baseY, int centerZ, int size,
+                                  boolean hollow, Sink sink) {
+        if (size <= 0) {
+            return true;
+        }
+        final int half = size / 2;
+        for (int layer = 0; layer < size; layer++) {
+            final int radius = half - layer;
+            if (radius < 0) {
+                break;
+            }
+            final int minX = centerX - radius;
+            final int maxX = centerX + radius;
+            final int minZ = centerZ - radius;
+            final int maxZ = centerZ + radius;
+            for (int z = minZ; z <= maxZ; z++) {
+                for (int x = minX; x <= maxX; x++) {
+                    if (hollow && layer < size - 1
+                            && x != minX && x != maxX && z != minZ && z != maxZ) {
+                        continue;
+                    }
+                    if (!sink.accept(x, baseY + layer, z)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     /** Continuous inclusive line using axis-normalised interpolation. */
     public static boolean line(BlockPos from, BlockPos to, Sink sink) {
         final int dx = to.getX() - from.getX();

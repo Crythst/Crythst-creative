@@ -18,9 +18,12 @@ Implemented:
 - GoBrush-style heightmap brushes (`/gb size|intensity|brush|toggle|...`);
 - plot claims, members and the full PlotSquared 7.x flag catalog with clearer
   canonical names (`/plot claim`, `/plot flag ...`);
-- a generated plot world (`crythst_creative:plot`) using Crythst's worldgen
-  abstraction (`crythst:simple` + `crythst_creative:plots`), with
-  `/plot world`, `/plot auto` and `/plot claim`;
+- a PlotSquared Classic-layout plot world (`crythst_creative:plot`) using
+  Crythst's worldgen abstraction (`crythst:simple` + `crythst_creative:plots`),
+  with PlotSquared defaults (42/7 grid, Y=62, bedrock, quartz roads, wall
+  stripes) plus `/plot world`, `/plot auto` and `/plot claim`;
+- plot world-property flags: forced time, weather, game mode and flight, with
+  restoration on leave;
 - dimension allowlist: overworld and the plot world are enabled by default; the
   Nether and End are opt-in (`/creative dimensions add minecraft:the_nether`);
 - config through Crythst's `ConfigFile` API

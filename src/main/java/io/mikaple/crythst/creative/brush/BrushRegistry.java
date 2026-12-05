@@ -23,6 +23,9 @@ public final class BrushRegistry {
         register(new OverlayBrush(true), "under", "underlay");
         register(new ErodeBrush(false), "e", "erode");
         register(new ErodeBrush(true), "melt");
+        register(new SplatterBrush(), "splatter", "sb", "sd", "sv", "svd", "sover");
+        register(new DrainBrush(), "drain", "dr");
+        register(new SnowBrush(), "snow");
     }
 
     private BrushRegistry() {

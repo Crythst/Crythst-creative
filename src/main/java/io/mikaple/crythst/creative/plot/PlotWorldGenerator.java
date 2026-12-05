@@ -16,50 +16,63 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.Objects;
 
 /**
- * Plot grid generator registered as {@code crythst_creative:plots} and used by
- * a dimension that references {@code crythst:simple}.
+ * PlotSquared Classic-compatible grid generator.
  *
- * <p>Layout: {@code plot_size} square plots separated by {@code road_width}
- * roads. Plot floors are one block above the road. Walls are opt-in via
- * {@code wall_height}.</p>
+ * <p>Layout per cell ({@code plotSize + roadWidth}): road strip, wall stripe,
+ * plot interior, wall stripe, road strip. Defaults match PlotSquared 7.x:
+ * plot.size 42, road.width 7, plot.height 62, road.height 62, wall.height 62,
+ * bedrock enabled, stone plot filling, grass plot floor, quartz road and stone
+ * slab wall top.</p>
  */
 public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrainSampler {
     public static final String KEY_PLOT_SIZE = "plot_size";
     public static final String KEY_ROAD_WIDTH = "road_width";
-    public static final String KEY_FLOOR_Y = "floor_y";
-    public static final String KEY_ROAD_Y = "road_y";
+    public static final String KEY_PLOT_HEIGHT = "plot_height";
+    public static final String KEY_ROAD_HEIGHT = "road_height";
     public static final String KEY_WALL_HEIGHT = "wall_height";
-    public static final String KEY_BASE_BLOCK = "base_block";
-    public static final String KEY_FILLER_BLOCK = "filler_block";
-    public static final String KEY_FLOOR_BLOCK = "floor_block";
-    public static final String KEY_ROAD_BLOCK = "road_block";
+    public static final String KEY_PLOT_BEDROCK = "plot_bedrock";
+    public static final String KEY_PLACE_TOP_BLOCK = "place_top_block";
+    public static final String KEY_PLOT_FILLING = "plot_filling_block";
+    public static final String KEY_PLOT_FLOOR = "plot_floor_block";
+    public static final String KEY_WALL_FILLING = "wall_filling_block";
     public static final String KEY_WALL_BLOCK = "wall_block";
+    public static final String KEY_CLAIMED_WALL_BLOCK = "claimed_wall_block";
+    public static final String KEY_ROAD_BLOCK = "road_block";
+    public static final String KEY_BIOME = "biome";
+    public static final String KEY_PLOT_SCHEMATIC = "plot_schematic";
+    public static final String KEY_ROAD_SCHEMATIC = "road_schematic";
 
     public static final WorldGenFactory FACTORY = (id, settings, biomeSource, seed) ->
             fromSettings(settings);
 
     private final int plotSize;
     private final int roadWidth;
-    private final int floorY;
-    private final int roadY;
+    private final int plotHeight;
+    private final int roadHeight;
     private final int wallHeight;
-    private final BlockState baseBlock;
-    private final BlockState fillerBlock;
-    private final BlockState floorBlock;
-    private final BlockState roadBlock;
-    private final BlockState wallBlock;
+    private final boolean plotBedrock;
+    private final boolean placeTopBlock;
+    private final BlockState plotFilling;
+    private final BlockState plotFloor;
+    private final BlockState wallFilling;
+    private final BlockState wallTop;
+    private final BlockState claimedWall;
+    private final BlockState road;
 
     private PlotWorldGenerator(Settings settings) {
         this.plotSize = settings.plotSize;
         this.roadWidth = settings.roadWidth;
-        this.floorY = settings.floorY;
-        this.roadY = settings.roadY;
+        this.plotHeight = settings.plotHeight;
+        this.roadHeight = settings.roadHeight;
         this.wallHeight = settings.wallHeight;
-        this.baseBlock = settings.baseBlock;
-        this.fillerBlock = settings.fillerBlock;
-        this.floorBlock = settings.floorBlock;
-        this.roadBlock = settings.roadBlock;
-        this.wallBlock = settings.wallBlock;
+        this.plotBedrock = settings.plotBedrock;
+        this.placeTopBlock = settings.placeTopBlock;
+        this.plotFilling = settings.plotFilling;
+        this.plotFloor = settings.plotFloor;
+        this.wallFilling = settings.wallFilling;
+        this.wallTop = settings.wallTop;
+        this.claimedWall = settings.claimedWall;
+        this.road = settings.road;
     }
 
     public static PlotWorldGenerator fromSettings(WorldGenSettings settings) {
@@ -71,18 +84,20 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
                                                 WorldGenSettings settings) {
         Objects.requireNonNull(defaults, "defaults");
         Objects.requireNonNull(settings, "settings");
-        final int floor = settings.getInt(KEY_FLOOR_Y, defaults.floorY);
         final Settings resolved = new Settings(
                 settings.getInt(KEY_PLOT_SIZE, defaults.plotSize),
                 settings.getInt(KEY_ROAD_WIDTH, defaults.roadWidth),
-                floor,
-                Math.min(settings.getInt(KEY_ROAD_Y, defaults.roadY), floor - 1),
+                settings.getInt(KEY_PLOT_HEIGHT, defaults.plotHeight),
+                settings.getInt(KEY_ROAD_HEIGHT, defaults.roadHeight),
                 settings.getInt(KEY_WALL_HEIGHT, defaults.wallHeight),
-                block(settings.getString(KEY_BASE_BLOCK, defaults.baseBlock)),
-                block(settings.getString(KEY_FILLER_BLOCK, defaults.fillerBlock)),
-                block(settings.getString(KEY_FLOOR_BLOCK, defaults.floorBlock)),
-                block(settings.getString(KEY_ROAD_BLOCK, defaults.roadBlock)),
-                block(settings.getString(KEY_WALL_BLOCK, defaults.wallBlock)));
+                settings.getBoolean(KEY_PLOT_BEDROCK, defaults.plotBedrock),
+                settings.getBoolean(KEY_PLACE_TOP_BLOCK, defaults.placeTopBlock),
+                block(settings.getString(KEY_PLOT_FILLING, defaults.plotFillingBlock)),
+                block(settings.getString(KEY_PLOT_FLOOR, defaults.plotFloorBlock)),
+                block(settings.getString(KEY_WALL_FILLING, defaults.wallFillingBlock)),
+                block(settings.getString(KEY_WALL_BLOCK, defaults.wallBlock)),
+                block(settings.getString(KEY_CLAIMED_WALL_BLOCK, defaults.claimedWallBlock)),
+                block(settings.getString(KEY_ROAD_BLOCK, defaults.roadBlock)));
         return new PlotWorldGenerator(resolved);
     }
 
@@ -91,34 +106,38 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         final int cellSize = plotSize + roadWidth;
         final int minY = context.minY();
         final int maxY = context.maxY();
+        final int startY = plotBedrock ? minY + 1 : minY;
+        // Use a local layout view with the resolved generator values.
+        final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
+        final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
+
         for (int localZ = 0; localZ < 16; localZ++) {
             for (int localX = 0; localX < 16; localX++) {
                 final int worldX = context.minBlockX() + localX;
                 final int worldZ = context.minBlockZ() + localZ;
-                final int localCellX = Math.floorMod(worldX, cellSize);
-                final int localCellZ = Math.floorMod(worldZ, cellSize);
-                final boolean road = localCellX >= plotSize || localCellZ >= plotSize;
-                final int surfaceY = road ? roadY : floorY;
-                final int fillerBottom = Math.max(minY, surfaceY - 3);
+                final int cellX = Math.floorMod(worldX, cellSize);
+                final int cellZ = Math.floorMod(worldZ, cellSize);
+                final boolean roadCell = roadWidth != 0 && (cellX < lower || cellX > upper
+                        || cellZ < lower || cellZ > upper);
+                final boolean wallCell = roadWidth != 0 && !roadCell
+                        && (cellX == lower || cellX == upper || cellZ == lower || cellZ == upper);
 
-                for (int y = minY; y <= maxY; y++) {
-                    if (y > surfaceY) {
-                        context.setBlock(localX, y, localZ, Blocks.AIR.defaultBlockState());
-                    } else if (y == surfaceY) {
-                        context.setBlock(localX, y, localZ, road ? roadBlock : floorBlock);
-                    } else if (y >= fillerBottom) {
-                        context.setBlock(localX, y, localZ, fillerBlock);
-                    } else {
-                        context.setBlock(localX, y, localZ, baseBlock);
-                    }
+                if (plotBedrock && minY >= context.minY() && minY <= context.maxY()) {
+                    context.setBlock(localX, minY, localZ, Blocks.BEDROCK.defaultBlockState());
                 }
 
-                if (!road && wallHeight > 0
-                        && (localCellX == 0 || localCellX == plotSize - 1
-                        || localCellZ == 0 || localCellZ == plotSize - 1)) {
-                    for (int i = 1; i <= wallHeight; i++) {
-                        context.setBlock(localX, floorY + i, localZ, wallBlock);
-                    }
+                final int top = roadCell ? roadHeight : wallCell ? wallHeight
+                        : plotHeight;
+                final int fillTop = roadCell ? roadHeight
+                        : wallCell ? wallHeight : plotHeight - 1;
+                final BlockState fill = roadCell ? road : wallCell ? wallFilling : plotFilling;
+                for (int y = Math.max(startY, minY); y <= Math.min(fillTop, maxY); y++) {
+                    context.setBlock(localX, y, localZ, fill);
+                }
+                if (wallCell && placeTopBlock && wallHeight + 1 <= maxY) {
+                    context.setBlock(localX, wallHeight + 1, localZ, wallTop);
+                } else if (!roadCell && !wallCell && plotHeight <= maxY) {
+                    context.setBlock(localX, plotHeight, localZ, plotFloor);
                 }
             }
         }
@@ -127,25 +146,42 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
     @Override
     public int surfaceHeightAt(long seed, int blockX, int blockZ) {
         final int cellSize = plotSize + roadWidth;
-        final int localX = Math.floorMod(blockX, cellSize);
-        final int localZ = Math.floorMod(blockZ, cellSize);
-        return (localX >= plotSize || localZ >= plotSize) ? roadY : floorY;
+        final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
+        final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
+        final int x = Math.floorMod(blockX, cellSize);
+        final int z = Math.floorMod(blockZ, cellSize);
+        final boolean road = roadWidth != 0 && (x < lower || x > upper || z < lower || z > upper);
+        final boolean wall = roadWidth != 0 && !road
+                && (x == lower || x == upper || z == lower || z == upper);
+        return road ? roadHeight : wall ? wallHeight + (placeTopBlock ? 1 : 0) : plotHeight;
     }
 
     @Override
     public BlockState blockAt(long seed, int blockX, int blockZ, int blockY) {
         final int cellSize = plotSize + roadWidth;
-        final int localX = Math.floorMod(blockX, cellSize);
-        final int localZ = Math.floorMod(blockZ, cellSize);
-        final boolean road = localX >= plotSize || localZ >= plotSize;
-        final int surfaceY = road ? roadY : floorY;
-        if (blockY > surfaceY) {
+        final int lower = roadWidth == 0 ? 0 : (int) Math.floor(roadWidth / 2.0);
+        final int upper = roadWidth == 0 ? plotSize + 1 : lower + plotSize + 1;
+        final int x = Math.floorMod(blockX, cellSize);
+        final int z = Math.floorMod(blockZ, cellSize);
+        final boolean road = roadWidth != 0 && (x < lower || x > upper || z < lower || z > upper);
+        final boolean wall = roadWidth != 0 && !road
+                && (x == lower || x == upper || z == lower || z == upper);
+        if (road) {
+            return blockY <= roadHeight ? this.road : Blocks.AIR.defaultBlockState();
+        }
+        if (wall) {
+            if (blockY <= wallHeight) {
+                return wallFilling;
+            }
+            if (placeTopBlock && blockY == wallHeight + 1) {
+                return wallTop;
+            }
             return Blocks.AIR.defaultBlockState();
         }
-        if (blockY == surfaceY) {
-            return road ? roadBlock : floorBlock;
+        if (blockY < plotHeight) {
+            return plotFilling;
         }
-        return blockY >= surfaceY - 3 ? fillerBlock : baseBlock;
+        return blockY == plotHeight ? plotFloor : Blocks.AIR.defaultBlockState();
     }
 
     private static BlockState block(String id) {
@@ -158,9 +194,10 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
                 .orElseThrow(() -> new IllegalArgumentException("Unknown block id: " + id));
     }
 
-    private record Settings(int plotSize, int roadWidth, int floorY, int roadY,
-                            int wallHeight, BlockState baseBlock, BlockState fillerBlock,
-                            BlockState floorBlock, BlockState roadBlock, BlockState wallBlock) {
+    private record Settings(int plotSize, int roadWidth, int plotHeight, int roadHeight,
+                            int wallHeight, boolean plotBedrock, boolean placeTopBlock,
+                            BlockState plotFilling, BlockState plotFloor, BlockState wallFilling,
+                            BlockState wallTop, BlockState claimedWall, BlockState road) {
         private Settings {
             if (plotSize < 16) {
                 throw new IllegalArgumentException("plot_size must be at least 16: " + plotSize);
@@ -168,8 +205,9 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
             if (roadWidth < 0) {
                 throw new IllegalArgumentException("road_width must not be negative: " + roadWidth);
             }
-            if (floorY <= roadY) {
-                throw new IllegalArgumentException("floor_y must be above road_y");
+            if (plotHeight < roadHeight - 128 || plotHeight > roadHeight + 128) {
+                // PlotSquared allows separate heights but keeps them near each other.
+                throw new IllegalArgumentException("plot_height is too far from road_height");
             }
             if (wallHeight < 0) {
                 throw new IllegalArgumentException("wall_height must not be negative");

@@ -33,6 +33,31 @@ public final class PlotWorld {
         return settings.plotSize + settings.roadWidth;
     }
 
+    public static int pathLower(CreativeConfig.PlotWorld settings) {
+        return settings.roadWidth == 0 ? 0 : (int) Math.floor(settings.roadWidth / 2.0);
+    }
+
+    public static int pathUpper(CreativeConfig.PlotWorld settings) {
+        return settings.roadWidth == 0 ? settings.plotSize + 1
+                : pathLower(settings) + settings.plotSize + 1;
+    }
+
+    public static Kind kindAt(int localX, int localZ, CreativeConfig.PlotWorld settings) {
+        if (settings.roadWidth == 0) {
+            return Kind.PLOT;
+        }
+        final int lower = pathLower(settings);
+        final int upper = pathUpper(settings);
+        final boolean roadX = localX < lower || localX > upper;
+        final boolean roadZ = localZ < lower || localZ > upper;
+        if (roadX || roadZ) {
+            return Kind.ROAD;
+        }
+        final boolean wallX = localX == lower || localX == upper;
+        final boolean wallZ = localZ == lower || localZ == upper;
+        return wallX || wallZ ? Kind.WALL : Kind.PLOT;
+    }
+
     public static Cell cellAt(int blockX, int blockZ) {
         return cellAt(blockX, blockZ, settings());
     }
@@ -43,27 +68,61 @@ public final class PlotWorld {
         final int cellZ = Math.floorDiv(blockZ, size);
         final int localX = Math.floorMod(blockX, size);
         final int localZ = Math.floorMod(blockZ, size);
-        final boolean road = localX >= settings.plotSize || localZ >= settings.plotSize;
-        return new Cell(cellX, cellZ, road);
+        return new Cell(cellX, cellZ, kindAt(localX, localZ, settings) == Kind.ROAD);
     }
 
     /** Inclusive plot bounds for a cell. */
     public static io.mikaple.crythst.api.world.RegionBounds bounds(Cell cell) {
         final CreativeConfig.PlotWorld settings = settings();
         final int size = cellSize(settings);
-        final int minX = cell.x() * size;
-        final int minZ = cell.z() * size;
+        final int minX = cell.x() * size + pathLower(settings);
+        final int minZ = cell.z() * size + pathLower(settings);
         return new io.mikaple.crythst.api.world.RegionBounds(
-                minX, minZ, minX + settings.plotSize - 1, minZ + settings.plotSize - 1,
-                settings.floorY, settings.floorY + settings.wallHeight + 1);
+                minX + 1, minZ + 1,
+                minX + settings.plotSize, minZ + settings.plotSize,
+                settings.plotHeight, settings.plotHeight + 1);
     }
 
     public static BlockPos home(Cell cell) {
         final CreativeConfig.PlotWorld settings = settings();
         final int size = cellSize(settings);
-        return new BlockPos(cell.x() * size + settings.plotSize / 2,
-                settings.floorY + 1 + settings.wallHeight,
-                cell.z() * size + settings.plotSize / 2);
+        final int local = pathLower(settings) + 1 + (settings.plotSize - 1) / 2;
+        return new BlockPos(cell.x() * size + local, settings.plotHeight + 1,
+                cell.z() * size + local);
+    }
+
+    public enum Kind {
+        PLOT, WALL, ROAD
+    }
+
+    public static net.minecraft.world.level.block.state.BlockState blockState(String id) {
+        final Identifier location = Identifier.tryParse(id);
+        if (location == null) {
+            return net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        }
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(location)
+                .map(net.minecraft.world.level.block.Block::defaultBlockState)
+                .orElse(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+    }
+
+    /** Wall-top positions surrounding a claimed plot interior. */
+    public static java.util.List<BlockPos> wallTopPositions(
+            io.mikaple.crythst.api.world.RegionBounds bounds, CreativeConfig.PlotWorld settings) {
+        final java.util.List<BlockPos> positions = new java.util.ArrayList<>();
+        final int y = settings.wallHeight + 1;
+        final int minX = bounds.west() - 1;
+        final int maxX = bounds.east() + 1;
+        final int minZ = bounds.north() - 1;
+        final int maxZ = bounds.south() + 1;
+        for (int x = minX; x <= maxX; x++) {
+            positions.add(new BlockPos(x, y, minZ));
+            positions.add(new BlockPos(x, y, maxZ));
+        }
+        for (int z = minZ + 1; z < maxZ; z++) {
+            positions.add(new BlockPos(minX, y, z));
+            positions.add(new BlockPos(maxX, y, z));
+        }
+        return positions;
     }
 
     public record Cell(int x, int z, boolean road) {

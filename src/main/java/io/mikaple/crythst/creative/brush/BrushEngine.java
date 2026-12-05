@@ -46,7 +46,7 @@ public final class BrushEngine {
                     level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK));
             mask = mask == null ? global : mask.and(global);
         }
-        final boolean erasing = brush.id().equals("erode");
+        final boolean erasing = brush.id().equals("erode") || brush.id().equals("drain");
         final BlockPattern effectivePattern = erasing
                 ? BlockPattern.of(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState())
                 : pattern;

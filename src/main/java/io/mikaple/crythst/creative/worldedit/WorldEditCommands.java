@@ -62,6 +62,8 @@ public final class WorldEditCommands {
             "wand", "pos1", "pos2", "hpos1", "hpos2", "sel",
             "set", "replace", "walls", "faces", "outline", "line",
             "sphere", "hsphere", "cyl", "hcyl", "cone",
+            "overlay", "lay", "center", "pyramid", "hpyramid", "naturalize", "hollow",
+            "move", "stack",
             "copy", "cut", "paste", "rotate", "flip", "undo", "redo", "clear",
             "size", "count", "distr", "expand", "contract", "shift", "outset", "inset",
             "up", "ceil", "thru", "jumpto", "help");
@@ -86,6 +88,15 @@ public final class WorldEditCommands {
                 .then(shape("faces", ShapeKind.FACES))
                 .then(shape("outline", ShapeKind.OUTLINE))
                 .then(line())
+                .then(overlay())
+                .then(lay())
+                .then(center())
+                .then(pyramid("pyramid", false))
+                .then(pyramid("hpyramid", true))
+                .then(naturalize())
+                .then(hollow())
+                .then(move())
+                .then(stack())
                 .then(sphere("sphere", false))
                 .then(sphere("hsphere", true))
                 .then(cylinder("cyl", false))
@@ -243,6 +254,64 @@ public final class WorldEditCommands {
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
                         .suggests(CommandSuggestions::pattern)
                         .executes(WorldEditCommands::line));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> overlay() {
+        return Commands.literal("overlay")
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::pattern)
+                        .executes(WorldEditCommands::overlay));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> lay() {
+        return Commands.literal("lay")
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::pattern)
+                        .executes(WorldEditCommands::overlay));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> center() {
+        return Commands.literal("center")
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::pattern)
+                        .executes(WorldEditCommands::center));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> pyramid(String name, boolean hollow) {
+        return Commands.literal(name)
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::pattern)
+                        .then(Commands.argument("size", IntegerArgumentType.integer(1))
+                                .executes(context -> pyramid(context, hollow,
+                                        IntegerArgumentType.getInteger(context, "size")))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> naturalize() {
+        return Commands.literal("naturalize").executes(WorldEditCommands::naturalize);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> hollow() {
+        return Commands.literal("hollow")
+                .executes(WorldEditCommands::hollow)
+                .then(Commands.argument("pattern", CreativeTokenArgument.token())
+                        .suggests(CommandSuggestions::pattern)
+                        .executes(WorldEditCommands::hollow));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> move() {
+        return Commands.literal("move")
+                .then(Commands.argument("amount", IntegerArgumentType.integer())
+                        .executes(context -> move(context, "me"))
+                        .then(Commands.argument("direction", StringArgumentType.word())
+                                .executes(context -> move(context, "direction"))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> stack() {
+        return Commands.literal("stack")
+                .then(Commands.argument("count", IntegerArgumentType.integer(1))
+                        .executes(context -> stack(context, "me"))
+                        .then(Commands.argument("direction", StringArgumentType.word())
+                                .executes(context -> stack(context, "direction"))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> sphere(String name, boolean hollow) {
@@ -464,6 +533,182 @@ public final class WorldEditCommands {
                 pattern, null, MAX_VOLUME, "cone");
         report(context, result);
         return 1;
+    }
+
+    private static int overlay(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        final List<BlockPos> positions = new ArrayList<>();
+        final ServerLevel level = CommandSupport.level(context);
+        for (int x = selection.minX(); x <= selection.maxX(); x++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int y = selection.maxY(); y >= selection.minY(); y--) {
+                    final BlockPos pos = new BlockPos(x, y, z);
+                    if (!level.getBlockState(pos).isAir()) {
+                        positions.add(pos);
+                        break;
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), level, positions, pattern, null,
+                MAX_VOLUME, "overlay");
+        report(context, result);
+        return 1;
+    }
+
+    private static int center(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        final BlockPos center = new BlockPos(
+                (selection.minX() + selection.maxX()) / 2,
+                (selection.minY() + selection.maxY()) / 2,
+                (selection.minZ() + selection.maxZ()) / 2);
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), CommandSupport.level(context), List.of(center),
+                pattern, null, 1, "center");
+        report(context, result);
+        return 1;
+    }
+
+    private static int pyramid(CommandContext<CommandSourceStack> context, boolean hollow,
+                               int size) throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final BlockPattern pattern = CommandSupport.pattern(context, "pattern");
+        final List<BlockPos> positions = new ArrayList<>();
+        final BlockPos center = player.blockPosition();
+        Shapes.pyramid(center.getX(), center.getY(), center.getZ(), size, hollow, (x, y, z) -> {
+            if (positions.size() >= MAX_VOLUME) {
+                return false;
+            }
+            positions.add(new BlockPos(x, y, z));
+            return true;
+        });
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), CommandSupport.level(context), positions,
+                pattern, null, MAX_VOLUME, hollow ? "hpyramid" : "pyramid");
+        report(context, result);
+        return 1;
+    }
+
+    private static int naturalize(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final ServerLevel level = CommandSupport.level(context);
+        final List<io.mikaple.crythst.api.world.BlockChange> changes = new ArrayList<>();
+        for (int x = selection.minX(); x <= selection.maxX(); x++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int y = selection.minY(); y <= selection.maxY(); y++) {
+                    final BlockPos pos = new BlockPos(x, y, z);
+                    if (level.getBlockState(pos).isAir()) {
+                        continue;
+                    }
+                    final int fromTop = selection.maxY() - y;
+                    final BlockState state = fromTop <= 2
+                            ? Blocks.DIRT.defaultBlockState()
+                            : Blocks.STONE.defaultBlockState();
+                    changes.add(io.mikaple.crythst.api.world.BlockChange.of(pos, state));
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyChanges(
+                CommandSupport.session(context), level, changes, changes.size(), 0, false,
+                "naturalize");
+        report(context, result);
+        return 1;
+    }
+
+    private static int hollow(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final List<BlockPos> positions = new ArrayList<>();
+        final boolean hasPattern = context.getNodes().stream()
+                .anyMatch(node -> node.getNode().getName().equals("pattern"));
+        final BlockPattern pattern = hasPattern
+                ? CommandSupport.pattern(context, "pattern")
+                : BlockPattern.of(Blocks.AIR.defaultBlockState());
+        for (int y = selection.minY(); y <= selection.maxY(); y++) {
+            for (int z = selection.minZ(); z <= selection.maxZ(); z++) {
+                for (int x = selection.minX(); x <= selection.maxX(); x++) {
+                    final boolean shell = x == selection.minX() || x == selection.maxX()
+                            || y == selection.minY() || y == selection.maxY()
+                            || z == selection.minZ() || z == selection.maxZ();
+                    if (!shell) {
+                        positions.add(new BlockPos(x, y, z));
+                    }
+                }
+            }
+        }
+        final EditEngine.Result result = EditEngine.applyPositions(
+                CommandSupport.session(context), CommandSupport.level(context), positions,
+                pattern, null, MAX_VOLUME, "hollow");
+        report(context, result);
+        return 1;
+    }
+
+    private static int move(CommandContext<CommandSourceStack> context, String directionName)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final ServerLevel level = CommandSupport.level(context);
+        final BlockPos offset = directionOffset(context, directionName,
+                IntegerArgumentType.getInteger(context, "amount"));
+        final io.mikaple.crythst.integration.minecraft.world.RegionSnapshot snapshot =
+                io.mikaple.crythst.integration.minecraft.world.RegionSnapshot.capture(
+                        level, selection.bounds(), true);
+        final Clipboard clipboard = new Clipboard(level.dimension(), snapshot, selection.min());
+        EditEngine.applyPositions(CommandSupport.session(context), level,
+                collect(selection, false), BlockPattern.of(Blocks.AIR.defaultBlockState()),
+                null, MAX_VOLUME, "move clear");
+        final List<io.mikaple.crythst.api.world.BlockChange> changes =
+                clipboard.pasteChanges(selection.min().offset(offset), true);
+        final EditEngine.Result result = EditEngine.applyChanges(
+                CommandSupport.session(context), level, changes, changes.size(), 0, false,
+                "move");
+        report(context, result);
+        return 1;
+    }
+
+    private static int stack(CommandContext<CommandSourceStack> context, String directionName)
+            throws CommandSyntaxException {
+        final Selection selection = CommandSupport.selection(context);
+        final ServerLevel level = CommandSupport.level(context);
+        final int count = IntegerArgumentType.getInteger(context, "count");
+        final BlockPos step = directionOffset(context, directionName, 1);
+        final io.mikaple.crythst.integration.minecraft.world.RegionSnapshot snapshot =
+                io.mikaple.crythst.integration.minecraft.world.RegionSnapshot.capture(
+                        level, selection.bounds(), true);
+        final Clipboard clipboard = new Clipboard(level.dimension(), snapshot, selection.min());
+        final List<io.mikaple.crythst.api.world.BlockChange> changes = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            changes.addAll(clipboard.pasteChanges(
+                    selection.min().offset(step.getX() * i, step.getY() * i, step.getZ() * i),
+                    true));
+        }
+        final EditEngine.Result result = EditEngine.applyChanges(
+                CommandSupport.session(context), level, changes, changes.size(), 0, false,
+                "stack");
+        report(context, result);
+        return 1;
+    }
+
+    private static BlockPos directionOffset(CommandContext<CommandSourceStack> context,
+                                            String directionName, int amount)
+            throws CommandSyntaxException {
+        final String token = directionName.equals("me") || directionName.equals("direction")
+                ? CommandSupport.player(context).getDirection().getName()
+                : CommandSupport.lower(context, directionName);
+        final Direction direction = parseDirection(token, CommandSupport.player(context));
+        return switch (direction) {
+            case UP -> new BlockPos(0, amount, 0);
+            case DOWN -> new BlockPos(0, -amount, 0);
+            case NORTH -> new BlockPos(0, 0, -amount);
+            case SOUTH -> new BlockPos(0, 0, amount);
+            case WEST -> new BlockPos(-amount, 0, 0);
+            case EAST -> new BlockPos(amount, 0, 0);
+        };
     }
 
     private static int copy(CommandContext<CommandSourceStack> context)
