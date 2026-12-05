@@ -116,4 +116,5 @@ Every port shares `core/`: one selection type, one pattern parser, one mask
 parser, one shape generator, one edit/history path, one command/permission
 layer. A feature module only adds syntax and semantics; it must not add a
 second block writer or duplicate brush bookkeeping. See
-`docs/ARCHITECTURE.md` and `docs/PLOT-FLAGS.md`.
+`docs/ARCHITECTURE.md` and `docs/PLOT-FLAGS.md`. Remaining plugin gaps are
+tracked in [TODO.md](TODO.md).
