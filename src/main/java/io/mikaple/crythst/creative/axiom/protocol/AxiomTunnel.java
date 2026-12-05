@@ -59,6 +59,25 @@ public final class AxiomTunnel {
         }
     }
 
+    /** Parses the inner tunnel envelope; package-visible for protocol tests. */
+    public static Decoded decodeInner(byte[] packet, int maximumSize) throws IOException {
+        final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(packet));
+        final Identifier packetId = buffer.readIdentifier();
+        final int uncompressedSize = buffer.readInt();
+        final int flags = buffer.readByte() & 0xFF;
+        final byte[] payload = new byte[buffer.readableBytes()];
+        buffer.readBytes(payload);
+        if (uncompressedSize < 0 || uncompressedSize > maximumSize) {
+            throw new IOException("Tunnel payload exceeds " + maximumSize);
+        }
+        final byte[] decoded = (flags & COMPRESSED) != 0
+                ? AxiomZstd.decompress(payload, uncompressedSize) : payload;
+        return new Decoded(packetId, decoded);
+    }
+
+    public record Decoded(Identifier id, byte[] payload) {
+    }
+
     public static void clear(UUID uuid) {
         BUFFERS.remove(uuid);
     }
@@ -69,17 +88,9 @@ public final class AxiomTunnel {
 
     private static void dispatch(ServerPlayer player, byte[] packet, AxiomConfig config)
             throws IOException {
-        final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(packet));
-        final Identifier packetId = buffer.readIdentifier();
-        final int uncompressedSize = buffer.readInt();
-        final int flags = buffer.readByte() & 0xFF;
-        final byte[] payload = new byte[buffer.readableBytes()];
-        buffer.readBytes(payload);
-        if (uncompressedSize < 0 || uncompressedSize > config.maximumTunnelPacketSize) {
-            throw new IOException("Tunnel payload exceeds " + config.maximumTunnelPacketSize);
-        }
-        final byte[] decoded = (flags & COMPRESSED) != 0
-                ? AxiomZstd.decompress(payload, uncompressedSize) : payload;
+        final Decoded decodedPacket = decodeInner(packet, config.maximumTunnelPacketSize);
+        final Identifier packetId = decodedPacket.id();
+        final byte[] decoded = decodedPacket.payload();
         if (packetId.equals(AxiomPayloads.RawC2S.SET_BUFFER.id())) {
             AxiomBufferHandler.handle(player, decoded);
         } else if (packetId.equals(AxiomPayloads.RawC2S.SET_BLOCK.id())) {
