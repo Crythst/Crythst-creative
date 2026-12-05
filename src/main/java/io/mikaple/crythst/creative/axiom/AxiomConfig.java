@@ -4,6 +4,7 @@ package io.mikaple.crythst.creative.axiom;
 public final class AxiomConfig {
     public boolean enabled = true;
     public boolean requirePermission = true;
+    public boolean defaultPermissions = true;
     public int apiVersion = 10;
     public int blueprintVersion = 2;
     public int tunnelSplitSize = 31_000;

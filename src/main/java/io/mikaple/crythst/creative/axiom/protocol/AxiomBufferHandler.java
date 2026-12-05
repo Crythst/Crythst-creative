@@ -5,6 +5,7 @@ import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.session.CreativeSessions;
+import io.mikaple.crythst.creative.plot.PlotProtection;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -134,6 +135,11 @@ public final class AxiomBufferHandler {
                         final int worldY = section.y * 16 + y;
                         final int worldZ = section.z * 16 + z;
                         if (worldY < minY || worldY > maxY) {
+                            skipped++;
+                            continue;
+                        }
+                        if (!PlotProtection.canModifyBlock(player, level,
+                                new BlockPos(worldX, worldY, worldZ))) {
                             skipped++;
                             continue;
                         }

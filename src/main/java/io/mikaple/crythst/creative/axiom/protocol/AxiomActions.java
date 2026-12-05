@@ -5,6 +5,7 @@ import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
 import io.mikaple.crythst.creative.core.edit.EditEngine;
 import io.mikaple.crythst.creative.core.session.CreativeSessions;
+import io.mikaple.crythst.creative.plot.PlotProtection;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -54,7 +55,8 @@ public final class AxiomActions {
             for (int i = 0; i < count; i++) {
                 final BlockPos pos = buffer.readBlockPos();
                 final BlockState state = Block.BLOCK_STATE_REGISTRY.byIdOrThrow(buffer.readVarInt());
-                if (player.level().isOutsideBuildHeight(pos)) {
+                if (player.level().isOutsideBuildHeight(pos)
+                        || !PlotProtection.canModifyBlock(player, player.level(), pos)) {
                     continue;
                 }
                 changes.add(new BlockChange(pos, state, null, null));

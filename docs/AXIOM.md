@@ -45,6 +45,7 @@ Config: `config/crythst/axiom.json` through Crythst's `ConfigFile` API.
 {
   "enabled": true,
   "requirePermission": true,
+  "defaultPermissions": true,
   "apiVersion": 10,
   "blueprintVersion": 2,
   "tunnelSplitSize": 31000,
@@ -106,7 +107,14 @@ in-game can use Axiom without editing `permissions.json`.
 `axiom.default` is a curated subset, matching AxiomPaper: it grants `use`,
 chunk/build/editor/player/world/capability/tool/builder-tool nodes but not
 `axiom.entity.*`, `axiom.blueprint.*`, `axiom.annotation.*` or
-`axiom.build_dangerous.*`. `axiom.all` / `axiom.*` and OP grant everything.
+`axiom.build_dangerous.*`. Non-OP players receive this subset by default
+(`defaultPermissions: true`). Set `defaultPermissions` to `false` if the
+server wants explicit-only permission nodes. `axiom.all` / `axiom.*` and OP
+grant everything.
+
+Axiom block edits are filtered through plot protection: default users cannot
+edit another player's plot, unclaimed plots, roads or boundary walls. Operators
+and `crythst.creative.plot.bypass` keep full access.
 
 Every Axiom client gets one handshake, even when it lacks `axiom.use`. Such a
 client receives empty restrictions (with `axiom.all` denied) so it can disable

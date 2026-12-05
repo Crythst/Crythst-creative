@@ -28,6 +28,23 @@ public final class PlotProtection {
     private PlotProtection() {
     }
 
+    /** Whether Axiom/command-style edits may change this position for the player. */
+    public static boolean canModifyBlock(ServerPlayer player, Level level, BlockPos pos) {
+        if (PlotPermissions.canBypass(player)) {
+            return true;
+        }
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)
+                || !PlotWorld.isPlotWorld(server)) {
+            return true;
+        }
+        if (PlotWorld.isInfrastructure(server, pos)) {
+            return false;
+        }
+        final Plot plot = PlotManager.get(server).at(pos).orElse(null);
+        return plot != null
+                && plot.canBuild(player.getUUID(), player.getScoreboardName());
+    }
+
     public static InteractionResult useBlock(Player player, Level level, InteractionHand hand,
                                              BlockHitResult hit) {
         if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)

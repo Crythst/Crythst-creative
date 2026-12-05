@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.axiom.protocol;
 
 import io.mikaple.crythst.api.perm.Perms;
+import io.mikaple.crythst.creative.axiom.AxiomConfigs;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -53,16 +54,14 @@ public final class AxiomPermissions {
         }
         // axiom.default is a curated subset, not a global wildcard. In
         // particular it must not silently grant entity/blueprint/annotation
-        // or dangerous permissions.
-        if (Perms.has(player, "axiom.default")) {
-            if (DEFAULT_NODES.contains(normalized)) {
-                return true;
-            }
-            for (String parent : DEFAULT_PARENTS) {
-                if (normalized.startsWith(parent + ".")) {
-                    return true;
-                }
-            }
+        // or dangerous permissions. Non-OP players receive this subset by
+        // default; servers that want explicit-only permissions can set
+        // defaultPermissions=false in axiom.json.
+        if ((AxiomConfigs.get().defaultPermissions || Perms.has(player, "axiom.default"))
+                && (DEFAULT_NODES.contains(normalized)
+                || DEFAULT_PARENTS.stream().anyMatch(parent ->
+                        normalized.startsWith(parent + ".")))) {
+            return true;
         }
         String parent = normalized;
         while (parent.contains(".")) {
