@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -46,6 +47,15 @@ public final class AxiomModule implements CreativeModule {
 
     @Override
     public void initialize() {
+        if (FabricLoader.getInstance().isModLoaded("axiom")) {
+            // The Axiom client jar also contains a server-side implementation
+            // (used by integrated servers). Running our receiver as well would
+            // create two pending handshakes and make the client reply to the
+            // wrong id. Let Axiom handle its own integrated server.
+            CrythstCreative.LOGGER.info(
+                    "Axiom mod present; skipping the Crythst Axiom server bridge");
+            return;
+        }
         PayloadTypeRegistry.serverboundPlay().register(AxiomPayloads.HelloC2S.TYPE,
                 AxiomPayloads.HelloC2S.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(AxiomPayloads.HelloS2C.TYPE,
