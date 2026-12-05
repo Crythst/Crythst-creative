@@ -28,7 +28,8 @@ Implemented:
   villages) so only the configured plot terrain and optional generation
   schematics appear;
 - dimension allowlist: overworld and the plot world are enabled by default; the
-  Nether and End are opt-in (`/creative dimensions add minecraft:the_nether`);
+  Nether and End are opt-in and are **not generated** by default
+  (`/creative dimensions add minecraft:the_nether`);
 - config through Crythst's `ConfigFile` API
   (`config/crythst/creative.json`).
 

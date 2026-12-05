@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ServerLevelGameEventMixin",
-    "CrythstChunkGeneratorMixin"
+    "CrythstChunkGeneratorMixin",
+    "MinecraftServerLevelFilterMixin"
   ],
   "injectors": {
     "defaultRequire": 1

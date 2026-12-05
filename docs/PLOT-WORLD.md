@@ -111,3 +111,25 @@ cancels both biome decoration and structure generation for
 `crythst_creative:plot`. If you intentionally want vanilla decoration, that
 needs a separate opt-in generator; PlotSquared itself also disables decorations
 for its plot worlds.
+
+## Dimension generation
+
+`MinecraftServerLevelFilterMixin` filters `MinecraftServer.createLevels()` by
+the same `enabledDimensions` list used by the creative commands. The default
+config contains only:
+
+```text
+minecraft:overworld
+crythst_creative:plot
+```
+
+so a fresh server does not create or generate `minecraft:the_nether` or
+`minecraft:the_end`. To enable them, add them explicitly:
+
+```text
+/creative dimensions add minecraft:the_nether
+/creative dimensions add minecraft:the_end
+```
+
+or edit `config/crythst/creative.json`. The change applies on the next server
+start.
