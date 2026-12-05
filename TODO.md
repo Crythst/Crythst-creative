@@ -5,6 +5,14 @@ ports are not feature-complete. This file tracks the remaining gaps.
 
 Legend: `[x]` implemented, `[ ]` not implemented, `[~]` partial/simplified.
 
+## Per-plot region tick
+
+- [x] mirror each claimed plot to a persistent Crythst `WorldRegion`
+- [x] `/plot tick on|off|interval|rate|freeze|step|sprint|now`
+- [x] sync regions on server start and remove them on plot deletion
+- [ ] expose region tick settings in plot info/UI
+- [ ] area-wide tick presets
+
 ## PlotSquared
 
 - [ ] `/plot merge` and `/plot unmerge`

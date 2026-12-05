@@ -204,3 +204,25 @@ of it only when:
 
 Normal pistons, roads, boundary walls of other plots and any unclaimed plot
 area remain protected. Set the option to `false` to block the trick entirely.
+
+## Per-plot region ticking
+
+Each claimed plot is mirrored to a persistent Crythst `WorldRegion`
+(`plot.<id>`), so the upper-layer `RegionTickService` can run random chunk
+ticks for just that plot. Region ticking is opt-in and off by default.
+
+```text
+/plot tick                     show current region tick state
+/plot tick on | off            enable/disable automatic random ticks
+/plot tick interval <ticks>    interval between automatic passes
+/plot tick rate <1..10000>     per-region tick rate
+/plot tick freeze | unfreeze   freeze/resume automatic passes
+/plot tick step <ticks>        advance a frozen region explicitly
+/plot tick sprint <ticks>      run extra passes for a number of ticks
+/plot tick now                 run one pass immediately
+```
+
+The region is created on claim, updated when a plot is loaded from saved data,
+and removed when the plot is deleted. `WorldRuntime`/`RegionStore` persist the
+tick settings across restarts; `RegionTickControl` freeze/rate/sprint/step
+state is transient.

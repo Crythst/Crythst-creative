@@ -12,6 +12,7 @@ import io.mikaple.crythst.creative.ezedits.EzEditsModule;
 import io.mikaple.crythst.creative.gobrush.GoBrushModule;
 import io.mikaple.crythst.creative.gopaint.GoPaintModule;
 import io.mikaple.crythst.creative.plot.PlotModule;
+import io.mikaple.crythst.creative.plot.tick.PlotTickModule;
 import io.mikaple.crythst.creative.worldedit.WorldEditModule;
 
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public final class CreativeModules {
             new EzEditsModule(),
             new GoPaintModule(),
             new PlotModule(),
+            new PlotTickModule(),
             new VanillaPermissionsModule()
     );
     private static final List<CreativeModule> INITIALIZED = new ArrayList<>();

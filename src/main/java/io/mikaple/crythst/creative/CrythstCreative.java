@@ -23,6 +23,8 @@ public final class CrythstCreative implements ModInitializer {
     public void onInitialize() {
         // Plot worlds/claim regions use Crythst's chunk-generator abstraction.
         CrythstModules.enable(CrythstModule.WORLDGEN);
+        // Per-plot region ticking uses Crythst's persistent region runtime.
+        CrythstModules.enable(CrythstModule.WORLD_RUNTIME);
         CreativeModules.initialize();
         LOGGER.info("Crythst Creative initialized");
     }
