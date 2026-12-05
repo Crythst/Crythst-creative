@@ -104,6 +104,8 @@ Server operators are detected directly from the server OP list
 (`PlayerList.isOp`) as well as through the permission set, so a player opped
 in-game can use Axiom without editing `permissions.json`.
 
+The client-facing wire name for the default permission root is `axiom.*`
+(Axiom's internal name); `axiom.default` is the server-side permission node.
 `axiom.default` is a curated subset, matching AxiomPaper: it grants `use`,
 chunk/build/editor/player/world/capability/tool/builder-tool nodes but not
 `axiom.entity.*`, `axiom.blueprint.*`, `axiom.annotation.*` or

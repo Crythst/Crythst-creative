@@ -202,7 +202,10 @@ public final class AxiomActions {
         if (all) {
             buffer.writeUtf("axiom.all");
         } else if (!restricted) {
-            buffer.writeUtf("axiom.default");
+            // Axiom's internal name for the DEFAULT permission root is
+            // "axiom.*"; "axiom.default" is only the server-side Lua/Crythst
+            // permission node and is unknown to the client.
+            buffer.writeUtf("axiom.*");
         }
         buffer.writeVarInt(restricted ? 1 : 0);
         if (restricted) {
