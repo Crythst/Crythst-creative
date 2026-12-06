@@ -33,6 +33,10 @@ public final class CreativeConfig {
     public boolean allowHeadlessPistonBoundaryBreak = true;
     /** Keep Crythst physics bodies inside the plot they belong to. */
     public boolean plotPhysicsBounds = true;
+    /** Let non-OP players use /weather and /time (with a cooldown). */
+    public boolean openWeatherTimeCommands = true;
+    /** Per-player cooldown for /weather and /time set/add. */
+    public int weatherTimeCooldownSeconds = 120;
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
@@ -118,6 +122,8 @@ public final class CreativeConfig {
         copy.defaultPermissions = new ArrayList<>(defaultPermissions);
         copy.allowHeadlessPistonBoundaryBreak = allowHeadlessPistonBoundaryBreak;
         copy.plotPhysicsBounds = plotPhysicsBounds;
+        copy.openWeatherTimeCommands = openWeatherTimeCommands;
+        copy.weatherTimeCooldownSeconds = weatherTimeCooldownSeconds;
         final PlotWorld source = plotWorld;
         final PlotWorld target = new PlotWorld();
         target.plotSize = source.plotSize;

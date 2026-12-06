@@ -1,0 +1,60 @@
+package io.mikaple.crythst.creative.essential;
+
+import io.mikaple.crythst.creative.core.CreativeModule;
+import io.mikaple.crythst.creative.core.message.Messages;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Essentials-style utility commands (no economy). */
+public final class EssentialModule implements CreativeModule {
+    @Override
+    public String id() {
+        return "essential";
+    }
+
+    @Override
+    public void initialize() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, selection) ->
+                EssentialCommands.register(dispatcher));
+
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof ServerPlayer player) {
+                EssentialRuntime.recordDeath(player);
+            }
+        });
+
+        int[] ticker = {0};
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (++ticker[0] % 20 == 0) {
+                EssentialRuntime.tick(server);
+            }
+        });
+
+        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> {
+            if (EssentialRuntime.isAfk(sender)) {
+                EssentialRuntime.toggleAfk(sender);
+                if (sender.level().getServer() != null) {
+                    sender.level().getServer().getPlayerList().broadcastSystemMessage(
+                            Messages.info(sender.getScoreboardName()
+                                    + " is no longer AFK"), false);
+                }
+            }
+            return true;
+        });
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            EssentialRuntime.clear(handler.player.getUUID());
+            UtilityCommandGate.clear(handler.player.getUUID());
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            EssentialStore.clear();
+            EssentialRuntime.clearAll();
+            UtilityCommandGate.clearAll();
+        });
+    }
+}

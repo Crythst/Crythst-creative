@@ -163,9 +163,11 @@ public final class PlotCommands {
                                                 RegionTickControl.MAX_RATE))
                                         .executes(PlotCommands::tickRate)))
                         .then(Commands.literal("step")
+                                .executes(context -> tickStep(context, 1))
                                 .then(Commands.literal("stop").executes(PlotCommands::tickStepStop))
                                 .then(Commands.argument("time", TimeArgument.time())
-                                        .executes(PlotCommands::tickStep)))
+                                        .executes(context -> tickStep(context,
+                                                IntegerArgumentType.getInteger(context, "time")))))
                         .then(Commands.literal("sprint")
                                 .then(Commands.literal("stop")
                                         .executes(PlotCommands::tickSprintStop))
@@ -787,7 +789,7 @@ public final class PlotCommands {
         return 1;
     }
 
-    private static int tickStep(CommandContext<CommandSourceStack> context)
+    private static int tickStep(CommandContext<CommandSourceStack> context, int ticks)
             throws CommandSyntaxException {
         final Plot plot = tickPlot(context);
         final ServerPlayer player = CommandSupport.player(context);
@@ -798,7 +800,6 @@ public final class PlotCommands {
             Messages.send(player, Messages.error("The plot tick region is not frozen"));
             return 0;
         }
-        final int ticks = IntegerArgumentType.getInteger(context, "time");
         control.step(ticks);
         runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                 region.tickSettings())));

@@ -214,7 +214,7 @@ ticks for just that plot. Region ticking is opt-in and off by default.
 ```text
 /plot tick [query]             show current region tick state
 /plot tick rate <1..10000>     per-region tick rate
-/plot tick step <time>         advance a frozen region explicitly
+/plot tick step [time]         advance a frozen region (default 1t)
 /plot tick step stop           stop stepping
 /plot tick sprint <time>       run extra passes for a number of ticks
 /plot tick sprint stop         stop sprinting

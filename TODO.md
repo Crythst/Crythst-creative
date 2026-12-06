@@ -237,6 +237,38 @@ Still missing:
 - [ ] real Axiom client integration test
 - [ ] full client permission/restriction edge cases
 
+## Essential
+
+Implemented:
+
+- [x] `/spawn`, `/sethome`, `/home`, `/delhome`, `/homes`
+- [x] `/warp`, `/warps`, `/setwarp`, `/delwarp`
+- [x] `/tpa`, `/tpahere`, `/tpaccept`, `/tpdeny`
+- [x] `/back`
+- [x] `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk`, `/near`
+- [x] open `/weather` and `/time` for players with a 2-minute cooldown
+- [x] persistent homes/warps in `config/crythst/essential.json`
+
+Still missing:
+
+- [ ] kits, mail, nicknames, messaging, economy (economy intentionally skipped)
+- [ ] teleport warmups/cooldowns beyond weather/time
+- [ ] per-command cooldown configuration
+
+## GSit
+
+Implemented:
+
+- [x] right-click stairs/slabs with an empty hand to sit
+- [x] `/sit`, `/lay`, `/spin [speed]`
+- [x] sneak to stand up; spin stops on sneak
+
+Still missing:
+
+- [ ] crawl/bellyflop/ride players
+- [ ] sitting on any block/edge detection
+- [ ] exact client pose parity for all client versions
+
 ## Physics / plot bounds
 
 - [x] constrain dynamic Crythst bodies to their plot

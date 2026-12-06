@@ -27,6 +27,13 @@ Implemented:
   texture/surface/noisegen/deformation/spline and goPaint
   surface-painting commands on top of the shared edit engine;
 - FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
+- Essentials-style utilities: `/spawn`, homes, warps, `/tpa`, `/back`,
+  `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk` and `/near`
+  (no economy or kits);
+- `/weather` and `/time` are open to normal players with a 2-minute
+  per-player cooldown (`openWeatherTimeCommands`, `weatherTimeCooldownSeconds`);
+- GSit-style seating: right-click stairs/slabs to sit, plus `/sit`, `/lay`
+  and `/spin`;
 - `/fly [on|off|status]` always controls personal flight; plot flight and
   gamemode flags switch once on entry, with gamemode bypass enabled by default
   and `/plot gamemode bypass` to opt out or enforce strict re-application;

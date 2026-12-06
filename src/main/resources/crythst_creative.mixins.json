@@ -36,7 +36,8 @@
     "ItemPickupMixin",
     "SculkSensorMixin",
     "LecternMenuMixin",
-    "WeavingEffectMixin"
+    "WeavingEffectMixin",
+    "ArmorStandAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

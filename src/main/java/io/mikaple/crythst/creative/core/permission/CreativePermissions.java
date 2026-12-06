@@ -30,6 +30,10 @@ public final class CreativePermissions {
     public static final String ARCEON = ROOT + ".arceon";
     public static final String EZEDITS = ROOT + ".ezedits";
     public static final String GOPAINT = ROOT + ".gopaint";
+    public static final String ESSENTIAL = ROOT + ".essential";
+    /** Warp management, heal/feed/speed/repair and other staff utilities. */
+    public static final String ESSENTIAL_ADMIN = ESSENTIAL + ".admin";
+    public static final String GSIT = ROOT + ".gsit";
 
     private CreativePermissions() {
     }

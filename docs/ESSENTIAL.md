@@ -1,0 +1,47 @@
+# Essential utilities
+
+Implemented without an economy system.
+
+## Commands
+
+| Command | Notes |
+| --- | --- |
+| `/spawn` | world respawn point |
+| `/sethome [name]` / `/home [name]` / `/delhome <name>` / `/homes` | up to 10 homes, persisted |
+| `/warp <name>` / `/warps` | public warps |
+| `/setwarp <name>` / `/delwarp <name>` | require `crythst.creative.essential.admin` |
+| `/tpa <player>` / `/tpahere <player>` | 60-second requests |
+| `/tpaccept [player]` / `/tpdeny` | accept or reject |
+| `/back` | previous location or death location |
+| `/heal [player]` / `/feed [player]` | admin |
+| `/speed walk|fly <0-10>` | admin |
+| `/repair` | admin; repairs the held item |
+| `/hat` | wear the held item |
+| `/afk [reason]` | clears automatically on chat |
+| `/near [radius]` | nearby players |
+
+Homes and warps are stored in `config/crythst/essential.json` and keep their
+dimension, position and rotation.
+
+## Weather and time
+
+`/weather` and `/time` are opened to normal players by intercepting
+`Commands#performPrefixedCommand`, elevating only that command's source and
+applying a per-player cooldown.
+
+```json
+"openWeatherTimeCommands": true,
+"weatherTimeCooldownSeconds": 120
+```
+
+`/time query` has no cooldown. Staff with
+`crythst.creative.essential.admin` bypass the cooldown.
+
+## GSit
+
+- Right-click the top of stairs or slabs with an empty hand to sit.
+- `/sit` and `/lay` toggle a marker-armour-stand seat.
+- `/spin [speed]` spins in place; `/spin stop` stops.
+- Sneak stands up and stops spinning.
+
+Seats are in-memory and are removed on disconnect, death or server stop.

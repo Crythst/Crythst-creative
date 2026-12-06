@@ -11,6 +11,8 @@ import io.mikaple.crythst.creative.favs.FavsModule;
 import io.mikaple.crythst.creative.ezedits.EzEditsModule;
 import io.mikaple.crythst.creative.gobrush.GoBrushModule;
 import io.mikaple.crythst.creative.gopaint.GoPaintModule;
+import io.mikaple.crythst.creative.essential.EssentialModule;
+import io.mikaple.crythst.creative.gsit.GSitModule;
 import io.mikaple.crythst.creative.plot.PlotModule;
 import io.mikaple.crythst.creative.plot.tick.PlotTickModule;
 import io.mikaple.crythst.creative.worldedit.WorldEditModule;
@@ -40,6 +42,8 @@ public final class CreativeModules {
             new GoPaintModule(),
             new PlotModule(),
             new PlotTickModule(),
+            new EssentialModule(),
+            new GSitModule(),
             new VanillaPermissionsModule()
     );
     private static final List<CreativeModule> INITIALIZED = new ArrayList<>();

@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.core.message.Messages;
+import io.mikaple.crythst.creative.essential.UtilityCommandGate;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
@@ -18,42 +19,40 @@ public abstract class CommandsMixin {
     @Inject(method = "performPrefixedCommand", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$blockPlotCommands(CommandSourceStack source, String command,
                                                    CallbackInfo callback) {
-        if (!(source.getEntity() instanceof ServerPlayer player)
-                || PlotPermissions.canBypass(player)) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        final Plot plot = PlotFlagRules.at(player.level(), player.blockPosition());
-        if (plot == null || PlotFlagRules.member(plot, player)) {
-            return;
-        }
-        final String blocked = plot.flagValue("plot.command.blocklist");
-        if (blocked == null || blocked.isBlank()) {
-            return;
-        }
-        String normalized = command.trim();
-        while (normalized.startsWith("/")) {
-            normalized = normalized.substring(1).trim();
-        }
-        if (normalized.isEmpty()) {
-            return;
-        }
-        final String[] parts = normalized.split("\\s+");
-        for (String entry : blocked.split(",")) {
-            final String token = entry.trim().toLowerCase(java.util.Locale.ROOT);
-            if (token.isEmpty()) {
-                continue;
-            }
-            if (token.contains(" ")) {
-                if (normalized.toLowerCase(java.util.Locale.ROOT).startsWith(token)) {
-                    source.sendFailure(Messages.error("That command is blocked in this plot"));
-                    callback.cancel();
-                    return;
+        if (!PlotPermissions.canBypass(player)) {
+            final Plot plot = PlotFlagRules.at(player.level(), player.blockPosition());
+            if (plot != null && !PlotFlagRules.member(plot, player)) {
+                final String blocked = plot.flagValue("plot.command.blocklist");
+                if (blocked != null && !blocked.isBlank()) {
+                    String normalized = command.trim();
+                    while (normalized.startsWith("/")) {
+                        normalized = normalized.substring(1).trim();
+                    }
+                    if (!normalized.isEmpty()) {
+                        final String[] parts = normalized.split("\\s+");
+                        for (String entry : blocked.split(",")) {
+                            final String token = entry.trim().toLowerCase(java.util.Locale.ROOT);
+                            if (token.isEmpty()) {
+                                continue;
+                            }
+                            if (token.contains(" ")
+                                    ? normalized.toLowerCase(java.util.Locale.ROOT).startsWith(token)
+                                    : parts[0].equalsIgnoreCase(token)) {
+                                source.sendFailure(Messages.error(
+                                        "That command is blocked in this plot"));
+                                callback.cancel();
+                                return;
+                            }
+                        }
+                    }
                 }
-            } else if (parts[0].equalsIgnoreCase(token)) {
-                source.sendFailure(Messages.error("That command is blocked in this plot"));
-                callback.cancel();
-                return;
             }
+        }
+        if (UtilityCommandGate.tryHandle((Commands) (Object) this, source, command)) {
+            callback.cancel();
         }
     }
 }
