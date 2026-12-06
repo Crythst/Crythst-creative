@@ -239,10 +239,9 @@ Still missing:
 
 ## Physics / plot bounds
 
-- [x] clamp dynamic Crythst bodies to the plot they belong to
+- [x] constrain dynamic Crythst bodies to their plot
 - [x] config `plotPhysicsBounds`
-- [~] optional clean API: `PhysicsPipeline.bodies()` + `RigidBodyHandle#aabb()`
-- [ ] native static boundary collider (instead of post-step clamping)
+- [x] native swept `RegionBoundaries` API (no tunneling, loose boxes + structures)
 
 ## Infrastructure / quality
 

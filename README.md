@@ -45,8 +45,8 @@ Implemented:
 - `/plot merge`/`/plot unmerge`, optional claim signs, `/plot set` components
   (floor/wall/road/all/air/main/middle/outline/border/biome) and
   `/plot schematic list|save|saveall|paste`;
-- Crythst physics bodies are clamped to their plot (XZ bounds and outward
-  velocity) through the public post-physics-tick hook;
+- Crythst physics bodies are constrained to their plot through Crythst's
+  native swept region-boundary API (loose boxes and structures);
 - claimed plot boundaries switch to the configured claimed-wall block; roads
   and boundary walls are protected from unauthorised players, mobs and
   explosions, and pistons, TNT, trees, liquids and other cross-boundary effects

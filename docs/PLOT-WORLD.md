@@ -302,37 +302,30 @@ blueprint service and the configured plot schematic directory.
 
 ### Physics bodies inside plots
 
-Crythst physics bodies are kept inside the claimed plot they belong to. The
-integration only uses public Crythst hooks:
+Crythst physics bodies are kept inside the claimed plot they belong to using
+Crythst's native swept region-boundary API:
 
 ```text
-CrythstEvents.registerPostPhysicsTick(...)
-  -> event.physics().physicsWorld().bodies()
-  -> BodyHandle.aabb() / transform / linear velocity
+RegionBoundaries.add(world, RegionBoundaryDef.builder(plot.bounds())...)
 ```
 
-After every fixed substep each dynamic body is matched to a plot by its
-first-seen position. Its AABB is clamped to the plot's XZ bounds and any
-outward linear velocity component is zeroed. Structure bodies are moved with
-`PhysicsStructure#teleport` so the render pose stays in sync; loose boxes use
-the body transform directly. Bodies created outside a claimed plot are not
-constrained; a body that later enters one is adopted and cannot leave.
+Each plot with at least one body gets one boundary. Its `BodyFilter` matches the
+body ids assigned to that plot, so loose boxes and structure bodies share the
+same constraint. Assignment happens once from the body's first-seen position
+and persists until the body is removed or the plot is deleted.
+
+The constraint is continuous: Crythst sweeps the body's previous AABB against
+the plot planes after every fixed step, so a body moving hundreds of blocks in
+one step stops at the first boundary instead of being clamped on the far side.
+The outward velocity component is cancelled at the contact plane.
+
+- Bodies created outside a claimed plot are not constrained.
+- A body that later enters a plot is adopted by it and cannot leave.
+- Only XZ is constrained because plot claims are full-height columns.
+- Bounds changes (merge/unmerge) rebuild the affected boundary automatically.
 
 Disable it with `config/crythst/creative.json`:
 
 ```json
 "plotPhysicsBounds": true
 ```
-
-Limitations:
-
-- clamping runs after each substep, so very fast bodies may visually overshoot
-  for one frame;
-- bodies wider than the plot are skipped to avoid oscillation;
-- only horizontal bounds are enforced because plot claims are full-height
-  columns.
-
-A native collider could be added later, but no extra Crythst API is required
-for the current behaviour. If you want to avoid the low-level
-`physicsWorld().bodies()` call, add a stable `PhysicsPipeline.bodies()` view
-(and `RigidBodyHandle#aabb()`), which would make the same logic pure API.
