@@ -82,12 +82,16 @@ public final class PlotFlagRuntime {
 
     private static String staticKey(ServerPlayer player, Plot plot) {
         final boolean ownerSide = plot.canBuild(player.getUUID(), player.getScoreboardName());
-        return plot.flagValue(ownerSide ? "player.gamemode.owner"
-                        : "player.gamemode.guest")
+        // With bypass enabled (the default) the plot gamemode applies on entry
+        // only, so flag edits do not re-lock players already inside.
+        final String gamemodeKey = PlotPlayerRuntime.gamemodeBypass(player)
+                ? "entry"
+                : plot.flagValue(ownerSide ? "player.gamemode.owner"
+                : "player.gamemode.guest");
+        return gamemodeKey
                 + "|" + plot.flagValue("movement.flight.mode")
                 + "|" + (PlotWorld.isPlotWorld(player.level())
                 ? PlotWorld.settings().worldGamemode : "default")
-                + "|" + PlotPlayerRuntime.gamemodeBypass(player)
                 + "|" + PlotPermissions.canBypass(player);
     }
 
@@ -103,8 +107,7 @@ public final class PlotFlagRuntime {
             gamemode = PlotWorld.settings().worldGamemode;
         }
         boolean gamemodeForced = false;
-        if (!PlotPlayerRuntime.gamemodeBypass(player)
-                && gamemode != null && !gamemode.equals("default")) {
+        if (gamemode != null && !gamemode.equals("default")) {
             final GameType type = GameType.byName(gamemode);
             if (type != null) {
                 gamemodeForced = true;

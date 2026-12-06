@@ -66,7 +66,8 @@ Legend: `[x]` implemented, `[ ]` not implemented, `[~]` partial/simplified.
 - [x] `notify.plot.info.hide` / `plot.meta.description` (shown by `/plot info`)
 - [x] balance-sensitive flags are admin-only (`crythst.creative.plot.flag.admin`),
       never granted by `defaultPermissions`; economy is intentionally not implemented
-- [x] `/fly [on|off|status]` and `/plot gamemode bypass` player opt-outs
+- [x] `/fly [on|off|status]` always available; flight flag applies on entry only
+- [x] `/plot gamemode bypass` defaults to on; gamemode flag applies once on entry
 - [x] `movement.flight.mode` / `player.gamemode.guest` are owner-configurable
 - [ ] world border flags
 - [~] `build.block.instabreak.allow` — deliberately skipped (creative balance)

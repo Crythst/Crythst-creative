@@ -258,6 +258,11 @@ owners, but players can opt out of the lock themselves:
 /plot gamemode bypass     ignore plot gamemode flags until toggled off
 ```
 
-`/fly on` is rejected inside a plot with `movement.flight.mode = false` unless
-the player has plot bypass. `/plot gamemode bypass` does not require an admin
-permission; it only stops the plot from forcing the player's game mode.
+`movement.flight.mode = false` is applied once when the player enters the
+plot: flight is switched off at that moment. `/fly on` is still allowed
+afterwards, so the command always controls the player's own flight.
+
+`player.gamemode.guest` is also applied once on entry. Gamemode bypass is on
+by default: later flag edits do not re-lock players already inside. Run
+`/plot gamemode bypass` to turn the bypass off (strict re-application) or back
+on. `/plot gamemode status` prints the current state.

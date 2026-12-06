@@ -14,9 +14,9 @@ import net.minecraft.world.level.GameType;
 /**
  * {@code /fly [on|off|status]} — lets players control their own flight.
  *
- * <p>Plot owners may set {@code movement.flight.mode} to {@code false} to
- * disable flight for guests; the command respects that flag, while admins with
- * plot bypass can still fly. The command is intentionally not tied to a
+ * <p>Plot owners may set {@code movement.flight.mode}; the flag is applied
+ * once when a player enters the plot. After that {@code /fly} always lets the
+ * player control their own flight. The command is intentionally not tied to a
  * permission node so creative servers work out of the box.</p>
  */
 public final class FlyCommand {
@@ -40,10 +40,6 @@ public final class FlyCommand {
             return 1;
         }
         final boolean enable = value == null ? !player.getAbilities().mayfly : value;
-        if (enable && flightBlocked(player)) {
-            Messages.send(player, Messages.error("Flight is disabled on this plot"));
-            return 0;
-        }
         player.getAbilities().mayfly = enable;
         player.getAbilities().flying = enable;
         player.onUpdateAbilities();
@@ -57,15 +53,5 @@ public final class FlyCommand {
         Messages.send(player, Messages.info("Flight: "
                 + (player.getAbilities().mayfly ? "enabled" : "disabled")));
         return 1;
-    }
-
-    private static boolean flightBlocked(ServerPlayer player) {
-        if (PlotPermissions.canBypass(player)) {
-            return false;
-        }
-        final Plot plot = PlotManager.get(player.level())
-                .at(player.blockPosition()).orElse(null);
-        return plot != null
-                && "false".equals(plot.flagValue("movement.flight.mode"));
     }
 }

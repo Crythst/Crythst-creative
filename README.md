@@ -27,8 +27,9 @@ Implemented:
   texture/surface/noisegen/deformation/spline and goPaint
   surface-painting commands on top of the shared edit engine;
 - FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
-- `/fly [on|off|status]` and `/plot gamemode bypass` for player-controlled
-  flight and game mode while plot flags still apply to guests;
+- `/fly [on|off|status]` always controls personal flight; plot flight and
+  gamemode flags switch once on entry, with gamemode bypass enabled by default
+  and `/plot gamemode bypass` to opt out or enforce strict re-application;
 - plot claims, members and the full PlotSquared 7.x flag catalog with clearer
   canonical names, `en_us`/`zh_cn` translation keys and paginated
   `/plot flag list [category] [page]`;

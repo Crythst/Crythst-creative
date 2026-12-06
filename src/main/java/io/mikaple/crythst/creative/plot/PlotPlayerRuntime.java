@@ -33,7 +33,8 @@ import java.util.UUID;
  */
 public final class PlotPlayerRuntime {
     private static final Map<UUID, State> STATES = new HashMap<>();
-    private static final Set<UUID> GAMEMODE_BYPASS = new HashSet<>();
+    /** Players who explicitly turned the default gamemode bypass off. */
+    private static final Set<UUID> GAMEMODE_FORCE = new HashSet<>();
 
     private PlotPlayerRuntime() {
     }
@@ -101,27 +102,30 @@ public final class PlotPlayerRuntime {
 
     public static void clear(UUID uuid) {
         STATES.remove(uuid);
-        GAMEMODE_BYPASS.remove(uuid);
+        GAMEMODE_FORCE.remove(uuid);
     }
 
     public static void clearAll() {
         STATES.clear();
-        GAMEMODE_BYPASS.clear();
+        GAMEMODE_FORCE.clear();
     }
 
-    /** Toggles the player's opt-out from plot gamemode flags. */
+    /**
+     * Toggles the player's opt-out from plot gamemode flags. Bypass is on by
+     * default; turning it off makes later flag changes re-apply the gamemode.
+     */
     public static boolean toggleGamemodeBypass(ServerPlayer player) {
         final UUID uuid = player.getUUID();
-        if (!GAMEMODE_BYPASS.add(uuid)) {
-            GAMEMODE_BYPASS.remove(uuid);
-            return false;
+        if (GAMEMODE_FORCE.remove(uuid)) {
+            return true;
         }
-        return true;
+        GAMEMODE_FORCE.add(uuid);
+        return false;
     }
 
-    /** Whether plot gamemode flags should leave this player alone. */
+    /** Whether plot gamemode flags may only apply on plot entry. */
     public static boolean gamemodeBypass(ServerPlayer player) {
-        return GAMEMODE_BYPASS.contains(player.getUUID());
+        return !GAMEMODE_FORCE.contains(player.getUUID());
     }
 
     /** Toggles plot chat for the player, returning {@code true} when enabled. */
