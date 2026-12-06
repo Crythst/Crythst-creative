@@ -23,6 +23,7 @@ public final class PlotModule implements CreativeModule {
             FlyCommand.register(dispatcher);
         });
         PlotProtection.register();
+        PlotPhysicsBounds.register();
         int[] ticker = {0};
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             PlotPlayerRuntime.tick(server, server.getPlayerList().getPlayers());
@@ -40,6 +41,7 @@ public final class PlotModule implements CreativeModule {
             PlotManager.clear();
             PlotFlagRuntime.clearAll();
             PlotPlayerRuntime.clearAll();
+            PlotPhysicsBounds.clear();
         });
     }
 }

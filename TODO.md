@@ -237,6 +237,13 @@ Still missing:
 - [ ] real Axiom client integration test
 - [ ] full client permission/restriction edge cases
 
+## Physics / plot bounds
+
+- [x] clamp dynamic Crythst bodies to the plot they belong to
+- [x] config `plotPhysicsBounds`
+- [~] optional clean API: `PhysicsPipeline.bodies()` + `RigidBodyHandle#aabb()`
+- [ ] native static boundary collider (instead of post-step clamping)
+
 ## Infrastructure / quality
 
 - [ ] more integration tests against a real client

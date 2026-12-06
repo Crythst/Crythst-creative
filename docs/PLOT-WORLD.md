@@ -299,3 +299,40 @@ exact plot edge.
 `/plot schematic list`, `/plot schematic save <name>`,
 `/plot schematic saveall` and `/plot schematic paste [name]` use the shared
 blueprint service and the configured plot schematic directory.
+
+### Physics bodies inside plots
+
+Crythst physics bodies are kept inside the claimed plot they belong to. The
+integration only uses public Crythst hooks:
+
+```text
+CrythstEvents.registerPostPhysicsTick(...)
+  -> event.physics().physicsWorld().bodies()
+  -> BodyHandle.aabb() / transform / linear velocity
+```
+
+After every fixed substep each dynamic body is matched to a plot by its
+first-seen position. Its AABB is clamped to the plot's XZ bounds and any
+outward linear velocity component is zeroed. Structure bodies are moved with
+`PhysicsStructure#teleport` so the render pose stays in sync; loose boxes use
+the body transform directly. Bodies created outside a claimed plot are not
+constrained; a body that later enters one is adopted and cannot leave.
+
+Disable it with `config/crythst/creative.json`:
+
+```json
+"plotPhysicsBounds": true
+```
+
+Limitations:
+
+- clamping runs after each substep, so very fast bodies may visually overshoot
+  for one frame;
+- bodies wider than the plot are skipped to avoid oscillation;
+- only horizontal bounds are enforced because plot claims are full-height
+  columns.
+
+A native collider could be added later, but no extra Crythst API is required
+for the current behaviour. If you want to avoid the low-level
+`physicsWorld().bodies()` call, add a stable `PhysicsPipeline.bodies()` view
+(and `RigidBodyHandle#aabb()`), which would make the same logic pure API.

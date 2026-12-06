@@ -31,6 +31,8 @@ public final class CreativeConfig {
             "crythst.creative.gopaint"));
     /** Let headless pistons remove only their own plot's boundary wall. */
     public boolean allowHeadlessPistonBoundaryBreak = true;
+    /** Keep Crythst physics bodies inside the plot they belong to. */
+    public boolean plotPhysicsBounds = true;
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
@@ -115,6 +117,7 @@ public final class CreativeConfig {
         copy.defaultVanillaPermissions = defaultVanillaPermissions;
         copy.defaultPermissions = new ArrayList<>(defaultPermissions);
         copy.allowHeadlessPistonBoundaryBreak = allowHeadlessPistonBoundaryBreak;
+        copy.plotPhysicsBounds = plotPhysicsBounds;
         final PlotWorld source = plotWorld;
         final PlotWorld target = new PlotWorld();
         target.plotSize = source.plotSize;
