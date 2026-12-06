@@ -312,15 +312,19 @@ RegionBoundaries.add(world, RegionBoundaryDef.builder(plot.bounds())...)
 Each plot with at least one body gets one boundary. Its `BodyFilter` matches the
 body ids assigned to that plot, so loose boxes and structure bodies share the
 same constraint. Assignment happens once from the body's first-seen position
-and persists until the body is removed or the plot is deleted.
+and AABB (including a swept AABB for the current fixed step), and persists until
+the body is removed or the plot is deleted. Boundaries are removed as soon as
+the plot has no remaining body, and level unload clears the cached state.
 
 The constraint is continuous: Crythst sweeps the body's previous AABB against
 the plot planes after every fixed step, so a body moving hundreds of blocks in
 one step stops at the first boundary instead of being clamped on the far side.
 The outward velocity component is cancelled at the contact plane.
 
-- Bodies created outside a claimed plot are not constrained.
-- A body that later enters a plot is adopted by it and cannot leave.
+- Bodies entirely outside every claimed plot, with no AABB/swept overlap, are
+  not constrained.
+- A body straddling a plot edge, or crossing a plot entirely within one fixed
+  step, is adopted by that plot and cannot leave.
 - Only XZ is constrained because plot claims are full-height columns.
 - Bounds changes (merge/unmerge) rebuild the affected boundary automatically.
 

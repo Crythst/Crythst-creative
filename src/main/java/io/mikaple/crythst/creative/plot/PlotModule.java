@@ -4,6 +4,7 @@ import io.mikaple.crythst.api.worldgen.WorldGenRegistry;
 import io.mikaple.crythst.creative.core.CreativeModule;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -36,6 +37,10 @@ public final class PlotModule implements CreativeModule {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             PlotFlagRuntime.clear(handler.player.getUUID());
             PlotPlayerRuntime.clear(handler.player.getUUID());
+        });
+        ServerLevelEvents.UNLOAD.register((server, level) -> {
+            PlotPhysicsBounds.evict(level);
+            PlotManager.evict(level);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PlotManager.clear();

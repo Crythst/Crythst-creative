@@ -1,11 +1,13 @@
 package io.mikaple.crythst.creative.plot;
 
 import io.mikaple.crythst.api.world.RegionBounds;
+import io.mikaple.crythst.math.Aabb;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
+import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -30,6 +32,22 @@ class PlotTest {
         assertTrue(plot.contains(new BlockPos(bounds.west(), 1000, bounds.north())));
         assertTrue(plot.contains(new BlockPos(bounds.east(), -1000, bounds.south())));
         assertFalse(plot.contains(new BlockPos(bounds.west() - 1, 100, bounds.north())));
+    }
+
+    @Test
+    void storeFindsPlotOverlappingASweptAabb() {
+        final PlotStore store = new PlotStore();
+        store.create(OVERWORLD, RegionBounds.xzOnly(0, 0, 9, 9),
+                UUID.randomUUID(), "owner");
+
+        assertTrue(store.overlapping(new Aabb(
+                new Vector3d(-1.0, 0.0, -1.0),
+                new Vector3d(1.0, 1.0, 1.0))).isPresent(),
+                "a box straddling the west edge must be adopted");
+        assertFalse(store.overlapping(new Aabb(
+                new Vector3d(10.0, 0.0, 1.0),
+                new Vector3d(12.0, 1.0, 2.0))).isPresent(),
+                "a shared edge is not a positive-area overlap");
     }
 
     @Test

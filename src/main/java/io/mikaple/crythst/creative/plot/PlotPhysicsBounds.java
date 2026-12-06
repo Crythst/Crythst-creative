@@ -7,6 +7,7 @@ import io.mikaple.crythst.api.physics.boundary.RegionBoundary;
 import io.mikaple.crythst.api.physics.boundary.RegionBoundaryDef;
 import io.mikaple.crythst.api.world.RegionBounds;
 import io.mikaple.crythst.creative.core.config.CreativeConfigs;
+import io.mikaple.crythst.math.Aabb;
 import io.mikaple.crythst.physics.body.BodyHandle;
 import io.mikaple.crythst.physics.body.BodyType;
 import io.mikaple.crythst.physics.world.PhysicsWorld;
@@ -16,6 +17,7 @@ import org.joml.Vector3d;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -25,17 +27,19 @@ import java.util.Set;
  *
  * <p>Each plot that owns at least one body gets one {@link RegionBoundary}
  * whose {@code BodyFilter} matches the body ids currently assigned to that
- * plot. Assignment happens once, from the body's position, and survives until
- * the body is removed or the plot is deleted. The boundary sweeps the body's
- * previous AABB against the plot planes, so fast bodies stop at the first
- * boundary instead of being clamped on the far side.</p>
+ * plot. Assignment happens once, from the body's position/AABB, and survives
+ * until the body is removed or the plot is deleted. The boundary sweeps the
+ * body's previous AABB against the plot planes, so fast bodies stop at the
+ * first boundary instead of being clamped on the far side.</p>
  *
  * <p>Bodies created outside any claimed plot stay unconstrained; a body that
- * later enters a plot is adopted by it and cannot leave. Plot bounds are
+ * later enters a plot is adopted by it and cannot leave. Admission also checks
+ * the body's swept AABB for one fixed step, so a very fast body cannot cross a
+ * plot between two position samples without being adopted. Plot bounds are
  * XZ-only columns, so vertical motion is untouched.</p>
  */
 public final class PlotPhysicsBounds {
-    private static final Map<ServerLevel, LevelState> LEVELS = new HashMap<>();
+    private static final Map<ServerLevel, LevelState> LEVELS = new IdentityHashMap<>();
     private static AutoCloseable registration;
 
     private PlotPhysicsBounds() {
@@ -47,6 +51,19 @@ public final class PlotPhysicsBounds {
             return;
         }
         registration = CrythstEvents.registerPrePhysicsTick(PlotPhysicsBounds::beforeStep);
+    }
+
+    /**
+     * Drops all cached state and boundaries for one unloaded level.
+     */
+    public static void evict(ServerLevel level) {
+        if (level == null) {
+            return;
+        }
+        final LevelState state = LEVELS.remove(level);
+        if (state != null) {
+            state.removeBoundaries();
+        }
     }
 
     /** Removes every constraint and clears cached ownership. */
@@ -65,10 +82,7 @@ public final class PlotPhysicsBounds {
         final ServerLevel level = event.level();
         final PlotManager manager = PlotManager.get(level);
         if (manager.store().size() == 0) {
-            final LevelState removed = LEVELS.remove(level);
-            if (removed != null) {
-                removed.removeBoundaries();
-            }
+            evict(level);
             return;
         }
         final LevelState state = LEVELS.computeIfAbsent(level, ignored -> new LevelState());
@@ -84,21 +98,44 @@ public final class PlotPhysicsBounds {
             return true;
         });
 
+        // First pass: assign every live dynamic body. Boundaries are created
+        // only after this pass, so the native filter sees the complete owner
+        // map for the first fixed step.
         final Set<Long> live = new HashSet<>();
+        final Set<Long> usedPlots = new HashSet<>();
         for (BodyHandle body : world.bodies()) {
             if (!body.inWorld() || body.type() != BodyType.DYNAMIC) {
                 continue;
             }
             live.add(body.id());
-            Plot plot = ownedPlot(manager, state, body);
+            final Plot plot = ownedPlot(manager, state, body, event.timeStepSeconds());
             if (plot != null) {
-                ensureBoundary(world, state, plot);
+                usedPlots.add(plot.id());
             }
         }
         state.owners.keySet().retainAll(live);
+
+        // A plot with no remaining body must not keep a boundary alive: stale
+        // boundaries would make every later step scan a filter that can never
+        // match a body.
+        state.boundaries.entrySet().removeIf(entry -> {
+            if (usedPlots.contains(entry.getKey())) {
+                return false;
+            }
+            entry.getValue().boundary().remove();
+            return true;
+        });
+
+        // Second pass: create the missing boundaries after all ownership is
+        // known.
+        for (long plotId : usedPlots) {
+            manager.store().byId(plotId).ifPresent(plot ->
+                    ensureBoundary(world, state, plot));
+        }
     }
 
-    private static Plot ownedPlot(PlotManager manager, LevelState state, BodyHandle body) {
+    private static Plot ownedPlot(PlotManager manager, LevelState state, BodyHandle body,
+                                  double timeStepSeconds) {
         final Long plotId = state.owners.get(body.id());
         if (plotId != null) {
             final Plot plot = manager.store().byId(plotId).orElse(null);
@@ -108,13 +145,31 @@ public final class PlotPhysicsBounds {
             state.owners.remove(body.id());
         }
         final Vector3d position = body.transform().position();
-        final Plot plot = manager.at(BlockPos.containing(
+        Plot plot = manager.at(BlockPos.containing(
                         position.x, position.y, position.z))
                 .orElse(null);
+        if (plot == null) {
+            // Catch bodies straddling a plot edge, or crossing a plot entirely
+            // within one fixed step. The swept AABB is conservative, so it can
+            // only adopt earlier, never let a plot pass through.
+            plot = manager.overlapping(sweptBounds(body, timeStepSeconds)).orElse(null);
+        }
         if (plot != null) {
             state.owners.put(body.id(), plot.id());
         }
         return plot;
+    }
+
+    private static Aabb sweptBounds(BodyHandle body, double timeStepSeconds) {
+        final Aabb bounds = body.obb().toAabb();
+        if (!(timeStepSeconds > 0.0) || !Double.isFinite(timeStepSeconds)) {
+            return bounds;
+        }
+        final Vector3d velocity = body.linearVelocity();
+        if (velocity.lengthSquared() == 0.0) {
+            return bounds;
+        }
+        return bounds.union(bounds.offset(new Vector3d(velocity).mul(timeStepSeconds)));
     }
 
     private static void ensureBoundary(PhysicsWorld world, LevelState state, Plot plot) {

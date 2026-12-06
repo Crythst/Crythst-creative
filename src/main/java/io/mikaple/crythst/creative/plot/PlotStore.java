@@ -1,12 +1,14 @@
 package io.mikaple.crythst.creative.plot;
 
 import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.math.Aabb;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -101,6 +103,27 @@ public final class PlotStore extends SavedData {
     public Optional<Plot> overlapping(io.mikaple.crythst.api.world.RegionBounds bounds) {
         return plots.values().stream()
                 .filter(plot -> plot.intersects(bounds))
+                .findFirst();
+    }
+
+    /**
+     * Finds a plot whose XZ claim has a positive-area overlap with a
+     * world-space box. Shared edges are not treated as overlaps.
+     */
+    public Optional<Plot> overlapping(Aabb bounds) {
+        if (bounds == null) {
+            return Optional.empty();
+        }
+        final Vector3d min = bounds.min();
+        final Vector3d max = bounds.max();
+        return plots.values().stream()
+                .filter(plot -> {
+                    final io.mikaple.crythst.api.world.RegionBounds plotBounds = plot.bounds();
+                    return plotBounds.west() < max.x
+                            && (double) plotBounds.east() + 1.0 > min.x
+                            && plotBounds.north() < max.z
+                            && (double) plotBounds.south() + 1.0 > min.z;
+                })
                 .findFirst();
     }
 

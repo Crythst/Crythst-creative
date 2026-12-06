@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.plot;
 
 import io.mikaple.crythst.api.world.RegionBounds;
+import io.mikaple.crythst.math.Aabb;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -55,6 +56,15 @@ public final class PlotManager {
 
     public Optional<Plot> at(int x, int z) {
         return store().at(x, z);
+    }
+
+    /**
+     * Finds a plot whose XZ claim overlaps a world-space AABB. Used by physics
+     * admission for bodies straddling a plot edge or moving fast enough to
+     * cross a plot between position samples.
+     */
+    public Optional<Plot> overlapping(Aabb bounds) {
+        return store().overlapping(bounds);
     }
 
     public Plot claim(RegionBounds bounds, UUID owner, String ownerName) {
