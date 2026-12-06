@@ -19,6 +19,12 @@ public final class CreativePermissions {
     public static final String WORLD_EDIT = ROOT + ".worldedit";
     public static final String BRUSH = ROOT + ".brush";
     public static final String PLOT = ROOT + ".plot";
+    /**
+     * Allows changing balance-sensitive plot flags (keep-inventory, feed/heal,
+     * flight, game mode, teleport/exit rules and entity caps). Not granted by
+     * default; ordinary plot owners only get the claim permission.
+     */
+    public static final String PLOT_FLAG_ADMIN = PLOT + ".flag.admin";
     public static final String AXIOM = ROOT + ".axiom";
     public static final String AST = ROOT + ".ast";
     public static final String ARCEON = ROOT + ".arceon";

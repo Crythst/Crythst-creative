@@ -258,6 +258,9 @@ every player by default:
 
 Remove entries (or replace them with explicit Crythst permission nodes) to
 restrict the corresponding plugin. No admin/bypass node is granted by default.
+In particular, plot owners cannot toggle balance-sensitive flags such as
+`player.death.keep-inventory`, feed/heal, flight, game modes, teleport/exit
+denial or entity caps without `crythst.creative.plot.flag.admin`.
 
 ### Merging plots
 

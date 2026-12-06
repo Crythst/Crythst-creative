@@ -64,8 +64,10 @@ Legend: `[x]` implemented, `[ ]` not implemented, `[~]` partial/simplified.
 - [x] `item.player.drop.allow` / `item.pickup.members-only`
 - [x] `item.creative-copy.prevent`
 - [x] `notify.plot.info.hide` / `plot.meta.description` (shown by `/plot info`)
+- [x] balance-sensitive flags are admin-only (`crythst.creative.plot.flag.admin`),
+      never granted by `defaultPermissions`; economy is intentionally not implemented
 - [ ] world border flags
-- [ ] `build.block.instabreak.allow`
+- [~] `build.block.instabreak.allow` — deliberately skipped (creative balance)
 - [ ] `build.mob.place.allow` / `build.entity.change-block.place`
 - [ ] full PlotSquared `/plot setup` flow (datapack world remains the default)
 

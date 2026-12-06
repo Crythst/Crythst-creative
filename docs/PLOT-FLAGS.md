@@ -231,3 +231,21 @@ Plot-world spawn behaviour is configured in `config/crythst/creative.json`:
 
 `naturalMobSpawning = false` suppresses natural spawning and patrol/phantom/
 trader custom spawners. `mobSpawnerSpawning` controls spawner blocks.
+
+## Admin-only flags
+
+Balance-sensitive flags require `crythst.creative.plot.flag.admin` (or OP /
+`crythst.creative.plot.bypass`). Ordinary plot owners cannot change them:
+
+- `player.death.keep-inventory`
+- `player.feed.interval`, `player.heal.interval`
+- `player.gamemode.owner`, `player.gamemode.guest`
+- `movement.flight.mode`, `movement.player.forcefield.allow`
+- `movement.plot.exit.deny`, `movement.teleport.deny-group`,
+  `movement.portal.travel.deny`
+- `damage.player.receive.deny`
+- `entity.cap.*`
+
+`/plot flag clear` keeps admin-only overrides when run by an ordinary owner.
+The permission is **not** in `defaultPermissions`; add it explicitly to a
+trusted permission group if needed.

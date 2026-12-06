@@ -63,6 +63,9 @@ public final class PlotCommands {
             new SimpleCommandExceptionType(Component.literal("Only the plot owner can do that"));
     private static final SimpleCommandExceptionType NOT_TRUSTED =
             new SimpleCommandExceptionType(Component.literal("You are not trusted on this plot"));
+    private static final SimpleCommandExceptionType ADMIN_FLAG =
+            new SimpleCommandExceptionType(Component.literal(
+                    "That flag is restricted to server admins"));
     private static final DynamicCommandExceptionType UNKNOWN_FLAG =
             new DynamicCommandExceptionType(name -> Component.literal("Unknown plot flag: " + name));
     private static final DynamicCommandExceptionType UNKNOWN_PLAYER =
@@ -989,7 +992,8 @@ public final class PlotCommands {
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
         Messages.send(player, Messages.info(flag.id() + " = " + plot.flagValue(flag.id())
-                + (plot.flags().containsKey(flag.id()) ? " (override)" : " (default)")));
+                + (plot.flags().containsKey(flag.id()) ? " (override)" : " (default)")
+                + (PlotFlagPolicy.adminOnly(flag.id()) ? " (admin only)" : "")));
         return 1;
     }
 
@@ -1004,6 +1008,7 @@ public final class PlotCommands {
         final String value = StringArgumentType.getString(context, "value");
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
+        requireFlagAdmin(player, flag);
         try {
             plot.setFlag(flag.id(), value);
             PlotManager.get(player.level()).changed();
@@ -1026,6 +1031,7 @@ public final class PlotCommands {
         final String name = StringArgumentType.getString(context, "flag");
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
+        requireFlagAdmin(player, flag);
         if (plot.removeFlag(flag.id())) {
             PlotManager.get(player.level()).changed();
             Messages.send(player, Messages.success("Removed override " + flag.id()));
@@ -1040,10 +1046,30 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
         requireOwner(player, plot);
-        plot.clearFlags();
+        final boolean admin = flagAdmin(player);
+        for (String flagId : List.copyOf(plot.flags().keySet())) {
+            if (!admin && PlotFlagPolicy.adminOnly(flagId)) {
+                continue;
+            }
+            plot.removeFlag(flagId);
+        }
         PlotManager.get(player.level()).changed();
-        Messages.send(player, Messages.success("Cleared all plot flag overrides"));
+        Messages.send(player, Messages.success(admin
+                ? "Cleared all plot flag overrides"
+                : "Cleared plot flag overrides (admin-only flags kept)"));
         return 1;
+    }
+
+    private static void requireFlagAdmin(ServerPlayer player, PlotFlag flag)
+            throws CommandSyntaxException {
+        if (PlotFlagPolicy.adminOnly(flag.id()) && !flagAdmin(player)) {
+            throw ADMIN_FLAG.create();
+        }
+    }
+
+    private static boolean flagAdmin(ServerPlayer player) {
+        return PlotPermissions.canBypass(player)
+                || CreativePermissions.allowed(player, CreativePermissions.PLOT_FLAG_ADMIN);
     }
 
     private static int chat(CommandContext<CommandSourceStack> context)
