@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,9 +23,27 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.item.ArmorStandItem;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.EggItem;
+import net.minecraft.world.item.EnderpearlItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.LingeringPotionItem;
+import net.minecraft.world.item.MinecartItem;
+import net.minecraft.world.item.SnowballItem;
+import net.minecraft.world.item.SplashPotionItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.WindChargeItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -89,6 +108,19 @@ public final class PlotProtection {
             return plot.allowsBlock("build.block.place.allowlist",
                     blockItem.getBlock().defaultBlockState())
                     ? InteractionResult.PASS : InteractionResult.FAIL;
+        }
+        final ItemStack held = serverPlayer.getMainHandItem();
+        if (held.getItem() instanceof HangingEntityItem
+                && plot.booleanFlag("build.entity.hanging.place.allow")) {
+            return InteractionResult.PASS;
+        }
+        if (held.getItem() instanceof ArmorStandItem
+                && plot.booleanFlag("build.entity.misc.place.allow")) {
+            return InteractionResult.PASS;
+        }
+        if (held.getItem() instanceof BoatItem
+                && plot.booleanFlag("build.entity.vehicle.place.allow")) {
+            return InteractionResult.PASS;
         }
         final BlockState state = serverPlayer.level().getBlockState(hit.getBlockPos());
         if (plot.allowsBlock("interact.block.use.allowlist", state)
@@ -174,6 +206,18 @@ public final class PlotProtection {
         }
         if (entity instanceof Player) {
             return plot.booleanFlag("damage.player-vs-player.allow")
+                    ? InteractionResult.PASS : InteractionResult.FAIL;
+        }
+        if (entity instanceof HangingEntity) {
+            return plot.booleanFlag("build.entity.hanging.break.allow")
+                    ? InteractionResult.PASS : InteractionResult.FAIL;
+        }
+        if (entity instanceof VehicleEntity) {
+            return plot.booleanFlag("build.entity.vehicle.break.allow")
+                    ? InteractionResult.PASS : InteractionResult.FAIL;
+        }
+        if (entity instanceof ArmorStand) {
+            return plot.booleanFlag("build.entity.misc.break.allow")
                     ? InteractionResult.PASS : InteractionResult.FAIL;
         }
         final String flag = damageFlag(entity);
@@ -263,9 +307,65 @@ public final class PlotProtection {
         return plot.booleanFlag(flag) ? InteractionResult.PASS : InteractionResult.FAIL;
     }
 
+    public static InteractionResult useItem(Player player, Level level, InteractionHand hand) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
+                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return InteractionResult.PASS;
+        }
+        final Plot plot = PlotManager.get(serverPlayer.level())
+                .at(serverPlayer.blockPosition()).orElse(null);
+        if (plot == null) {
+            return InteractionResult.PASS;
+        }
+        if (PlotPermissions.canBypass(serverPlayer)) {
+            return InteractionResult.PASS;
+        }
+        if (plot.isDenied(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
+            return InteractionResult.FAIL;
+        }
+        if (plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
+            return InteractionResult.PASS;
+        }
+        final Item item = serverPlayer.getItemInHand(hand).getItem();
+        if (item instanceof FishingRodItem
+                && !plot.booleanFlag("interact.fishing.allow")) {
+            return InteractionResult.FAIL;
+        }
+        if (item instanceof WindChargeItem
+                && !plot.booleanFlag("interact.wind-charge.allow")) {
+            return InteractionResult.FAIL;
+        }
+        if (isProjectileItem(item)
+                && !plot.booleanFlag("interact.projectile.shoot.allow")) {
+            return InteractionResult.FAIL;
+        }
+        if (item instanceof HangingEntityItem
+                && !plot.booleanFlag("build.entity.hanging.place.allow")) {
+            return InteractionResult.FAIL;
+        }
+        if (item instanceof ArmorStandItem
+                && !plot.booleanFlag("build.entity.misc.place.allow")) {
+            return InteractionResult.FAIL;
+        }
+        if ((item instanceof BoatItem || item instanceof MinecartItem)
+                && !plot.booleanFlag("build.entity.vehicle.place.allow")) {
+            return InteractionResult.FAIL;
+        }
+        return InteractionResult.PASS;
+    }
+
+    private static boolean isProjectileItem(Item item) {
+        return item instanceof BowItem || item instanceof CrossbowItem
+                || item instanceof TridentItem || item instanceof SnowballItem
+                || item instanceof EggItem || item instanceof EnderpearlItem
+                || item instanceof SplashPotionItem || item instanceof LingeringPotionItem
+                || item instanceof ExperienceBottleItem;
+    }
+
     public static void register() {
         UseBlockCallback.EVENT.register(PlotProtection::useBlock);
         UseEntityCallback.EVENT.register(PlotProtection::useEntity);
+        UseItemCallback.EVENT.register(PlotProtection::useItem);
         AttackBlockCallback.EVENT.register(PlotProtection::attackBlock);
         AttackEntityCallback.EVENT.register(PlotProtection::attackEntity);
         PlayerBlockBreakEvents.BEFORE.register(PlotProtection::beforeBlockBreak);

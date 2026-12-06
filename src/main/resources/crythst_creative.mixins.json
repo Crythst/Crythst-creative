@@ -31,7 +31,12 @@
     "DeathLootMixin",
     "BlockDropMixin",
     "BeaconEffectsMixin",
-    "NetherPortalTravelMixin"
+    "NetherPortalTravelMixin",
+    "PlayerDropMixin",
+    "ItemPickupMixin",
+    "SculkSensorMixin",
+    "LecternMenuMixin",
+    "WeavingEffectMixin"
   ],
   "injectors": {
     "defaultRequire": 1

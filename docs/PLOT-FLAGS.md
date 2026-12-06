@@ -204,6 +204,21 @@ The following flags are enforced by server hooks and mixins, not only stored:
 | `movement.player.forcefield.allow` | outward push for non-members |
 | `world.portal.create.deny` | nether portal block creation |
 | `movement.portal.travel.deny` | nether portal destination lookup |
+| `world.effect.weaving-cobweb.allow` | Weaving death cobwebs |
+| `interact.sculk-sensor.allow` | sculk sensor activation/resonance |
+| `interact.lectern.take-book.allow` | lectern take-book button |
+| `interact.fishing.allow` | fishing rod use |
+| `interact.projectile.shoot.allow` | bow/crossbow/trident/throwables |
+| `interact.wind-charge.allow` | wind charge use |
+| `build.entity.hanging/vehicle/misc.break.allow` | entity attack callbacks |
+| `build.entity.hanging/vehicle/misc.place.allow` | entity placement items |
+| `build.mob.break.allow` | mob block destruction |
+| `build.projectile.change-block.allow` | projectile block destruction |
+| `item.player.drop.allow` | `ServerPlayer#drop` |
+| `item.pickup.members-only` | `ItemEntity#playerTouch` |
+| `item.creative-copy.prevent` | creative inventory NBT packets |
+| `notify.plot.info.hide` | `/plot info` redaction |
+| `plot.meta.description` | `/plot info` description |
 
 Plot-world spawn behaviour is configured in `config/crythst/creative.json`:
 

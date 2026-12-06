@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -107,8 +109,16 @@ public abstract class LevelMixin {
             return;
         }
         final Plot source = PlotManager.get(server).at(entity.blockPosition()).orElse(null);
-        if (source == null || source.id() != target.id()
-                || !target.booleanFlag("build.entity.change-block.allow")) {
+        if (source == null || source.id() != target.id()) {
+            callback.setReturnValue(false);
+            return;
+        }
+        final String flag = entity instanceof Mob
+                ? "build.mob.break.allow"
+                : entity instanceof Projectile
+                ? "build.projectile.change-block.allow"
+                : "build.entity.change-block.allow";
+        if (!target.booleanFlag(flag)) {
             callback.setReturnValue(false);
         }
     }

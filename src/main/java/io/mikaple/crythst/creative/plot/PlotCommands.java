@@ -585,7 +585,17 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
+        if (plot.booleanFlag("notify.plot.info.hide")
+                && !PlotFlagRules.member(plot, player)
+                && !PlotPermissions.canBypass(player)) {
+            Messages.send(player, Messages.info("Plot #" + plot.id() + " (details hidden)"));
+            return 1;
+        }
         Messages.send(player, Messages.info(plot.describe()));
+        final String description = plot.flagValue("plot.meta.description");
+        if (description != null && !description.isBlank()) {
+            Messages.send(player, Component.literal(description).withStyle(ChatFormatting.GRAY));
+        }
         Messages.send(player, Component.literal("trusted=" + plot.trusted().size()
                 + " denied=" + plot.denied().size()
                 + " flags=" + plot.flags().size()).withStyle(ChatFormatting.GRAY));

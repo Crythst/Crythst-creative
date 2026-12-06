@@ -55,7 +55,18 @@ Legend: `[x]` implemented, `[ ]` not implemented, `[~]` partial/simplified.
 - [x] `world.beacon-effects.allow`
 - [x] `movement.player.forcefield.allow`
 - [x] `world.portal.create.deny` / `movement.portal.travel.deny`
+- [x] `world.effect.weaving-cobweb.allow`
+- [x] `interact.sculk-sensor.allow` / `interact.lectern.take-book.allow`
+- [x] `interact.fishing.allow` / `interact.projectile.shoot.allow` /
+      `interact.wind-charge.allow`
+- [x] `build.entity.hanging/vehicle/misc.break/place.allow`
+- [x] `build.mob.break.allow` / `build.projectile.change-block.allow`
+- [x] `item.player.drop.allow` / `item.pickup.members-only`
+- [x] `item.creative-copy.prevent`
+- [x] `notify.plot.info.hide` / `plot.meta.description` (shown by `/plot info`)
 - [ ] world border flags
+- [ ] `build.block.instabreak.allow`
+- [ ] `build.mob.place.allow` / `build.entity.change-block.place`
 - [ ] full PlotSquared `/plot setup` flow (datapack world remains the default)
 
 ## Arceon
