@@ -92,7 +92,7 @@ final class GSitNpc {
     }
 
     private void addViewer(ServerPlayer viewer) {
-        if (!viewers.add(viewer.getUUID())) {
+        if (viewer == owner || !viewers.add(viewer.getUUID())) {
             return;
         }
         final List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();

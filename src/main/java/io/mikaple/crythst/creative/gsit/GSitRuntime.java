@@ -68,7 +68,6 @@ public final class GSitRuntime {
             return false;
         }
         player.setNoGravity(true);
-        player.setPose(mode.pose);
         final GSitNpc npc = mode.npc ? new GSitNpc(player, mode.pose, y) : null;
         SEATS.put(player.getUUID(), new SeatSession(seat, mode, npc));
         return true;
@@ -149,8 +148,12 @@ public final class GSitRuntime {
                 stopSeat(player);
                 continue;
             }
-            // Player#updatePlayerPose resets these poses every tick.
-            player.setPose(session.mode.pose);
+            // Match GSit's SeatEntity: keep the seat yaw following the rider.
+            // Do not set the real player's pose; the client camera must stay
+            // stable, and Player#updatePlayerPose would fight the pose anyway.
+            session.seat.setYRot(player.getYRot());
+            session.seat.setYHeadRot(player.getYRot());
+            session.seat.yRotO = session.seat.getYRot();
             if (session.npc != null) {
                 session.npc.tick(player.level());
             }
