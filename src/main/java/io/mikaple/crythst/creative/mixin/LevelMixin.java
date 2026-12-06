@@ -2,16 +2,19 @@ package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.plot.HeadlessPistonBoundary;
 import io.mikaple.crythst.creative.plot.Plot;
+import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotManager;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
 import io.mikaple.crythst.creative.plot.PlotWorld;
+import io.mikaple.crythst.creative.plot.PlotPrecipitationGuard;
 import io.mikaple.crythst.creative.plot.PlotWriteGuard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,6 +37,27 @@ public abstract class LevelMixin {
                                                            CallbackInfoReturnable<Boolean> callback) {
         final Level level = (Level) (Object) this;
         if (level.isClientSide() || PlotInfrastructureGuard.isBypassed()) {
+            return;
+        }
+        // Vanilla precipitation places snow layers and freezes water; the
+        // guard lets plot flags stop that without blocking player placement.
+        if (PlotPrecipitationGuard.blocks(level, pos, state)) {
+            callback.setReturnValue(false);
+            return;
+        }
+        // Ignition only covers newly created fire blocks, so existing fire can
+        // still update its age/extinguish state.
+        if (state.getBlock() instanceof BaseFireBlock
+                && !(level.getBlockState(pos).getBlock() instanceof BaseFireBlock)
+                && PlotFlagRules.disabled(level, pos, "world.fire.ignite.allow")) {
+            callback.setReturnValue(false);
+            return;
+        }
+        if (state.getBlock() instanceof net.minecraft.world.level.block.NetherPortalBlock
+                && !(level.getBlockState(pos).getBlock()
+                instanceof net.minecraft.world.level.block.NetherPortalBlock)
+                && PlotFlagRules.disabled(level, pos, "world.portal.create.deny")) {
+            callback.setReturnValue(false);
             return;
         }
         // Growth features (trees, mushrooms, bonemeal) may only write inside

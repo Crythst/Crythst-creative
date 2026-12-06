@@ -59,6 +59,10 @@ public final class CreativeConfig {
         public boolean createSigns = false;
         /** Block id for claim signs; PlotSquared uses oak_wall_sign. */
         public String signMaterial = "minecraft:oak_wall_sign";
+        /** Natural mob spawning in the plot world (PlotSquared default: off). */
+        public boolean naturalMobSpawning = false;
+        /** Spawner-block spawning in the plot world (kept on for parity). */
+        public boolean mobSpawnerSpawning = true;
         public int minBuildHeight = -64;
         public int maxBuildHeight = 319;
         public java.util.Map<String, String> defaultFlags = new java.util.LinkedHashMap<>();
@@ -134,6 +138,8 @@ public final class CreativeConfig {
         target.worldGamemode = source.worldGamemode;
         target.createSigns = source.createSigns;
         target.signMaterial = source.signMaterial;
+        target.naturalMobSpawning = source.naturalMobSpawning;
+        target.mobSpawnerSpawning = source.mobSpawnerSpawning;
         target.minBuildHeight = source.minBuildHeight;
         target.maxBuildHeight = source.maxBuildHeight;
         target.defaultFlags = new java.util.LinkedHashMap<>(source.defaultFlags);

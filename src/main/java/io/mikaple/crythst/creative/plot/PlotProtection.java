@@ -5,12 +5,25 @@ import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.HangingEntity;
+
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -79,7 +92,9 @@ public final class PlotProtection {
         }
         final BlockState state = serverPlayer.level().getBlockState(hit.getBlockPos());
         if (plot.allowsBlock("interact.block.use.allowlist", state)
-                || plot.booleanFlag("interact.device.allow")) {
+                || plot.booleanFlag("interact.device.allow")
+                || (state.getBlock() instanceof net.minecraft.world.level.block.SignBlock
+                && plot.booleanFlag("interact.sign.edit.allow"))) {
             return InteractionResult.PASS;
         }
         return InteractionResult.FAIL;
@@ -142,11 +157,8 @@ public final class PlotProtection {
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
-        if (!(entity instanceof Player target)) {
-            return InteractionResult.PASS;
-        }
         final Plot plot = PlotManager.get(serverPlayer.level())
-                .at(target.blockPosition()).orElse(null);
+                .at(entity.blockPosition()).orElse(null);
         if (plot == null) {
             return PlotWorld.isPlotWorld(serverPlayer.level())
                     ? InteractionResult.FAIL : InteractionResult.PASS;
@@ -157,12 +169,103 @@ public final class PlotProtection {
         if (plot.isDenied(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
             return InteractionResult.FAIL;
         }
-        return plot.booleanFlag("damage.player-vs-player.allow")
-                ? InteractionResult.PASS : InteractionResult.FAIL;
+        if (plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
+            return InteractionResult.PASS;
+        }
+        if (entity instanceof Player) {
+            return plot.booleanFlag("damage.player-vs-player.allow")
+                    ? InteractionResult.PASS : InteractionResult.FAIL;
+        }
+        final String flag = damageFlag(entity);
+        if (flag == null) {
+            return InteractionResult.PASS;
+        }
+        return plot.booleanFlag(flag) ? InteractionResult.PASS : InteractionResult.FAIL;
+    }
+
+    /** PlotSquared right-click entity flag for this entity, or {@code null}. */
+    private static String interactFlag(Entity entity) {
+        if (entity instanceof Player) {
+            return "interact.entity.player.allow";
+        }
+        if (entity instanceof Interaction) {
+            return "interact.entity.interaction.allow";
+        }
+        if (entity instanceof VehicleEntity) {
+            return "interact.entity.vehicle.allow";
+        }
+        if (entity instanceof AbstractVillager) {
+            return "interact.entity.villager.allow";
+        }
+        if (entity instanceof TamableAnimal tame && tame.isTame()) {
+            return "interact.entity.tamed.allow";
+        }
+        if (entity instanceof OwnableEntity ownable && ownable.getOwner() != null) {
+            return "interact.entity.tamed.allow";
+        }
+        if (entity instanceof Animal) {
+            return "interact.entity.animal.allow";
+        }
+        if (entity instanceof Enemy) {
+            return "interact.entity.hostile.allow";
+        }
+        if (entity instanceof ArmorStand || entity instanceof HangingEntity) {
+            return "interact.misc.allow";
+        }
+        return null;
+    }
+
+    /** PlotSquared attack flag for this entity, or {@code null}. */
+    private static String damageFlag(Entity entity) {
+        if (entity instanceof TamableAnimal tame && tame.isTame()) {
+            return "damage.entity.tamed.allow";
+        }
+        if (entity instanceof OwnableEntity ownable && ownable.getOwner() != null) {
+            return "damage.entity.tamed.allow";
+        }
+        if (entity instanceof Enemy) {
+            return "damage.entity.hostile.allow";
+        }
+        if (entity instanceof Animal) {
+            return "damage.entity.animal.allow";
+        }
+        if (entity instanceof Mob) {
+            return "damage.player-vs-mob.allow";
+        }
+        return null;
+    }
+
+    public static InteractionResult useEntity(Player player, Level level, InteractionHand hand,
+                                              Entity entity, EntityHitResult hitResult) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
+                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return InteractionResult.PASS;
+        }
+        final Plot plot = PlotManager.get(serverPlayer.level())
+                .at(entity.blockPosition()).orElse(null);
+        if (plot == null) {
+            return PlotWorld.isPlotWorld(serverPlayer.level())
+                    ? InteractionResult.FAIL : InteractionResult.PASS;
+        }
+        if (PlotPermissions.canBypass(serverPlayer)) {
+            return InteractionResult.PASS;
+        }
+        if (plot.isDenied(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
+            return InteractionResult.FAIL;
+        }
+        if (plot.canBuild(serverPlayer.getUUID(), serverPlayer.getScoreboardName())) {
+            return InteractionResult.PASS;
+        }
+        final String flag = interactFlag(entity);
+        if (flag == null) {
+            return InteractionResult.PASS;
+        }
+        return plot.booleanFlag(flag) ? InteractionResult.PASS : InteractionResult.FAIL;
     }
 
     public static void register() {
         UseBlockCallback.EVENT.register(PlotProtection::useBlock);
+        UseEntityCallback.EVENT.register(PlotProtection::useEntity);
         AttackBlockCallback.EVENT.register(PlotProtection::attackBlock);
         AttackEntityCallback.EVENT.register(PlotProtection::attackEntity);
         PlayerBlockBreakEvents.BEFORE.register(PlotProtection::beforeBlockBreak);

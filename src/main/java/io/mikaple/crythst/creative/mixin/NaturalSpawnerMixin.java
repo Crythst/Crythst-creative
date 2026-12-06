@@ -1,6 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
-import io.mikaple.crythst.creative.plot.PlotWorld;
+import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 
 /**
- * PlotSquared-style plot worlds do not run natural mob spawning.
+ * PlotSquared-style plot worlds honour the {@code naturalMobSpawning}
+ * setting (disabled by default).
  *
  * <p>This also covers the initial per-chunk animal spawn during world
  * generation. Mob spawners are handled by {@code BaseSpawner}, not this class,
@@ -28,7 +29,7 @@ public abstract class NaturalSpawnerMixin {
     private static void crythstCreative$skipPlotNaturalSpawns(
             ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnState state,
             List<MobCategory> categories, CallbackInfo callback) {
-        if (PlotWorld.isPlotWorld(level)) {
+        if (!PlotFlagRules.naturalMobSpawning(level)) {
             callback.cancel();
         }
     }
@@ -37,7 +38,7 @@ public abstract class NaturalSpawnerMixin {
     private static void crythstCreative$skipPlotGenerationSpawns(
             ServerLevelAccessor level, BlockPos pos, net.minecraft.world.level.ChunkPos chunkPos,
             RandomSource random, CallbackInfo callback) {
-        if (PlotWorld.isPlotWorld(level.getLevel())) {
+        if (!PlotFlagRules.naturalMobSpawning(level.getLevel())) {
             callback.cancel();
         }
     }

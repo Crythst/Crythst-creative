@@ -3,6 +3,7 @@ package io.mikaple.crythst.creative.plot;
 import io.mikaple.crythst.api.worldgen.WorldGenRegistry;
 import io.mikaple.crythst.creative.core.CreativeModule;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -22,15 +23,21 @@ public final class PlotModule implements CreativeModule {
         PlotProtection.register();
         int[] ticker = {0};
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            PlotPlayerRuntime.tick(server, server.getPlayerList().getPlayers());
             if (++ticker[0] % 20 == 0) {
                 PlotFlagRuntime.tick(server.getPlayerList().getPlayers());
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                PlotFlagRuntime.clear(handler.player.getUUID()));
+        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) ->
+                PlotPlayerRuntime.allowChat(sender, message.signedContent()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            PlotFlagRuntime.clear(handler.player.getUUID());
+            PlotPlayerRuntime.clear(handler.player.getUUID());
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PlotManager.clear();
             PlotFlagRuntime.clearAll();
+            PlotPlayerRuntime.clearAll();
         });
     }
 }

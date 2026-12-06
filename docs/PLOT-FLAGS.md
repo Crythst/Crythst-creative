@@ -159,3 +159,60 @@ Use:
   `damage.explosion.block.allow`.
 - `no-worldedit` and `disable-physics` are inverted on migration:
   `no-worldedit=false` becomes `world.worldedit.allow=true`.
+
+## Runtime enforcement
+
+The following flags are enforced by server hooks and mixins, not only stored:
+
+| Flag | Hook |
+| --- | --- |
+| `world.physics.allow` | falling-block tick |
+| `world.redstone.allow` | signal queries inside the plot return 0 |
+| `world.liquid.flow.mode` | liquid spread (`false` freezes, `true` allows, `default` keeps the boundary rule) |
+| `world.fire.burn.allow` | fire block tick (burning and spread) |
+| `world.fire.ignite.allow` | new fire block placement |
+| `world.growth.grass.allow` / `mycelium.allow` | spreading block ticks |
+| `world.growth.vine.allow` | vine random tick |
+| `world.growth.crop.allow` | crops, stems, nether wart, cocoa and saplings |
+| `world.growth.kelp.allow` | kelp growth |
+| `world.decay.leaf.allow` | leaf decay random tick |
+| `world.snow.form.allow` / `melt.allow` | precipitation pass and snow-layer random tick |
+| `world.ice.form.allow` / `melt.allow` | precipitation pass and ice random tick |
+| `world.soil.dry.allow` | farmland random/scheduled tick |
+| `world.coral.dry.allow` | coral block/plant/fan ticks |
+| `world.copper.oxidize.allow` | weathering-copper random tick |
+| `world.concrete.harden.allow` | concrete-powder shape update |
+| `damage.explosion.block.allow` | explosion block list (same-plot only) |
+| `entity.cap.*` | `ServerLevel#addFreshEntity` |
+| `movement.plot.exit.deny` | per-tick movement correction for non-members |
+| `movement.teleport.deny-group` | `ServerPlayer#teleportTo` |
+| `plot.command.blocklist` | `Commands#performPrefixedCommand` |
+| `notify.plot.enter` / `leave` / `greeting` / `farewell` | plot transition tick |
+| `notify.plot.titles.mode` / `title.text` | client title packets on entry |
+| `notify.plot.music.track` | jukebox-song sound packet on entry |
+| `notify.plot.chat.allow` | `/plot chat` routing through `ServerMessageEvents` |
+| `player.feed.interval` / `heal.interval` | per-tick intervals while inside the plot |
+| `access.plot.untrusted-visit.allow` | entry correction for non-members |
+| `damage.player-vs-player.allow` / `damage.player-vs-mob.allow` | entity attack callbacks |
+| `damage.entity.animal/hostile/tamed.allow` | entity attack callbacks |
+| `damage.player.receive.deny` | `ServerPlayer#hurtServer` |
+| `player.death.keep-inventory` | death loot drop |
+| `interact.entity.*` / `interact.misc.allow` | entity use callback |
+| `interact.sign.edit.allow` | sign block use |
+| `item.block.drop.allow` | `Block#popResource` |
+| `world.beacon-effects.allow` | beacon effect pass |
+| `movement.player.forcefield.allow` | outward push for non-members |
+| `world.portal.create.deny` | nether portal block creation |
+| `movement.portal.travel.deny` | nether portal destination lookup |
+
+Plot-world spawn behaviour is configured in `config/crythst/creative.json`:
+
+```json
+"plotWorld": {
+  "naturalMobSpawning": false,
+  "mobSpawnerSpawning": true
+}
+```
+
+`naturalMobSpawning = false` suppresses natural spawning and patrol/phantom/
+trader custom spawners. `mobSpawnerSpawning` controls spawner blocks.

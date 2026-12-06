@@ -18,7 +18,20 @@
     "MushroomBlockMixin",
     "PistonStructureResolverMixin",
     "ServerExplosionMixin",
-    "FlowingFluidMixin"
+    "FlowingFluidMixin",
+    "BlockStateBaseMixin",
+    "ConcretePowderMixin",
+    "ServerLevelPrecipitationMixin",
+    "SignalGetterMixin",
+    "CommandsMixin",
+    "ServerLevelEntityCapMixin",
+    "ServerPlayerTeleportMixin",
+    "BaseSpawnerMixin",
+    "PlayerDamageMixin",
+    "DeathLootMixin",
+    "BlockDropMixin",
+    "BeaconEffectsMixin",
+    "NetherPortalTravelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

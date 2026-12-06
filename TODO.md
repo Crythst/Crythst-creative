@@ -34,22 +34,27 @@ Legend: `[x]` implemented, `[ ]` not implemented, `[~]` partial/simplified.
 - [ ] `/plot purge`
 - [~] claimed-wall/sign updates after merge/unlink (walls rebuilt, signs not moved)
 - [ ] area/road flag inheritance in all runtime paths
-- [ ] event-driven flags:
-  - [ ] `world.physics.allow` / legacy `disable-physics`
-  - [ ] `world.redstone.allow`
-  - [ ] `world.liquid.flow.mode`
-  - [ ] fire burn/ignite
-  - [ ] grass/vine/mycelium/crop/kelp growth
-  - [ ] leaf decay
-  - [ ] snow/ice form/melt
-  - [ ] soil dry / coral dry / copper oxidation / concrete hardening
-  - [ ] explosion block damage beyond the basic filter
-  - [ ] entity caps (`entity.cap.*`)
-  - [ ] `movement.plot.exit.deny`
-  - [ ] `movement.teleport.deny-group`
-  - [ ] `plot.command.blocklist`
-  - [ ] plot chat / titles / music / feed / heal
-- [ ] `naturalMobSpawning` / `mobSpawnerSpawning` config flags
+- [x] event-driven flags:
+  - [x] `world.physics.allow` / legacy `disable-physics`
+  - [x] `world.redstone.allow`
+  - [x] `world.liquid.flow.mode`
+  - [x] fire burn/ignite
+  - [x] grass/vine/mycelium/crop/kelp growth
+  - [x] leaf decay
+  - [x] snow/ice form/melt
+  - [x] soil dry / coral dry / copper oxidation / concrete hardening
+  - [x] explosion block damage beyond the basic filter
+  - [x] entity caps (`entity.cap.*`)
+  - [x] `movement.plot.exit.deny`
+  - [x] `movement.teleport.deny-group`
+  - [x] plot chat / titles / music / feed / heal
+- [x] `naturalMobSpawning` / `mobSpawnerSpawning` config flags
+- [x] damage/combat flags: PvP, PvE, animal/hostile/tamed attack, `invincible`
+- [x] entity interaction flags and `interact.sign.edit.allow`
+- [x] `item.block.drop.allow`, `player.death.keep-inventory`
+- [x] `world.beacon-effects.allow`
+- [x] `movement.player.forcefield.allow`
+- [x] `world.portal.create.deny` / `movement.portal.travel.deny`
 - [ ] world border flags
 - [ ] full PlotSquared `/plot setup` flow (datapack world remains the default)
 

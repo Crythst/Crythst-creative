@@ -56,6 +56,23 @@ public abstract class FlowingFluidMixin {
                 break;
             }
         }
+        // Per-plot flow policy. "default" keeps the PlotSquared boundary rule,
+        // "false" freezes liquids and "true" allows them to flow normally
+        // inside their own plot.
+        if (destination != null) {
+            final String mode = destination.flagValue("world.liquid.flow.mode");
+            if ("false".equals(mode)) {
+                callback.cancel();
+                return;
+            }
+            if ("true".equals(mode)) {
+                return;
+            }
+        }
+        if (source != null && "false".equals(source.flagValue("world.liquid.flow.mode"))) {
+            callback.cancel();
+            return;
+        }
         if (destination != null) {
             if (source == null || source.id() != destination.id()) {
                 callback.cancel();

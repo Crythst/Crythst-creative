@@ -199,6 +199,7 @@ public final class PlotCommands {
                                 .executes(PlotCommands::schematicPaste)
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .executes(PlotCommands::schematicPaste))))
+                .then(Commands.literal("chat").executes(PlotCommands::chat))
                 .then(Commands.literal("help").executes(PlotCommands::help))
                 .executes(PlotCommands::info);
 
@@ -248,6 +249,7 @@ public final class PlotCommands {
         addAlias(plotNode, "schem", "schematic");
         addAlias(plotNode, "create", "setup");
         addAlias(plotNode, "u", "unmerge");
+        addAlias(plotNode, "c", "chat");
         final CommandNode<CommandSourceStack> flagNode = plotNode.getChild("flag");
         final var flagsAlias = Commands.literal("flags")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
@@ -1034,6 +1036,16 @@ public final class PlotCommands {
         return 1;
     }
 
+    private static int chat(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final boolean enabled = PlotPlayerRuntime.toggleChat(player);
+        Messages.send(player, enabled
+                ? Messages.success("Plot chat enabled; messages go to plot members")
+                : Messages.info("Plot chat disabled"));
+        return 1;
+    }
+
     private static int help(CommandContext<CommandSourceStack> context) {
         final Component text = Component.literal("""
                 /plot claim | info | list | home | visit <player>
@@ -1048,6 +1060,7 @@ public final class PlotCommands {
                 /plot world | auto | setup
                 /plot merge [all|north|south|east|west] | unmerge
                 /plot schematic list|save <name>|saveall|paste [name]
+                /plot chat | tick query|rate|step|sprint|freeze|unfreeze
                 """);
         final ServerPlayer player = context.getSource().getPlayer();
         if (player != null) {
