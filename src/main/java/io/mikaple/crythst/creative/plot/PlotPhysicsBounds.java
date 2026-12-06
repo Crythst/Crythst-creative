@@ -15,9 +15,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -26,11 +29,10 @@ import java.util.Set;
  * native swept region-boundary constraints.
  *
  * <p>Each plot that owns at least one body gets one {@link RegionBoundary}
- * whose {@code BodyFilter} matches the body ids currently assigned to that
- * plot. Assignment happens once, from the body's position/AABB, and survives
- * until the body is removed or the plot is deleted. The boundary sweeps the
- * body's previous AABB against the plot planes, so fast bodies stop at the
- * first boundary instead of being clamped on the far side.</p>
+ * with an explicit body-id index. Assignment happens once, from the body's
+ * position/AABB, and survives until the body is removed or the plot is deleted.
+ * The boundary sweeps the body's previous AABB against the plot planes, so fast
+ * bodies stop at the first boundary instead of being clamped on the far side.</p>
  *
  * <p>Bodies created outside any claimed plot stay unconstrained; a body that
  * later enters a plot is adopted by it and cannot leave. Admission also checks
@@ -103,6 +105,7 @@ public final class PlotPhysicsBounds {
         // map for the first fixed step.
         final Set<Long> live = new HashSet<>();
         final Set<Long> usedPlots = new HashSet<>();
+        final Map<Long, List<BodyHandle>> plotBodies = new HashMap<>();
         for (BodyHandle body : world.bodies()) {
             if (!body.inWorld() || body.type() != BodyType.DYNAMIC) {
                 continue;
@@ -111,6 +114,7 @@ public final class PlotPhysicsBounds {
             final Plot plot = ownedPlot(manager, state, body, event.timeStepSeconds());
             if (plot != null) {
                 usedPlots.add(plot.id());
+                plotBodies.computeIfAbsent(plot.id(), ignored -> new ArrayList<>()).add(body);
             }
         }
         state.owners.keySet().retainAll(live);
@@ -126,11 +130,13 @@ public final class PlotPhysicsBounds {
             return true;
         });
 
-        // Second pass: create the missing boundaries after all ownership is
-        // known.
-        for (long plotId : usedPlots) {
-            manager.store().byId(plotId).ifPresent(plot ->
-                    ensureBoundary(world, state, plot));
+        // Second pass: create/update boundaries after all ownership is known.
+        // Passing the complete body set uses RegionBoundaries' explicit body
+        // index: each step then checks only the plot boundary for that body,
+        // not every plot in the level.
+        for (Map.Entry<Long, List<BodyHandle>> entry : plotBodies.entrySet()) {
+            manager.store().byId(entry.getKey()).ifPresent(plot ->
+                    ensureBoundary(world, state, plot, entry.getValue()));
         }
     }
 
@@ -172,23 +178,30 @@ public final class PlotPhysicsBounds {
         return bounds.union(bounds.offset(new Vector3d(velocity).mul(timeStepSeconds)));
     }
 
-    private static void ensureBoundary(PhysicsWorld world, LevelState state, Plot plot) {
+    private static void ensureBoundary(PhysicsWorld world, LevelState state, Plot plot,
+                                       List<BodyHandle> bodies) {
         final long plotId = plot.id();
-        if (state.boundaries.containsKey(plotId)) {
+        final Set<Long> desiredBodies = new LinkedHashSet<>();
+        for (BodyHandle body : bodies) {
+            desiredBodies.add(body.id());
+        }
+        final Boundary existing = state.boundaries.get(plotId);
+        if (existing != null && existing.bounds().equals(plot.bounds())
+                && existing.bodies().equals(desiredBodies)) {
             return;
+        }
+        if (existing != null) {
+            existing.boundary().remove();
         }
         final RegionBoundary boundary = RegionBoundaries.add(world,
                 RegionBoundaryDef.builder(plot.bounds())
-                        .filter(body -> {
-                            final Long owner = state.owners.get(body.id());
-                            return owner != null && owner == plotId;
-                        })
+                        .bodies(bodies)
                         .includeKinematic(false)
                         .build());
-        state.boundaries.put(plotId, new Boundary(boundary, plot.bounds()));
+        state.boundaries.put(plotId, new Boundary(boundary, plot.bounds(), desiredBodies));
     }
 
-    private record Boundary(RegionBoundary boundary, RegionBounds bounds) {
+    private record Boundary(RegionBoundary boundary, RegionBounds bounds, Set<Long> bodies) {
     }
 
     private static final class LevelState {
