@@ -1,7 +1,6 @@
 package io.mikaple.crythst.creative.gsit;
 
 import io.mikaple.crythst.creative.mixin.ArmorStandAccessor;
-import io.mikaple.crythst.creative.mixin.LivingEntityAccessor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
@@ -14,38 +13,41 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * GSit-style seats and spinning.
+ * GSit-style seats.
  *
- * <p>Sit/lay seats use an invisible marker armour stand, which has zero
- * dimensions and therefore places the passenger exactly at the seat position.
- * Sneaking dismounts. Spin rotates the player in place and works with or
- * without a seat.</p>
+ * <p>Sit uses the real player on an invisible marker armour stand. Lay and spin
+ * additionally hide the real player and render a packet-only fake player with
+ * the sleeping or spin-attack pose, matching GSit's NPC layer.</p>
  */
 public final class GSitRuntime {
     private static final Map<UUID, SeatSession> SEATS = new HashMap<>();
-    private static final Map<UUID, Integer> SPIN = new HashMap<>();
 
     private GSitRuntime() {
     }
 
     public enum Mode {
-        SIT(Pose.SITTING),
-        LAY(Pose.SLEEPING);
+        SIT(Pose.SITTING, false),
+        LAY(Pose.SLEEPING, true),
+        SPIN(Pose.SPIN_ATTACK, true);
 
         private final Pose pose;
+        private final boolean npc;
 
-        Mode(Pose pose) {
+        Mode(Pose pose, boolean npc) {
             this.pose = pose;
+            this.npc = npc;
         }
     }
 
-    private record SeatSession(ArmorStand seat, Mode mode) {
+    private record SeatSession(ArmorStand seat, Mode mode, GSitNpc npc) {
     }
 
     /** Creates a seat at the given position. */
     public static boolean seatAt(ServerPlayer player, Vec3 position, Mode mode) {
+        if (mode == Mode.SPIN && !canSpin(player)) {
+            return false;
+        }
         stopSeat(player);
-        stopSpin(player);
         final ServerLevel level = player.level();
         final ArmorStand seat = new ArmorStand(EntityTypes.ARMOR_STAND, level);
         ((ArmorStandAccessor) seat).crythstCreative$setMarker(true);
@@ -67,11 +69,11 @@ public final class GSitRuntime {
         }
         player.setNoGravity(true);
         player.setPose(mode.pose);
-        SEATS.put(player.getUUID(), new SeatSession(seat, mode));
+        final GSitNpc npc = mode.npc ? new GSitNpc(player, mode.pose, y) : null;
+        SEATS.put(player.getUUID(), new SeatSession(seat, mode, npc));
         return true;
     }
 
-    /** Sits at the player's feet, or stands up when already sitting. */
     public static boolean toggleSit(ServerPlayer player) {
         final SeatSession session = SEATS.get(player.getUUID());
         if (session != null && session.mode == Mode.SIT) {
@@ -81,7 +83,6 @@ public final class GSitRuntime {
         return seatAt(player, player.position(), Mode.SIT);
     }
 
-    /** Lies at the player's feet, or stands up when already laying. */
     public static boolean toggleLay(ServerPlayer player) {
         final SeatSession session = SEATS.get(player.getUUID());
         if (session != null && session.mode == Mode.LAY) {
@@ -91,96 +92,88 @@ public final class GSitRuntime {
         return seatAt(player, player.position(), Mode.LAY);
     }
 
-    public static boolean isSeated(ServerPlayer player) {
-        final SeatSession session = SEATS.get(player.getUUID());
-        return session != null && player.getVehicle() == session.seat;
-    }
-
-    public static void stopSeat(ServerPlayer player) {
-        final SeatSession session = SEATS.remove(player.getUUID());
-        if (session != null) {
-            if (player.getVehicle() == session.seat) {
-                player.stopRiding();
-            }
-            session.seat.discard();
-            player.setPose(Pose.STANDING);
-            player.setNoGravity(false);
-        }
-    }
-
     /** GSit's spin pose requires standing still on the ground. */
     public static boolean canSpin(ServerPlayer player) {
         return !player.isShiftKeyDown() && player.onGround()
                 && player.getVehicle() == null && !player.isSleeping();
     }
 
-    /** Toggles the spin-attack pose; returns {@code true} when now spinning. */
+    /** Toggles the spin pose; returns {@code true} when now spinning. */
     public static boolean toggleSpin(ServerPlayer player) {
-        if (SPIN.remove(player.getUUID()) != null) {
-            setSpinPose(player, false);
+        final SeatSession session = SEATS.get(player.getUUID());
+        if (session != null && session.mode == Mode.SPIN) {
+            stopSeat(player);
             return false;
         }
-        if (!canSpin(player)) {
-            return false;
-        }
-        SPIN.put(player.getUUID(), 1);
-        setSpinPose(player, true);
-        return true;
+        return seatAt(player, player.position(), Mode.SPIN);
     }
 
     public static boolean isSpinning(ServerPlayer player) {
-        return SPIN.containsKey(player.getUUID());
+        final SeatSession session = SEATS.get(player.getUUID());
+        return session != null && session.mode == Mode.SPIN;
     }
 
     public static void stopSpin(ServerPlayer player) {
-        if (SPIN.remove(player.getUUID()) != null) {
-            setSpinPose(player, false);
+        final SeatSession session = SEATS.get(player.getUUID());
+        if (session != null && session.mode == Mode.SPIN) {
+            stopSeat(player);
         }
     }
 
-    private static void setSpinPose(ServerPlayer player, boolean spinning) {
-        ((LivingEntityAccessor) player).crythstCreative$setLivingEntityFlag(4, spinning);
-        player.setPose(spinning ? Pose.SPIN_ATTACK : Pose.STANDING);
+    public static void stopSeat(ServerPlayer player) {
+        final SeatSession session = SEATS.remove(player.getUUID());
+        if (session == null) {
+            return;
+        }
+        if (session.npc != null) {
+            session.npc.remove();
+        }
+        if (player.getVehicle() == session.seat) {
+            player.stopRiding();
+        }
+        session.seat.discard();
+        player.setPose(Pose.STANDING);
+        player.setNoGravity(false);
     }
 
     public static void tick(Iterable<ServerPlayer> players) {
         for (ServerPlayer player : players) {
             final SeatSession session = SEATS.get(player.getUUID());
-            if (session != null) {
-                if (player.isShiftKeyDown()
-                        || player.getVehicle() != session.seat
-                        || !session.seat.isAlive()
-                        || session.seat.level() != player.level()) {
-                    stopSeat(player);
-                } else {
-                    // Player#updatePlayerPose resets non-vanilla poses each
-                    // tick, so lie/sit poses must be re-applied.
-                    player.setPose(session.mode.pose);
-                }
+            if (session == null) {
+                continue;
             }
-            if (SPIN.containsKey(player.getUUID())) {
-                if (player.isShiftKeyDown()) {
-                    stopSpin(player);
-                    continue;
-                }
-                setSpinPose(player, true);
+            if (player.isShiftKeyDown()
+                    || player.getVehicle() != session.seat
+                    || !session.seat.isAlive()
+                    || session.seat.level() != player.level()) {
+                stopSeat(player);
+                continue;
+            }
+            // Player#updatePlayerPose resets these poses every tick.
+            player.setPose(session.mode.pose);
+            if (session.npc != null) {
+                session.npc.tick(player.level());
             }
         }
     }
 
     public static void clear(UUID uuid) {
-        SPIN.remove(uuid);
         final SeatSession session = SEATS.remove(uuid);
         if (session != null) {
+            if (session.npc != null) {
+                session.npc.remove();
+            }
             session.seat.discard();
         }
     }
 
     public static void clearAll() {
         for (SeatSession session : SEATS.values()) {
+            if (session.npc != null) {
+                session.npc.remove();
+            }
             session.seat.discard();
         }
         SEATS.clear();
-        SPIN.clear();
     }
 }

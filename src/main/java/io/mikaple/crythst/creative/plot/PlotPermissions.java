@@ -4,6 +4,7 @@ import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.players.NameAndId;
 
 /**
  * Permission helpers for plot protection and plot administration.
@@ -22,6 +23,11 @@ public final class PlotPermissions {
 
     /** Whether the player may ignore plot protection and build restrictions. */
     public static boolean canBypass(ServerPlayer player) {
+        if (player.level().getServer() != null
+                && player.level().getServer().getPlayerList().isOp(
+                new NameAndId(player.getUUID(), player.getScoreboardName()))) {
+            return true;
+        }
         return CreativePermissions.allowed(player, BYPASS);
     }
 

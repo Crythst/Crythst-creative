@@ -263,13 +263,15 @@ Implemented:
 - [x] `/sit`, `/lay`, `/spin` (GSit spin-attack pose)
 - [x] sneak to stand up; spin stops on sneak
 - [x] re-apply sit/lay pose every tick like GSit
+- [x] fake-player NPC skin/equipment render layer for lay/spin
+- [x] fake client-side bed for lay
 - [x] lay seat offset matches GSit
 
 Still missing:
 
 - [ ] crawl/bellyflop/ride players
 - [ ] sitting on any block/edge detection
-- [ ] exact client pose parity for all client versions
+- [ ] NPC interaction/animation parity for every client version
 
 ## Physics / plot bounds
 

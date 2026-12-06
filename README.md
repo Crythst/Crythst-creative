@@ -33,7 +33,7 @@ Implemented:
 - `/weather` and `/time` are open to normal players with a 2-minute
   per-player cooldown (`openWeatherTimeCommands`, `weatherTimeCooldownSeconds`);
 - GSit-style seating: right-click stairs/slabs to sit, plus `/sit`, `/lay`
-  and `/spin` (spin-attack pose, no forced rotation);
+  and `/spin` with a fake-player NPC render layer for lay/spin;
 - `/fly [on|off|status]` always controls personal flight; plot flight and
   gamemode flags switch once on entry, with gamemode bypass enabled by default
   and `/plot gamemode bypass` to opt out or enforce strict re-application;

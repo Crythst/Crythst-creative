@@ -99,6 +99,9 @@ public abstract class LevelMixin {
             return; // system/explosion paths are handled by their own guards
         }
         if (entity instanceof ServerPlayer player) {
+            if (PlotPermissions.canBypass(player)) {
+                return;
+            }
             if (target == null || !PlotPermissions.canBuild(player, target)) {
                 callback.setReturnValue(false);
             }

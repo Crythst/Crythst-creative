@@ -41,6 +41,7 @@ applying a per-player cooldown.
 
 - Right-click the top of stairs or slabs with an empty hand to sit.
 - `/sit` and `/lay` toggle a marker-armour-stand seat; the sit/lay pose is re-applied every tick so `Player#updatePlayerPose` cannot reset it.
+- Lay and spin use a GSit-style fake-player render layer: the real player is hidden, a packet-only NPC shows the sleeping/spin-attack pose, equipment and skin are copied, and a temporary client-side bed is used for lay.
 - `/spin` toggles the GSit spin-attack pose (`Pose.SPIN_ATTACK`); `/spin stop` stops.
 - Sneak stands up and stops spinning.
 
