@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.gsit;
 
 import io.mikaple.crythst.creative.mixin.ArmorStandAccessor;
+import io.mikaple.crythst.creative.mixin.LivingEntityAccessor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
@@ -44,6 +45,7 @@ public final class GSitRuntime {
     /** Creates a seat at the given position. */
     public static boolean seatAt(ServerPlayer player, Vec3 position, Mode mode) {
         stopSeat(player);
+        stopSpin(player);
         final ServerLevel level = player.level();
         final ArmorStand seat = new ArmorStand(EntityTypes.ARMOR_STAND, level);
         ((ArmorStandAccessor) seat).crythstCreative$setMarker(true);
@@ -52,7 +54,8 @@ public final class GSitRuntime {
         seat.setPermanentlyInvulnerable(true);
         seat.setSilent(true);
         seat.setNoBasePlate(true);
-        seat.setPos(position.x, position.y, position.z);
+        final double y = position.y + (mode == Mode.LAY ? 0.1125 * player.getScale() : 0.0);
+        seat.setPos(position.x, y, position.z);
         seat.setYRot(player.getYRot());
         if (!level.addFreshEntity(seat)) {
             seat.discard();
@@ -105,12 +108,23 @@ public final class GSitRuntime {
         }
     }
 
-    /** Toggles spinning; returns {@code true} when spinning is now active. */
-    public static boolean toggleSpin(ServerPlayer player, int speed) {
+    /** GSit's spin pose requires standing still on the ground. */
+    public static boolean canSpin(ServerPlayer player) {
+        return !player.isShiftKeyDown() && player.onGround()
+                && player.getVehicle() == null && !player.isSleeping();
+    }
+
+    /** Toggles the spin-attack pose; returns {@code true} when now spinning. */
+    public static boolean toggleSpin(ServerPlayer player) {
         if (SPIN.remove(player.getUUID()) != null) {
+            setSpinPose(player, false);
             return false;
         }
-        SPIN.put(player.getUUID(), Math.max(1, Math.min(20, speed)));
+        if (!canSpin(player)) {
+            return false;
+        }
+        SPIN.put(player.getUUID(), 1);
+        setSpinPose(player, true);
         return true;
     }
 
@@ -119,32 +133,38 @@ public final class GSitRuntime {
     }
 
     public static void stopSpin(ServerPlayer player) {
-        SPIN.remove(player.getUUID());
+        if (SPIN.remove(player.getUUID()) != null) {
+            setSpinPose(player, false);
+        }
+    }
+
+    private static void setSpinPose(ServerPlayer player, boolean spinning) {
+        ((LivingEntityAccessor) player).crythstCreative$setLivingEntityFlag(4, spinning);
+        player.setPose(spinning ? Pose.SPIN_ATTACK : Pose.STANDING);
     }
 
     public static void tick(Iterable<ServerPlayer> players) {
         for (ServerPlayer player : players) {
             final SeatSession session = SEATS.get(player.getUUID());
-            if (session != null && (player.isShiftKeyDown()
-                    || player.getVehicle() != session.seat
-                    || !session.seat.isAlive()
-                    || session.seat.level() != player.level())) {
-                stopSeat(player);
+            if (session != null) {
+                if (player.isShiftKeyDown()
+                        || player.getVehicle() != session.seat
+                        || !session.seat.isAlive()
+                        || session.seat.level() != player.level()) {
+                    stopSeat(player);
+                } else {
+                    // Player#updatePlayerPose resets non-vanilla poses each
+                    // tick, so lie/sit poses must be re-applied.
+                    player.setPose(session.mode.pose);
+                }
             }
-            final Integer speed = SPIN.get(player.getUUID());
-            if (speed == null) {
-                continue;
+            if (SPIN.containsKey(player.getUUID())) {
+                if (player.isShiftKeyDown()) {
+                    stopSpin(player);
+                    continue;
+                }
+                setSpinPose(player, true);
             }
-            if (player.isShiftKeyDown()) {
-                SPIN.remove(player.getUUID());
-                continue;
-            }
-            final float yaw = player.getYRot() + speed;
-            player.setYRot(yaw);
-            player.setYHeadRot(yaw);
-            player.setYBodyRot(yaw);
-            player.connection.teleport(player.getX(), player.getY(), player.getZ(),
-                    yaw, player.getXRot());
         }
     }
 

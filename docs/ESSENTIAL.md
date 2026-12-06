@@ -40,8 +40,8 @@ applying a per-player cooldown.
 ## GSit
 
 - Right-click the top of stairs or slabs with an empty hand to sit.
-- `/sit` and `/lay` toggle a marker-armour-stand seat.
-- `/spin [speed]` spins in place; `/spin stop` stops.
+- `/sit` and `/lay` toggle a marker-armour-stand seat; the sit/lay pose is re-applied every tick so `Player#updatePlayerPose` cannot reset it.
+- `/spin` toggles the GSit spin-attack pose (`Pose.SPIN_ATTACK`); `/spin stop` stops.
 - Sneak stands up and stops spinning.
 
 Seats are in-memory and are removed on disconnect, death or server stop.

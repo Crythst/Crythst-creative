@@ -260,8 +260,10 @@ Still missing:
 Implemented:
 
 - [x] right-click stairs/slabs with an empty hand to sit
-- [x] `/sit`, `/lay`, `/spin [speed]`
+- [x] `/sit`, `/lay`, `/spin` (GSit spin-attack pose)
 - [x] sneak to stand up; spin stops on sneak
+- [x] re-apply sit/lay pose every tick like GSit
+- [x] lay seat offset matches GSit
 
 Still missing:
 

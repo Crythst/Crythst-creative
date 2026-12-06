@@ -37,7 +37,8 @@
     "SculkSensorMixin",
     "LecternMenuMixin",
     "WeavingEffectMixin",
-    "ArmorStandAccessor"
+    "ArmorStandAccessor",
+    "LivingEntityAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,7 +1,6 @@
 package io.mikaple.crythst.creative.gsit;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
@@ -19,11 +18,8 @@ public final class GSitCommands {
         dispatcher.register(Commands.literal("sit").executes(GSitCommands::sit));
         dispatcher.register(Commands.literal("lay").executes(GSitCommands::lay));
         dispatcher.register(Commands.literal("spin")
-                .executes(context -> spin(context, 10))
-                .then(Commands.literal("stop").executes(GSitCommands::stopSpin))
-                .then(Commands.argument("speed", IntegerArgumentType.integer(1, 20))
-                        .executes(context -> spin(context,
-                                IntegerArgumentType.getInteger(context, "speed")))));
+                .executes(GSitCommands::spin)
+                .then(Commands.literal("stop").executes(GSitCommands::stopSpin)));
     }
 
     private static int sit(CommandContext<CommandSourceStack> context)
@@ -46,12 +42,17 @@ public final class GSitCommands {
         return 1;
     }
 
-    private static int spin(CommandContext<CommandSourceStack> context, int speed)
+    private static int spin(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final boolean spinning = GSitRuntime.toggleSpin(player, speed);
+        if (!GSitRuntime.canSpin(player) && !GSitRuntime.isSpinning(player)) {
+            Messages.send(player, Messages.error(
+                    "Stand on the ground, stop sneaking and leave vehicles first"));
+            return 0;
+        }
+        final boolean spinning = GSitRuntime.toggleSpin(player);
         Messages.send(player, spinning
-                ? Messages.success("Spinning at " + speed)
+                ? Messages.success("Spinning")
                 : Messages.info("Stopped spinning"));
         return 1;
     }
