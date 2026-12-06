@@ -18,8 +18,10 @@ public final class PlotModule implements CreativeModule {
     @Override
     public void initialize() {
         WorldGenRegistry.registerIfAbsent(PlotWorld.GENERATOR_ID, PlotWorldGenerator.FACTORY);
-        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
-                PlotCommands.register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
+            PlotCommands.register(dispatcher);
+            FlyCommand.register(dispatcher);
+        });
         PlotProtection.register();
         int[] ticker = {0};
         ServerTickEvents.END_SERVER_TICK.register(server -> {

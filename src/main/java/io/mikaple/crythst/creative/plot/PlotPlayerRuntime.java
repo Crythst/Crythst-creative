@@ -17,8 +17,10 @@ import net.minecraft.world.item.JukeboxSongs;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,6 +33,7 @@ import java.util.UUID;
  */
 public final class PlotPlayerRuntime {
     private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Set<UUID> GAMEMODE_BYPASS = new HashSet<>();
 
     private PlotPlayerRuntime() {
     }
@@ -98,10 +101,27 @@ public final class PlotPlayerRuntime {
 
     public static void clear(UUID uuid) {
         STATES.remove(uuid);
+        GAMEMODE_BYPASS.remove(uuid);
     }
 
     public static void clearAll() {
         STATES.clear();
+        GAMEMODE_BYPASS.clear();
+    }
+
+    /** Toggles the player's opt-out from plot gamemode flags. */
+    public static boolean toggleGamemodeBypass(ServerPlayer player) {
+        final UUID uuid = player.getUUID();
+        if (!GAMEMODE_BYPASS.add(uuid)) {
+            GAMEMODE_BYPASS.remove(uuid);
+            return false;
+        }
+        return true;
+    }
+
+    /** Whether plot gamemode flags should leave this player alone. */
+    public static boolean gamemodeBypass(ServerPlayer player) {
+        return GAMEMODE_BYPASS.contains(player.getUUID());
     }
 
     /** Toggles plot chat for the player, returning {@code true} when enabled. */

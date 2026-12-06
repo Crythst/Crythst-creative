@@ -239,8 +239,8 @@ Balance-sensitive flags require `crythst.creative.plot.flag.admin` (or OP /
 
 - `player.death.keep-inventory`
 - `player.feed.interval`, `player.heal.interval`
-- `player.gamemode.owner`, `player.gamemode.guest`
-- `movement.flight.mode`, `movement.player.forcefield.allow`
+- `player.gamemode.owner`
+- `movement.player.forcefield.allow`
 - `movement.plot.exit.deny`, `movement.teleport.deny-group`,
   `movement.portal.travel.deny`
 - `damage.player.receive.deny`
@@ -249,3 +249,15 @@ Balance-sensitive flags require `crythst.creative.plot.flag.admin` (or OP /
 `/plot flag clear` keeps admin-only overrides when run by an ordinary owner.
 The permission is **not** in `defaultPermissions`; add it explicitly to a
 trusted permission group if needed.
+
+`movement.flight.mode` and `player.gamemode.guest` stay available to plot
+owners, but players can opt out of the lock themselves:
+
+```text
+/fly [on|off|status]      toggle your own flight
+/plot gamemode bypass     ignore plot gamemode flags until toggled off
+```
+
+`/fly on` is rejected inside a plot with `movement.flight.mode = false` unless
+the player has plot bypass. `/plot gamemode bypass` does not require an admin
+permission; it only stops the plot from forcing the player's game mode.

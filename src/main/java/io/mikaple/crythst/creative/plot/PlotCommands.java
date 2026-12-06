@@ -203,6 +203,10 @@ public final class PlotCommands {
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .executes(PlotCommands::schematicPaste))))
                 .then(Commands.literal("chat").executes(PlotCommands::chat))
+                .then(Commands.literal("gamemode")
+                        .executes(PlotCommands::gamemodeStatus)
+                        .then(Commands.literal("status").executes(PlotCommands::gamemodeStatus))
+                        .then(Commands.literal("bypass").executes(PlotCommands::gamemodeBypass)))
                 .then(Commands.literal("help").executes(PlotCommands::help))
                 .executes(PlotCommands::info);
 
@@ -253,6 +257,7 @@ public final class PlotCommands {
         addAlias(plotNode, "create", "setup");
         addAlias(plotNode, "u", "unmerge");
         addAlias(plotNode, "c", "chat");
+        addAlias(plotNode, "gm", "gamemode");
         final CommandNode<CommandSourceStack> flagNode = plotNode.getChild("flag");
         final var flagsAlias = Commands.literal("flags")
                 .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
@@ -1072,6 +1077,24 @@ public final class PlotCommands {
                 || CreativePermissions.allowed(player, CreativePermissions.PLOT_FLAG_ADMIN);
     }
 
+    private static int gamemodeStatus(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        Messages.send(player, Messages.info("Plot game mode bypass: "
+                + (PlotPlayerRuntime.gamemodeBypass(player) ? "enabled" : "disabled")));
+        return 1;
+    }
+
+    private static int gamemodeBypass(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final boolean enabled = PlotPlayerRuntime.toggleGamemodeBypass(player);
+        Messages.send(player, enabled
+                ? Messages.success("Plot game mode bypass enabled; plot gamemode flags will not lock you")
+                : Messages.info("Plot game mode bypass disabled"));
+        return 1;
+    }
+
     private static int chat(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
@@ -1096,7 +1119,9 @@ public final class PlotCommands {
                 /plot world | auto | setup
                 /plot merge [all|north|south|east|west] | unmerge
                 /plot schematic list|save <name>|saveall|paste [name]
-                /plot chat | tick query|rate|step|sprint|freeze|unfreeze
+                /plot chat | gamemode status|bypass
+                /plot tick query|rate|step|sprint|freeze|unfreeze
+                /fly [on|off|status]
                 """);
         final ServerPlayer player = context.getSource().getPlayer();
         if (player != null) {

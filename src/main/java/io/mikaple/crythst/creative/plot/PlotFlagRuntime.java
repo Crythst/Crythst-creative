@@ -86,10 +86,15 @@ public final class PlotFlagRuntime {
                         : "player.gamemode.guest")
                 + "|" + plot.flagValue("movement.flight.mode")
                 + "|" + (PlotWorld.isPlotWorld(player.level())
-                ? PlotWorld.settings().worldGamemode : "default");
+                ? PlotWorld.settings().worldGamemode : "default")
+                + "|" + PlotPlayerRuntime.gamemodeBypass(player)
+                + "|" + PlotPermissions.canBypass(player);
     }
 
     private static StaticResult applyStatic(ServerPlayer player, Plot plot) {
+        if (PlotPermissions.canBypass(player)) {
+            return new StaticResult(false, false);
+        }
         final boolean ownerSide = plot.canBuild(player.getUUID(), player.getScoreboardName());
         String gamemode = plot.flagValue(ownerSide
                 ? "player.gamemode.owner" : "player.gamemode.guest");
@@ -98,7 +103,8 @@ public final class PlotFlagRuntime {
             gamemode = PlotWorld.settings().worldGamemode;
         }
         boolean gamemodeForced = false;
-        if (gamemode != null && !gamemode.equals("default")) {
+        if (!PlotPlayerRuntime.gamemodeBypass(player)
+                && gamemode != null && !gamemode.equals("default")) {
             final GameType type = GameType.byName(gamemode);
             if (type != null) {
                 gamemodeForced = true;

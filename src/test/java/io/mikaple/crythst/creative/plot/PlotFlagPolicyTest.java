@@ -12,8 +12,13 @@ class PlotFlagPolicyTest {
         assertTrue(PlotFlagPolicy.adminOnly("player.feed.interval"));
         assertTrue(PlotFlagPolicy.adminOnly("player.heal.interval"));
         assertTrue(PlotFlagPolicy.adminOnly("player.gamemode.owner"));
-        assertTrue(PlotFlagPolicy.adminOnly("movement.flight.mode"));
         assertTrue(PlotFlagPolicy.adminOnly("damage.player.receive.deny"));
+    }
+
+    @Test
+    void allowsOwnersToUseFlightAndGuestGamemode() {
+        assertFalse(PlotFlagPolicy.adminOnly("movement.flight.mode"));
+        assertFalse(PlotFlagPolicy.adminOnly("player.gamemode.guest"));
     }
 
     @Test

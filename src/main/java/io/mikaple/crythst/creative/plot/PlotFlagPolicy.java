@@ -7,10 +7,10 @@ import java.util.Set;
  * {@code crythst.creative.plot.flag.admin} permission instead of plain plot
  * ownership.
  *
- * <p>These flags change player state (inventory, health, hunger, flight, game
- * mode), teleport/leave rules or damage immunity. Ordinary plot owners can
- * still use the building and environment flags, but not grant themselves
- * survival-style advantages.</p>
+ * <p>These flags change player state (inventory, health, hunger, owner game
+ * mode), teleport/leave rules or damage immunity. Flight and guest game mode
+ * stay owner-configurable, with {@code /fly} and {@code /plot gamemode bypass}
+ * giving players control over their own state.</p>
  */
 public final class PlotFlagPolicy {
     private static final Set<String> ADMIN_ONLY = Set.of(
@@ -18,8 +18,6 @@ public final class PlotFlagPolicy {
             "player.feed.interval",
             "player.heal.interval",
             "player.gamemode.owner",
-            "player.gamemode.guest",
-            "movement.flight.mode",
             "movement.player.forcefield.allow",
             "movement.plot.exit.deny",
             "movement.teleport.deny-group",
