@@ -75,15 +75,17 @@ Not implemented yet:
 
 ## Build
 
-The project depends on the sibling Crythst checkout's built development jar:
+The project depends on the sibling Crythst and Crythst-quasar built jars:
 
 ```sh
-(cd ../Crythst && ./gradlew build -x test)
-./gradlew build
+(cd ../Crythst && ./glasew jar)
+(cd ../Crythst-quasar && ./glasew jar)
+./glasew build
 ```
 
-Override the jar with `-Pcrythst_jar=/absolute/path/crythst-26.4.1-0.1.0.jar`.
-Gradle itself must run on JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
+Override the jars with `-Pcrythst_jar=/absolute/path/crythst-26.4.1-0.1.0.jar` and
+`-Pquasar_jar=/absolute/path/crythst-quasar-26.4.1-0.1.0-dev.1.jar`.
+The bundled `gradle/glasew/glasew` binary is used by `./glasew` and `./gradlew`; JDK 25 is required.
 
 ## First commands
 
