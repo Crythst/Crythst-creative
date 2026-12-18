@@ -35,6 +35,14 @@ if (!file(crythstJar).isFile()) {
             "Build it with: (cd ../Crythst && ./gradlew build -x test)\n" +
             "or pass -Pcrythst_jar=/absolute/path/to/crythst.jar")
 }
+def quasarJar = providers.gradleProperty('quasar_jar').getOrElse(
+        "${rootDir}/../Crythst-quasar/build/libs/crythst-quasar-${minecraft_version}-${quasar_version}.jar")
+if (!file(quasarJar).isFile()) {
+    throw new GradleException(
+            "Crythst-quasar development jar not found: ${quasarJar}\n" +
+            "Build it with: (cd ../Crythst-quasar && ./gradlew jar -x test)\n" +
+            "or pass -Pquasar_jar=/absolute/path/to/crythst-quasar.jar")
+}
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
@@ -50,6 +58,7 @@ dependencies {
     // enough for both compile and dev runtime. Do not `include` it: Crythst is
     // a separate mod that the user installs.
     implementation files(crythstJar)
+    implementation files(quasarJar)
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -89,6 +98,7 @@ tasks.named('processResources').configure {
             mod_environment      : project.mod_environment,
             java_version         : project.java_version,
             crythst_version      : project.crythst_version,
+            quasar_version       : project.quasar_version,
             minecraft_version    : project.minecraft_version,
             fabric_loader_version: project.fabric_loader_version,
             fabric_version       : project.fabric_version

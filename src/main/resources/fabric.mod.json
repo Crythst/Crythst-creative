@@ -16,6 +16,7 @@
     "minecraft": "~${minecraft_version}",
     "java": ">=${java_version}",
     "fabric-api": "*",
-    "crythst": ">=${crythst_version}"
+    "crythst": ">=${crythst_version}",
+    "crythst_quasar": ">=${quasar_version}"
   }
 }
