@@ -164,7 +164,6 @@ public final class PlotCommands {
                                         .executes(PlotCommands::tickRate)))
                         .then(Commands.literal("step")
                                 .executes(context -> tickStep(context, 1))
-                                .then(Commands.literal("stop").executes(PlotCommands::tickStepStop))
                                 .then(Commands.argument("time", TimeArgument.unboundedTime())
                                         .executes(context -> tickStep(context,
                                                 net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "time")))))
@@ -800,21 +799,11 @@ public final class PlotCommands {
             Messages.send(player, Messages.error("The plot tick region is not frozen"));
             return 0;
         }
-        control.step(ticks);
         runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                 region.tickSettings())));
-        Messages.send(player, Messages.success("Plot tick stepping " + ticks));
-        return 1;
-    }
-
-    private static int tickStepStop(CommandContext<CommandSourceStack> context)
-            throws CommandSyntaxException {
-        final Plot plot = tickPlot(context);
-        final ServerPlayer player = CommandSupport.player(context);
-        final WorldRuntime runtime = WorldRuntime.get(player.level());
-        final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
-        runtime.tickControl(region.name()).stopStep();
-        Messages.send(player, Messages.success("Stopped plot tick stepping"));
+        final var result = runtime.tickManager().stepRegionNow(region, ticks);
+        Messages.send(player, Messages.success("Plot tick stepped " + ticks
+                + " | " + result.summary()));
         return 1;
     }
 
