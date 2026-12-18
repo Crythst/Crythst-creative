@@ -4,6 +4,7 @@ import io.mikaple.crythst.api.perm.Perms;
 import io.mikaple.crythst.creative.axiom.AxiomConfigs;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 
 import java.util.Set;
 
@@ -44,7 +45,7 @@ public final class AxiomPermissions {
     }
 
     public static boolean allowed(ServerPlayer player, String node) {
-        if (isOperator(player) || Commands.LEVEL_GAMEMASTERS.check(player.permissions())) {
+        if (isOperator(player) || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
             return true;
         }
         final String normalized = normalize(node);

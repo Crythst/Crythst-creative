@@ -1,9 +1,9 @@
 package io.mikaple.crythst.creative.arceon;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -111,8 +111,8 @@ public final class ArceonCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final var arceon = Commands.literal("arceon")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.ARCEON))
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.ARCEON)))
                 .executes(ArceonCommands::help);
         final var registered = dispatcher.register(arceon);
         dispatcher.register(Commands.literal("arc").redirect(registered));
@@ -144,22 +144,22 @@ public final class ArceonCommands {
     private static void registerTool(CommandDispatcher<CommandSourceStack> dispatcher,
                                      String name, String tool) {
         final var root = Commands.literal("//" + name)
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.ARCEON)
-                        && CreativeDimensions.isEnabled(source.getLevel()));
+                        && CreativeDimensions.isEnabled(source.getLevel())));
         switch (tool) {
             case "colorreplace", "typereplace" -> root.then(Commands.argument("from",
-                            StringArgumentType.word())
-                    .then(Commands.argument("to", StringArgumentType.word())
+                            net.minecraft.commands.arguments.StringArgument.word())
+                    .then(Commands.argument("to", net.minecraft.commands.arguments.StringArgument.word())
                             .executes(context -> replace(context, tool))));
             case "wax", "fixconnect", "wiki", "suggest" ->
                     root.executes(context -> simple(context, tool));
             case "smear" -> root.then(Commands.argument("amount",
-                            IntegerArgumentType.integer())
+                            net.minecraft.commands.arguments.IntegerArgument.integer())
                     .executes(context -> smear(context, null))
-                    .then(Commands.argument("direction", StringArgumentType.word())
+                    .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
                             .executes(context -> smear(context,
-                                    StringArgumentType.getString(context, "direction")))));
+                                    net.minecraft.commands.arguments.StringArgument.getString(context, "direction")))));
             default -> {
             }
         }
@@ -169,65 +169,65 @@ public final class ArceonCommands {
     private static void registerExtendedTools(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(arceon("arch")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .then(Commands.argument("height", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("height", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                 .executes(context -> arch(context,
-                                        IntegerArgumentType.getInteger(context, "height"))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "height"))))
                         .executes(context -> arch(context, -1))));
         dispatcher.register(arceon("resize")
-                .then(Commands.argument("scale", DoubleArgumentType.doubleArg(0.01))
+                .then(Commands.argument("scale", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.01))
                         .executes(context -> resize(context,
-                                DoubleArgumentType.getDouble(context, "scale")))));
+                                net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "scale")))));
         dispatcher.register(arceon("shadow")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
                         .executes(ArceonCommands::shadow)));
         dispatcher.register(arceon("rope")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .then(Commands.argument("sag", IntegerArgumentType.integer(0))
+                        .then(Commands.argument("sag", net.minecraft.commands.arguments.IntegerArgument.integer(0))
                                 .executes(context -> rope(context,
-                                        IntegerArgumentType.getInteger(context, "sag"))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "sag"))))
                         .executes(context -> rope(context, -1))));
         dispatcher.register(arceon("river")
-                .then(Commands.argument("width", IntegerArgumentType.integer(1))
-                        .then(Commands.argument("depth", IntegerArgumentType.integer(1))
+                .then(Commands.argument("width", net.minecraft.commands.arguments.IntegerArgument.integer(1))
+                        .then(Commands.argument("depth", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                 .executes(context -> river(context,
-                                        IntegerArgumentType.getInteger(context, "width"),
-                                        IntegerArgumentType.getInteger(context, "depth"))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "width"),
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "depth"))))
                         .executes(context -> river(context,
-                                IntegerArgumentType.getInteger(context, "width"), 3)))
+                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "width"), 3)))
                 .executes(context -> river(context, 5, 3)));
         dispatcher.register(arceon("revolve")
-                .then(Commands.argument("angle", DoubleArgumentType.doubleArg())
-                        .then(Commands.argument("steps", IntegerArgumentType.integer(2))
+                .then(Commands.argument("angle", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
+                        .then(Commands.argument("steps", net.minecraft.commands.arguments.IntegerArgument.integer(2))
                                 .executes(context -> revolve(context,
-                                        DoubleArgumentType.getDouble(context, "angle"),
-                                        IntegerArgumentType.getInteger(context, "steps"))))
+                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "angle"),
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "steps"))))
                         .executes(context -> revolve(context,
-                                DoubleArgumentType.getDouble(context, "angle"), 4)))
+                                net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "angle"), 4)))
                 .executes(context -> revolve(context, 360.0, 4)));
         dispatcher.register(arceon("text")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .then(Commands.argument("text", StringArgumentType.greedyString())
+                        .then(Commands.argument("text", net.minecraft.commands.arguments.StringArgument.greedyString())
                                 .executes(ArceonCommands::text))));
         dispatcher.register(arceon("font")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .then(Commands.argument("text", StringArgumentType.greedyString())
+                        .then(Commands.argument("text", net.minecraft.commands.arguments.StringArgument.greedyString())
                                 .executes(ArceonCommands::text))));
         dispatcher.register(arceon("smoothsnow").executes(ArceonCommands::smoothSnow));
         dispatcher.register(arceon("ss").executes(ArceonCommands::smoothSnow));
         dispatcher.register(arceon("road")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .then(Commands.argument("width", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("width", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                 .executes(context -> road(context,
-                                        IntegerArgumentType.getInteger(context, "width"))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "width"))))
                         .executes(context -> road(context, 3))));
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> arceon(
             String name) {
         return Commands.literal("//" + name)
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.ARCEON)
-                        && CreativeDimensions.isEnabled(source.getLevel()));
+                        && CreativeDimensions.isEnabled(source.getLevel())));
     }
 
     private static int help(CommandContext<CommandSourceStack> context) {
@@ -283,8 +283,8 @@ public final class ArceonCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final Selection selection = CommandSupport.selection(context);
         final ServerLevel level = player.level();
-        final String from = StringArgumentType.getString(context, "from").toLowerCase(Locale.ROOT);
-        final String to = StringArgumentType.getString(context, "to").toLowerCase(Locale.ROOT);
+        final String from = net.minecraft.commands.arguments.StringArgument.getString(context, "from").toLowerCase(Locale.ROOT);
+        final String to = net.minecraft.commands.arguments.StringArgument.getString(context, "to").toLowerCase(Locale.ROOT);
         if (tool.equals("colorreplace") && (!COLORS.contains(from) || !COLORS.contains(to))) {
             throw BAD_COLOR.create();
         }
@@ -378,7 +378,7 @@ public final class ArceonCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Selection selection = CommandSupport.selection(context);
-        final int amount = IntegerArgumentType.getInteger(context, "amount");
+        final int amount = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "amount");
         final Direction direction = directionName == null
                 ? player.getDirection() : parseDirection(directionName);
         final List<BlockChange> changes = new ArrayList<>();
@@ -412,7 +412,7 @@ public final class ArceonCommands {
         final Selection selection = CommandSupport.selection(context);
         final BlockPattern pattern = BlockPattern.parse(
                 CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
-        final int width = IntegerArgumentType.getInteger(context, "width");
+        final int width = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "width");
         final int height = heightArg == null ? Math.max(1, width / 2) : heightArg;
         final Set<BlockPos> positions = new LinkedHashSet<>();
         final int centerZ = (selection.minZ() + selection.maxZ()) / 2;
@@ -436,8 +436,8 @@ public final class ArceonCommands {
         final Selection selection = CommandSupport.selection(context);
         final BlockPattern pattern = BlockPattern.parse(
                 CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
-        final int size1 = IntegerArgumentType.getInteger(context, "size1");
-        final int size2 = IntegerArgumentType.getInteger(context, "size2");
+        final int size1 = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "size1");
+        final int size2 = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "size2");
         final Set<BlockPos> positions = new LinkedHashSet<>();
         final int centerX = (selection.minX() + selection.maxX()) / 2;
         final int centerZ = (selection.minZ() + selection.maxZ()) / 2;
@@ -468,8 +468,8 @@ public final class ArceonCommands {
         final Selection selection = CommandSupport.selection(context);
         final BlockPattern pattern = BlockPattern.parse(
                 CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
-        final int dash = IntegerArgumentType.getInteger(context, "dash");
-        final int gap = IntegerArgumentType.getInteger(context, "gap");
+        final int dash = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "dash");
+        final int gap = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "gap");
         final Set<BlockPos> positions = new LinkedHashSet<>();
         final int y = (selection.minY() + selection.maxY()) / 2;
         final boolean alongX = selection.sizeX() >= selection.sizeZ();
@@ -775,7 +775,7 @@ public final class ArceonCommands {
         final Selection selection = CommandSupport.selection(context);
         final BlockPattern pattern = BlockPattern.parse(
                 CreativeTokenArgument.getToken(context, "pattern"), CommandSupport.blocks(context));
-        final String value = StringArgumentType.getString(context, "text").toUpperCase(Locale.ROOT);
+        final String value = net.minecraft.commands.arguments.StringArgument.getString(context, "text").toUpperCase(Locale.ROOT);
         final Direction facing = player.getDirection();
         final boolean alongX = facing.getAxis() == Direction.Axis.Z;
         final int baseline = selection.minY() + Math.max(0, (selection.sizeY() - 5) / 2);

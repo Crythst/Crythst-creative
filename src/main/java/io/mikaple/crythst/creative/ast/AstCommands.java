@@ -1,10 +1,10 @@
 package io.mikaple.crythst.creative.ast;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -64,7 +64,7 @@ public final class AstCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                 CommandBuildContext buildContext) {
         final var root = Commands.literal("ast")
-                .requires(source -> CreativePermissions.allowed(source, CreativePermissions.AST))
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source, CreativePermissions.AST)))
                 .executes(AstCommands::help)
                 .then(Commands.literal("help").executes(AstCommands::help))
                 .then(Commands.literal("info")
@@ -72,9 +72,9 @@ public final class AstCommands {
                 .then(Commands.literal("list")
                         .executes(context -> list(context, DEFAULT_LIST_RADIUS))
                         .then(Commands.argument("radius",
-                                        IntegerArgumentType.integer(1, MAX_LIST_RADIUS))
+                                        net.minecraft.commands.arguments.IntegerArgument.integer(1, MAX_LIST_RADIUS))
                                 .executes(context -> list(context,
-                                        IntegerArgumentType.getInteger(context, "radius")))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius")))))
                 .then(Commands.literal("spawn")
                         .executes(AstCommands::spawn))
                 .then(Commands.literal("remove")
@@ -82,13 +82,13 @@ public final class AstCommands {
                 .then(Commands.literal("delete").executes(AstCommands::remove))
                 .then(Commands.literal("del").executes(AstCommands::remove))
                 .then(Commands.literal("name")
-                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.greedyString())
                                 .executes(AstCommands::name)))
                 .then(Commands.literal("pose")
-                        .then(Commands.argument("part", StringArgumentType.word())
-                                .then(Commands.argument("x", DoubleArgumentType.doubleArg())
-                                        .then(Commands.argument("y", DoubleArgumentType.doubleArg())
-                                                .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                        .then(Commands.argument("part", net.minecraft.commands.arguments.StringArgument.word())
+                                .then(Commands.argument("x", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
+                                        .then(Commands.argument("y", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
+                                                .then(Commands.argument("z", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
                                                         .executes(AstCommands::pose))))))
                 .then(Commands.literal("head")
                         .executes(context -> lookPart(context, "head"))
@@ -99,23 +99,23 @@ public final class AstCommands {
                 .then(Commands.literal("reset").executes(AstCommands::reset))
                 .then(Commands.literal("mirror").executes(AstCommands::mirror))
                 .then(Commands.literal("item")
-                        .then(Commands.argument("slot", StringArgumentType.word())
+                        .then(Commands.argument("slot", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(AstCommands::item)))
                 .then(equipNode(buildContext))
                 .then(Commands.literal("flag")
-                        .then(Commands.argument("flag", StringArgumentType.word())
-                                .then(Commands.argument("value", BoolArgumentType.bool())
+                        .then(Commands.argument("flag", net.minecraft.commands.arguments.StringArgument.word())
+                                .then(Commands.argument("value", net.minecraft.commands.arguments.BooleanArgument.bool())
                                         .executes(AstCommands::flag))))
                 .then(Commands.literal("copy").executes(AstCommands::copy))
                 .then(Commands.literal("paste").executes(AstCommands::paste))
                 .then(Commands.literal("move")
-                        .then(Commands.argument("x", DoubleArgumentType.doubleArg())
-                                .then(Commands.argument("y", DoubleArgumentType.doubleArg())
-                                        .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                        .then(Commands.argument("x", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
+                                .then(Commands.argument("y", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
+                                        .then(Commands.argument("z", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
                                                 .executes(AstCommands::move)))))
                 .then(Commands.literal("tphere").executes(AstCommands::tphere))
                 .then(Commands.literal("rotate")
-                        .then(Commands.argument("yaw", DoubleArgumentType.doubleArg())
+                        .then(Commands.argument("yaw", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
                                 .executes(AstCommands::rotate)))
                 .then(Commands.literal("ride").executes(AstCommands::ride))
                 .then(Commands.literal("dismount").executes(AstCommands::dismount))
@@ -128,8 +128,8 @@ public final class AstCommands {
         final var node = dispatcher.register(root);
         for (String alias : List.of("armorstand", "armorstandtools", "as")) {
             dispatcher.register(Commands.literal(alias)
-                    .requires(source -> CreativePermissions.allowed(source,
-                            CreativePermissions.AST))
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                            CreativePermissions.AST)))
                     .redirect(node));
         }
     }
@@ -137,32 +137,32 @@ public final class AstCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> presetNode(String name) {
         return Commands.literal(name)
                 .then(Commands.literal("save")
-                        .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(AstCommands::savePreset)))
                 .then(Commands.literal("load")
-                        .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(AstCommands::loadPreset)))
                 .then(Commands.literal("delete")
-                        .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(AstCommands::deletePreset)))
                 .then(Commands.literal("list").executes(AstCommands::listPresets));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> equipNode(
             CommandBuildContext buildContext) {
-        final var slot = Commands.argument("slot", StringArgumentType.word())
+        final var slot = Commands.argument("slot", net.minecraft.commands.arguments.StringArgument.word())
                 .executes(AstCommands::equipHeld);
         if (buildContext != null) {
-            slot.then(Commands.argument("item", ItemArgument.item(buildContext))
+            slot.then(Commands.argument("item", ItemArgument.item())
                     .executes(AstCommands::equipItem));
         }
         return Commands.literal("equip").then(slot);
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Double> poseArguments(String part) {
-        return Commands.argument("x", DoubleArgumentType.doubleArg())
-                .then(Commands.argument("y", DoubleArgumentType.doubleArg())
-                        .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+        return Commands.argument("x", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
+                .then(Commands.argument("y", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
+                        .then(Commands.argument("z", net.minecraft.commands.arguments.DoubleArgument.doubleArg())
                                 .executes(context -> posePart(context, part))));
     }
 
@@ -255,7 +255,7 @@ public final class AstCommands {
 
     private static int name(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
-        final String name = StringArgumentType.getString(context, "name");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         if (name.isBlank() || name.equals("-")) {
             stand.setCustomName(null);
             stand.setCustomNameVisible(false);
@@ -268,16 +268,16 @@ public final class AstCommands {
     }
 
     private static int pose(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        return posePart(context, StringArgumentType.getString(context, "part"));
+        return posePart(context, net.minecraft.commands.arguments.StringArgument.getString(context, "part"));
     }
 
     private static int posePart(CommandContext<CommandSourceStack> context, String part)
             throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
         final Rotations rotation = new Rotations(
-                (float) DoubleArgumentType.getDouble(context, "x"),
-                (float) DoubleArgumentType.getDouble(context, "y"),
-                (float) DoubleArgumentType.getDouble(context, "z"));
+                (float) net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "x"),
+                (float) net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "y"),
+                (float) net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "z"));
         applyPose(stand, part, rotation);
         send(context, "Pose updated: " + part);
         return 1;
@@ -347,7 +347,7 @@ public final class AstCommands {
     private static int item(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final ArmorStand stand = target(player);
-        final EquipmentSlot slot = slot(StringArgumentType.getString(context, "slot"));
+        final EquipmentSlot slot = slot(net.minecraft.commands.arguments.StringArgument.getString(context, "slot"));
         stand.setItemSlot(slot, player.getMainHandItem().copy());
         send(context, "Set " + slot.getName() + " from held item");
         return 1;
@@ -357,7 +357,7 @@ public final class AstCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final ArmorStand stand = target(player);
-        final EquipmentSlot slot = slot(StringArgumentType.getString(context, "slot"));
+        final EquipmentSlot slot = slot(net.minecraft.commands.arguments.StringArgument.getString(context, "slot"));
         stand.setItemSlot(slot, player.getMainHandItem().copy());
         send(context, "Equipped " + slot.getName() + " from held item");
         return 1;
@@ -366,7 +366,7 @@ public final class AstCommands {
     private static int equipItem(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
-        final EquipmentSlot slot = slot(StringArgumentType.getString(context, "slot"));
+        final EquipmentSlot slot = slot(net.minecraft.commands.arguments.StringArgument.getString(context, "slot"));
         final ItemInput input = ItemArgument.getItem(context, "item");
         final ItemStack stack = input.createItemStack(1);
         stand.setItemSlot(slot, stack);
@@ -376,8 +376,8 @@ public final class AstCommands {
 
     private static int flag(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
-        final String flag = StringArgumentType.getString(context, "flag").toLowerCase(Locale.ROOT);
-        final boolean value = BoolArgumentType.getBool(context, "value");
+        final String flag = net.minecraft.commands.arguments.StringArgument.getString(context, "flag").toLowerCase(Locale.ROOT);
+        final boolean value = net.minecraft.commands.arguments.BooleanArgument.getBool(context, "value");
         switch (flag) {
             case "invulnerable" -> stand.setPermanentlyInvulnerable(value);
             case "gravity" -> stand.setNoGravity(!value);
@@ -470,7 +470,7 @@ public final class AstCommands {
 
     private static String presetName(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final String name = StringArgumentType.getString(context, "name")
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name")
                 .trim().toLowerCase(Locale.ROOT);
         if (!name.matches("[a-z0-9_.-]{1,32}")) {
             throw BAD_PRESET_NAME.create();
@@ -527,9 +527,9 @@ public final class AstCommands {
 
     private static int move(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
-        stand.teleportTo(stand.getX() + DoubleArgumentType.getDouble(context, "x"),
-                stand.getY() + DoubleArgumentType.getDouble(context, "y"),
-                stand.getZ() + DoubleArgumentType.getDouble(context, "z"));
+        stand.teleportTo(stand.getX() + net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "x"),
+                stand.getY() + net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "y"),
+                stand.getZ() + net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "z"));
         send(context, "Moved armor stand");
         return 1;
     }
@@ -544,7 +544,7 @@ public final class AstCommands {
 
     private static int rotate(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         final ArmorStand stand = target(CommandSupport.player(context));
-        final float yaw = (float) DoubleArgumentType.getDouble(context, "yaw");
+        final float yaw = (float) net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "yaw");
         stand.setYRot(yaw);
         stand.setYHeadRot(yaw);
         send(context, "Rotated armor stand to " + yaw);

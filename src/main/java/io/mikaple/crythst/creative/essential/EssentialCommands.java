@@ -1,8 +1,8 @@
 package io.mikaple.crythst.creative.essential;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -13,7 +13,7 @@ import io.mikaple.crythst.creative.essential.EssentialStore.Home;
 import io.mikaple.crythst.creative.essential.EssentialStore.StoredLocation;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -53,36 +53,36 @@ public final class EssentialCommands {
 
         dispatcher.register(Commands.literal("sethome")
                 .executes(context -> setHome(context, "home"))
-                .then(Commands.argument("name", StringArgumentType.word())
+                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                         .executes(context -> setHome(context,
-                                StringArgumentType.getString(context, "name")))));
+                                net.minecraft.commands.arguments.StringArgument.getString(context, "name")))));
         dispatcher.register(Commands.literal("home")
                 .executes(context -> home(context, "home"))
-                .then(Commands.argument("name", StringArgumentType.word())
-                        .suggests(EssentialCommands::suggestHomes)
+                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
+                        .suggests(io.mikaple.crythst.creative.core.command.CommandSuggestions.serverOnly(EssentialCommands::suggestHomes))
                         .executes(context -> home(context,
-                                StringArgumentType.getString(context, "name")))));
+                                net.minecraft.commands.arguments.StringArgument.getString(context, "name")))));
         dispatcher.register(Commands.literal("delhome")
-                .then(Commands.argument("name", StringArgumentType.word())
-                        .suggests(EssentialCommands::suggestHomes)
+                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
+                        .suggests(io.mikaple.crythst.creative.core.command.CommandSuggestions.serverOnly(EssentialCommands::suggestHomes))
                         .executes(EssentialCommands::delHome)));
         dispatcher.register(Commands.literal("homes").executes(EssentialCommands::homes));
 
         dispatcher.register(Commands.literal("warp")
-                .then(Commands.argument("name", StringArgumentType.word())
-                        .suggests(EssentialCommands::suggestWarps)
+                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
+                        .suggests(io.mikaple.crythst.creative.core.command.CommandSuggestions.serverOnly(EssentialCommands::suggestWarps))
                         .executes(EssentialCommands::warp)));
         dispatcher.register(Commands.literal("warps").executes(EssentialCommands::warps));
         dispatcher.register(Commands.literal("setwarp")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.ESSENTIAL_ADMIN))
-                .then(Commands.argument("name", StringArgumentType.word())
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.ESSENTIAL_ADMIN)))
+                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                         .executes(EssentialCommands::setWarp)));
         dispatcher.register(Commands.literal("delwarp")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.ESSENTIAL_ADMIN))
-                .then(Commands.argument("name", StringArgumentType.word())
-                        .suggests(EssentialCommands::suggestWarps)
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.ESSENTIAL_ADMIN)))
+                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
+                        .suggests(io.mikaple.crythst.creative.core.command.CommandSuggestions.serverOnly(EssentialCommands::suggestWarps))
                         .executes(EssentialCommands::delWarp)));
 
         dispatcher.register(Commands.literal("tpa")
@@ -100,42 +100,42 @@ public final class EssentialCommands {
         dispatcher.register(Commands.literal("back").executes(EssentialCommands::back));
 
         dispatcher.register(Commands.literal("heal")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.ESSENTIAL_ADMIN))
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.ESSENTIAL_ADMIN)))
                 .executes(context -> heal(context, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> heal(context,
                                 EntityArgument.getPlayer(context, "player")))));
         dispatcher.register(Commands.literal("feed")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.ESSENTIAL_ADMIN))
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.ESSENTIAL_ADMIN)))
                 .executes(context -> feed(context, null))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> feed(context,
                                 EntityArgument.getPlayer(context, "player")))));
         dispatcher.register(Commands.literal("speed")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.ESSENTIAL_ADMIN))
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.ESSENTIAL_ADMIN)))
                 .then(Commands.literal("walk")
-                        .then(Commands.argument("speed", IntegerArgumentType.integer(0, 10))
+                        .then(Commands.argument("speed", net.minecraft.commands.arguments.IntegerArgument.integer(0, 10))
                                 .executes(context -> speed(context, false))))
                 .then(Commands.literal("fly")
-                        .then(Commands.argument("speed", IntegerArgumentType.integer(0, 10))
+                        .then(Commands.argument("speed", net.minecraft.commands.arguments.IntegerArgument.integer(0, 10))
                                 .executes(context -> speed(context, true)))));
         dispatcher.register(Commands.literal("repair")
-                .requires(source -> CreativePermissions.allowed(source,
-                        CreativePermissions.ESSENTIAL_ADMIN))
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                        CreativePermissions.ESSENTIAL_ADMIN)))
                 .executes(EssentialCommands::repair));
         dispatcher.register(Commands.literal("hat").executes(EssentialCommands::hat));
         dispatcher.register(Commands.literal("afk")
                 .executes(EssentialCommands::afk)
-                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                .then(Commands.argument("reason", net.minecraft.commands.arguments.StringArgument.greedyString())
                         .executes(EssentialCommands::afk)));
         dispatcher.register(Commands.literal("near")
                 .executes(context -> near(context, 100))
-                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 1000))
+                .then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(1, 1000))
                         .executes(context -> near(context,
-                                IntegerArgumentType.getInteger(context, "radius")))));
+                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius")))));
     }
 
     private static int spawn(CommandContext<CommandSourceStack> context)
@@ -184,7 +184,7 @@ public final class EssentialCommands {
     private static int delHome(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final String name = StringArgumentType.getString(context, "name");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         if (!EssentialStore.removeHome(player.getUUID().toString(), name)) {
             throw NO_HOME.create();
         }
@@ -209,7 +209,7 @@ public final class EssentialCommands {
     private static int warp(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final String name = StringArgumentType.getString(context, "name");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         final StoredLocation location = EssentialStore.warp(name).orElseThrow(NO_WARP::create);
         if (!EssentialRuntime.teleport(player, location)) {
             throw TELEPORT_FAILED.create();
@@ -234,7 +234,7 @@ public final class EssentialCommands {
     private static int setWarp(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final String name = StringArgumentType.getString(context, "name");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         EssentialStore.setWarp(name, StoredLocation.of(player));
         Messages.send(player, Messages.success("Warp '" + name.toLowerCase(Locale.ROOT)
                 + "' set"));
@@ -244,7 +244,7 @@ public final class EssentialCommands {
     private static int delWarp(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final String name = StringArgumentType.getString(context, "name");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         if (!EssentialStore.removeWarp(name)) {
             throw NO_WARP.create();
         }
@@ -356,7 +356,7 @@ public final class EssentialCommands {
     private static int speed(CommandContext<CommandSourceStack> context, boolean flying)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final int speed = IntegerArgumentType.getInteger(context, "speed");
+        final int speed = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "speed");
         if (flying) {
             player.getAbilities().setFlyingSpeed(0.05F * speed);
         } else {
@@ -414,7 +414,7 @@ public final class EssentialCommands {
 
     private static String commandTail(CommandContext<CommandSourceStack> context) {
         try {
-            return StringArgumentType.getString(context, "reason");
+            return net.minecraft.commands.arguments.StringArgument.getString(context, "reason");
         } catch (IllegalArgumentException ignored) {
             return "";
         }
@@ -442,20 +442,21 @@ public final class EssentialCommands {
     }
 
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
-    suggestHomes(CommandContext<CommandSourceStack> context,
+    suggestHomes(MinecraftServer server,
+                 CommandContext<? extends SuggestionContext> context,
                  com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
-        final ServerPlayer player = context.getSource().getPlayer();
-        if (player == null) {
+        if (!(context.getSource().entity() instanceof ServerPlayer player)) {
             return builder.buildFuture();
         }
-        return SharedSuggestionProvider.suggest(
+        return SuggestionContext.suggest(
                 EssentialStore.homes(player.getUUID().toString()).stream()
                         .map(Home::name).toList(), builder);
     }
 
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
-    suggestWarps(CommandContext<CommandSourceStack> context,
+    suggestWarps(MinecraftServer server,
+                 CommandContext<? extends SuggestionContext> context,
                  com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(EssentialStore.warps().keySet(), builder);
+        return SuggestionContext.suggest(EssentialStore.warps().keySet(), builder);
     }
 }

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Crythst Creative is a clean-room reimplementation for Fabric 26.3. Behaviour
+Crythst Creative is a clean-room reimplementation for Fabric 26.4.1. Behaviour
 and command names are inspired by the projects below; source code is not
 copied unless explicitly noted.
 

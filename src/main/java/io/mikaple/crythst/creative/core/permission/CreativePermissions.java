@@ -5,6 +5,7 @@ import io.mikaple.crythst.creative.core.config.CreativeConfigs;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 
 /**
  * Permission checks shared by every port.
@@ -39,7 +40,7 @@ public final class CreativePermissions {
     }
 
     public static boolean allowed(CommandSourceStack source, String node) {
-        if (Commands.LEVEL_GAMEMASTERS.check(source.permissions())
+        if (source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
                 || defaultAllowed(node)) {
             return true;
         }
@@ -62,7 +63,7 @@ public final class CreativePermissions {
     }
 
     public static boolean allowed(ServerPlayer player, String node) {
-        if (Commands.LEVEL_GAMEMASTERS.check(player.permissions())
+        if (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
                 || defaultAllowed(node)) {
             return true;
         }

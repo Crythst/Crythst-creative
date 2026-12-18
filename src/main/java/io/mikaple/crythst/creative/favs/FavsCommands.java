@@ -1,9 +1,9 @@
 package io.mikaple.crythst.creative.favs;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -64,32 +64,32 @@ public final class FavsCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        registerCommand(dispatcher, "v", FavsCommands::setPattern, CommandSuggestions::pattern,
+        registerCommand(dispatcher, "v", FavsCommands::setPattern, CommandSuggestions.serverOnly(CommandSuggestions::pattern),
                 "voxel", "vi", "voxelink");
-        registerCommand(dispatcher, "vr", FavsCommands::setReplaceMask, CommandSuggestions::mask,
+        registerCommand(dispatcher, "vr", FavsCommands::setReplaceMask, CommandSuggestions.serverOnly(CommandSuggestions::mask),
                 "voxelreplace", "vir", "voxelinkreplace");
         registerCommand(dispatcher, "vh", FavsCommands::setHeight, null, "voxelheight");
         registerCommand(dispatcher, "vc", FavsCommands::setCenter, null, "voxelcenter");
-        registerCommand(dispatcher, "vl", FavsCommands::setList, CommandSuggestions::mask,
+        registerCommand(dispatcher, "vl", FavsCommands::setList, CommandSuggestions.serverOnly(CommandSuggestions::mask),
                 "voxellist");
         registerCommand(dispatcher, "performer", FavsCommands::setPerformer, null, "perf");
         dispatcher.register(Commands.literal("d")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(FavsCommands::reset));
         dispatcher.register(Commands.literal("u")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(context -> undo(context, 1))
-                .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
+                .then(Commands.argument("count", net.minecraft.commands.arguments.IntegerArgument.integer(1, 100))
                         .executes(context -> undo(context,
-                                IntegerArgumentType.getInteger(context, "count")))));
+                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "count")))));
         final var vsNode = dispatcher.register(Commands.literal("vs")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(FavsCommands::info)
                 .then(Commands.literal("info").executes(FavsCommands::info))
                 .then(Commands.literal("brushes").executes(FavsCommands::brushes))
@@ -105,28 +105,28 @@ public final class FavsCommands {
                         .executes(context -> cloneSelection(context, false)))
                 .then(Commands.literal("tree")
                         .executes(context -> tree(context, "oak"))
-                        .then(Commands.argument("type", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("type", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     for (String type : TREE_TYPES) {
                                         builder.suggest(type);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .executes(context -> tree(context,
-                                        StringArgumentType.getString(context, "type")))))
+                                        net.minecraft.commands.arguments.StringArgument.getString(context, "type")))))
                 .then(Commands.literal("entity")
-                        .then(Commands.argument("type", StringArgumentType.word())
+                        .then(Commands.argument("type", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> entity(context,
-                                        StringArgumentType.getString(context, "type"), 1))
-                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
+                                        net.minecraft.commands.arguments.StringArgument.getString(context, "type"), 1))
+                                .then(Commands.argument("count", net.minecraft.commands.arguments.IntegerArgument.integer(1, 64))
                                         .executes(context -> entity(context,
-                                                StringArgumentType.getString(context, "type"),
-                                                IntegerArgumentType.getInteger(context, "count")))))));
+                                                net.minecraft.commands.arguments.StringArgument.getString(context, "type"),
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "count")))))));
         for (String voxelAlias : java.util.List.of("voxelsniper", "voxel")) {
             final var alias = Commands.literal(voxelAlias)
-                    .requires(source -> CreativePermissions.allowed(source,
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                             CreativePermissions.BRUSH)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                            && CreativeDimensions.isEnabled(source.getLevel())))
                     .redirect(vsNode);
             if (vsNode.getCommand() != null) {
                 alias.executes(vsNode.getCommand());
@@ -134,9 +134,9 @@ public final class FavsCommands {
             dispatcher.register(alias);
         }
         dispatcher.register(Commands.literal("favs")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(FavsCommands::info));
     }
 
@@ -144,23 +144,23 @@ public final class FavsCommands {
                                         String name, CommandBody body,
                                         com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> suggestions,
                                         String... aliases) {
-        final var value = Commands.argument("value", StringArgumentType.greedyString());
+        final var value = Commands.argument("value", net.minecraft.commands.arguments.StringArgument.greedyString());
         if (suggestions != null) {
             value.suggests(suggestions);
         }
         value.executes(context -> body.run(context,
-                StringArgumentType.getString(context, "value")));
+                net.minecraft.commands.arguments.StringArgument.getString(context, "value")));
         final LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal(name)
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .then(value);
         final var node = dispatcher.register(builder);
         for (String alias : aliases) {
             dispatcher.register(Commands.literal(alias)
-                    .requires(source -> CreativePermissions.allowed(source,
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                             CreativePermissions.BRUSH)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                            && CreativeDimensions.isEnabled(source.getLevel())))
                     .redirect(node));
         }
     }

@@ -4,6 +4,7 @@ import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.players.NameAndId;
 
 /**
@@ -33,7 +34,7 @@ public final class PlotPermissions {
 
     /** Permission-set variant, kept separate for tests and command sources. */
     public static boolean canBypass(PermissionSet permissions) {
-        return Commands.LEVEL_GAMEMASTERS.check(permissions);
+        return permissions.hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 
     /** Whether the player may build on the plot, including operator bypass. */

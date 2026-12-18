@@ -1,8 +1,8 @@
 package io.mikaple.crythst.creative.brush;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -32,9 +32,9 @@ public final class BrushCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("brush")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .then(Commands.literal("off").executes(context -> {
                     final CreativeSession session = CommandSupport.session(context);
                     session.setBrush(CreativeSession.BrushSettings.DEFAULT);
@@ -46,45 +46,45 @@ public final class BrushCommands {
                 .then(Commands.literal("info").executes(BrushCommands::info))
                 .then(Commands.literal("pattern")
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::pattern)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                                 .executes(BrushCommands::setPattern)))
                 .then(Commands.literal("size")
-                        .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                 .executes(context -> setRadius(context,
-                                        DoubleArgumentType.getDouble(context, "radius")))))
+                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius")))))
                 .then(Commands.literal("height")
-                        .then(Commands.argument("height", DoubleArgumentType.doubleArg(0.5))
+                        .then(Commands.argument("height", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                 .executes(context -> setHeight(context,
-                                        DoubleArgumentType.getDouble(context, "height")))))
+                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "height")))))
                 .then(Commands.literal("mask")
                         .then(Commands.argument("mask", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::mask)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                                 .executes(context -> setMask(context, false))))
                 .then(Commands.literal("gmask")
                         .then(Commands.argument("mask", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::mask)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                                 .executes(context -> setMask(context, true))))
                 .then(Commands.literal("help").executes(BrushCommands::help))
-                .then(Commands.argument("type", StringArgumentType.word())
-                        .suggests((context, builder) -> {
+                .then(Commands.argument("type", net.minecraft.commands.arguments.StringArgument.word())
+                        .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                             for (String name : BrushRegistry.names()) {
                                 builder.suggest(name);
                             }
                             return builder.buildFuture();
-                        })
+                        }))
                         .executes(BrushCommands::select)
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::pattern)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                                 .executes(context -> bind(context, 3.0, 1.0))
-                                .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
+                                .then(Commands.argument("radius", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                         .executes(context -> bind(context,
-                                                DoubleArgumentType.getDouble(context, "radius"),
+                                                net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius"),
                                                 1.0))
                                         .then(Commands.argument("height",
-                                                        DoubleArgumentType.doubleArg(0.5))
+                                                        net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                                 .executes(context -> bind(context,
-                                                        DoubleArgumentType.getDouble(context, "radius"),
-                                                        DoubleArgumentType.getDouble(context, "height")))))));
+                                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius"),
+                                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "height")))))));
 
         final CommandNode<CommandSourceStack> brushNode = dispatcher.register(root);
         final CommandNode<CommandSourceStack> creative = dispatcher.getRoot().getChild("creative");
@@ -92,40 +92,40 @@ public final class BrushCommands {
             // Attach the same brush tree under /creative without duplicating code.
             // Brigadier nodes can only have one parent, so use a redirect.
             dispatcher.register(Commands.literal("creative")
-                    .requires(source -> CreativePermissions.allowed(source,
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                             CreativePermissions.BRUSH)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                            && CreativeDimensions.isEnabled(source.getLevel())))
                     .then(Commands.literal("brush").redirect(brushNode)));
         }
         dispatcher.register(Commands.literal("b")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(brushNode));
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(brushNode));
         dispatcher.register(Commands.literal("/brush")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(brushNode));
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(brushNode));
         dispatcher.register(Commands.literal("//brush")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(brushNode));
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(brushNode));
         dispatcher.register(Commands.literal("/mask")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(
                 brushNode.getChild("mask")));
         dispatcher.register(Commands.literal("//mask")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(
                 brushNode.getChild("mask")));
         dispatcher.register(Commands.literal("/gmask")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(
                 brushNode.getChild("gmask")));
         dispatcher.register(Commands.literal("//gmask")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(
                 brushNode.getChild("gmask")));
         dispatcher.register(Commands.literal("/pattern")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(
                 brushNode.getChild("pattern")));
         dispatcher.register(Commands.literal("//pattern")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel())).redirect(
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel()))).redirect(
                 brushNode.getChild("pattern")));
     }
 
     private static int select(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final String typeName = StringArgumentType.getString(context, "type");
+        final String typeName = net.minecraft.commands.arguments.StringArgument.getString(context, "type");
         final CreativeSession session = CommandSupport.session(context);
         final ServerPlayer player = CommandSupport.player(context);
         try {
@@ -161,7 +161,7 @@ public final class BrushCommands {
     private static int bind(CommandContext<CommandSourceStack> context, double radius, double height)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final String typeName = StringArgumentType.getString(context, "type");
+        final String typeName = net.minecraft.commands.arguments.StringArgument.getString(context, "type");
         final Brush brush = BrushRegistry.find(typeName)
                 .orElseThrow(() -> new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(
                         Component.literal("Unknown brush: " + typeName)).create());

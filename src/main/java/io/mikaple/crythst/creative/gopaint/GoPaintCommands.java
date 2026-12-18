@@ -1,10 +1,10 @@
 package io.mikaple.crythst.creative.gopaint;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.mikaple.crythst.creative.brush.BrushRegistry;
@@ -46,9 +46,9 @@ public final class GoPaintCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         registerPresetAliases();
         final var root = Commands.literal("gopaint")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.GOPAINT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(GoPaintCommands::info)
                 .then(Commands.literal("info").executes(GoPaintCommands::info))
                 .then(Commands.literal("status").executes(GoPaintCommands::info))
@@ -67,49 +67,49 @@ public final class GoPaintCommands {
                                 .executes(context -> surfaceVariant(context, "smooth")))
                         .then(Commands.literal("melt")
                                 .executes(context -> surfaceVariant(context, "melt")))
-                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                        .then(Commands.argument("enabled", net.minecraft.commands.arguments.BooleanArgument.bool())
                                 .executes(context -> surface(context,
-                                        BoolArgumentType.getBool(context, "enabled")))))
+                                        net.minecraft.commands.arguments.BooleanArgument.getBool(context, "enabled")))))
                 .then(Commands.literal("brush")
-                        .then(Commands.argument("name", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     final Set<String> names = new LinkedHashSet<>(PRESET_NAMES);
                                     names.addAll(BrushRegistry.names());
                                     for (String name : names) {
                                         builder.suggest(name);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .executes(GoPaintCommands::brush)))
                 .then(Commands.literal("size")
-                        .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                 .executes(GoPaintCommands::size)))
                 .then(Commands.literal("pattern")
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::pattern)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                                 .executes(GoPaintCommands::pattern)))
                 .then(Commands.literal("mask")
                         .then(Commands.literal("clear").executes(GoPaintCommands::clearMask))
                         .then(Commands.literal("off").executes(GoPaintCommands::clearMask))
                         .then(Commands.argument("mask", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::mask)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                                 .executes(GoPaintCommands::mask)))
                 .then(Commands.literal("undo")
                         .executes(context -> undo(context, 1))
-                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
+                        .then(Commands.argument("count", net.minecraft.commands.arguments.IntegerArgument.integer(1, 100))
                                 .executes(context -> undo(context,
-                                        IntegerArgumentType.getInteger(context, "count")))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "count")))))
                 .then(Commands.literal("redo")
                         .executes(context -> redo(context, 1))
-                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 100))
+                        .then(Commands.argument("count", net.minecraft.commands.arguments.IntegerArgument.integer(1, 100))
                                 .executes(context -> redo(context,
-                                        IntegerArgumentType.getInteger(context, "count")))));
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "count")))));
         final var node = dispatcher.register(root);
         for (String alias : List.of("gp", "paint", "//gp", "//gopaint", "//paint")) {
             final var aliasNode = Commands.literal(alias)
-                    .requires(source -> CreativePermissions.allowed(source,
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                             CreativePermissions.GOPAINT)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                            && CreativeDimensions.isEnabled(source.getLevel())))
                     .redirect(node);
             if (node.getCommand() != null) {
                 aliasNode.executes(node.getCommand());
@@ -298,7 +298,7 @@ public final class GoPaintCommands {
 
     private static int brush(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final String name = StringArgumentType.getString(context, "name");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         final CreativeSession session = CommandSupport.session(context);
         final Preset preset = resolvePreset(name);
         if (preset != null) {
@@ -326,7 +326,7 @@ public final class GoPaintCommands {
 
     private static int size(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final double radius = DoubleArgumentType.getDouble(context, "radius");
+        final double radius = net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius");
         final CreativeSession session = CommandSupport.session(context);
         final CreativeSession.BrushSettings old = session.brush();
         session.setBrush(new CreativeSession.BrushSettings(old.brushType(), radius,

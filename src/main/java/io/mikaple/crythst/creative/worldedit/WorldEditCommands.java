@@ -1,9 +1,9 @@
 package io.mikaple.crythst.creative.worldedit;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -82,9 +82,9 @@ public final class WorldEditCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("creative")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .then(Commands.literal("wand").executes(WorldEditCommands::wand))
                 .then(pos("pos1", true))
                 .then(pos("pos2", false))
@@ -121,20 +121,20 @@ public final class WorldEditCommands {
                 .then(Commands.literal("paste").executes(WorldEditCommands::paste))
                 .then(Commands.literal("place").executes(WorldEditCommands::place))
                 .then(Commands.literal("rotate")
-                        .then(Commands.argument("angle", IntegerArgumentType.integer())
+                        .then(Commands.argument("angle", net.minecraft.commands.arguments.IntegerArgument.integer())
                                 .executes(WorldEditCommands::rotate)))
                 .then(Commands.literal("flip")
-                        .then(Commands.argument("direction", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     for (String value : List.of("north", "south", "east", "west")) {
                                         builder.suggest(value);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .executes(WorldEditCommands::flip)))
                 .then(Commands.literal("limit")
                         .executes(WorldEditCommands::showLimit)
-                        .then(Commands.argument("blocks", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("blocks", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                 .executes(WorldEditCommands::setLimit)))
                 .then(Commands.literal("fast").executes(WorldEditCommands::toggleFast))
                 .then(Commands.literal("reload").executes(WorldEditCommands::reload))
@@ -145,73 +145,73 @@ public final class WorldEditCommands {
                 .then(Commands.literal("count")
                         .executes(context -> count(context, null))
                         .then(Commands.argument("mask", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::mask)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                                 .executes(context -> count(context, "mask"))))
                 .then(Commands.literal("distr").executes(WorldEditCommands::distr))
                 .then(Commands.literal("expand")
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                        .then(Commands.argument("amount", net.minecraft.commands.arguments.IntegerArgument.integer(0))
                                 .executes(context -> expand(context, "me"))
-                                .then(Commands.argument("direction", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
+                                        .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                             for (String value : List.of("north", "south", "east",
                                                     "west", "up", "down", "all")) {
                                                 builder.suggest(value);
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> expand(context, "direction")))))
                 .then(Commands.literal("contract")
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                        .then(Commands.argument("amount", net.minecraft.commands.arguments.IntegerArgument.integer(0))
                                 .executes(context -> contract(context, "me"))
-                                .then(Commands.argument("direction", StringArgumentType.word())
+                                .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
                                         .executes(context -> contract(context, "direction")))))
                 .then(Commands.literal("shift")
-                        .then(Commands.argument("amount", IntegerArgumentType.integer())
+                        .then(Commands.argument("amount", net.minecraft.commands.arguments.IntegerArgument.integer())
                                 .executes(context -> shift(context, "me"))
-                                .then(Commands.argument("direction", StringArgumentType.word())
+                                .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
                                         .executes(context -> shift(context, "direction")))))
                 .then(Commands.literal("outset")
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                        .then(Commands.argument("amount", net.minecraft.commands.arguments.IntegerArgument.integer(0))
                                 .executes(WorldEditCommands::outset)))
                 .then(Commands.literal("inset")
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                        .then(Commands.argument("amount", net.minecraft.commands.arguments.IntegerArgument.integer(0))
                                 .executes(WorldEditCommands::inset)))
                 .then(Commands.literal("up")
                         .executes(context -> up(context, 1))
-                        .then(Commands.argument("height", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("height", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                 .executes(context -> up(context,
-                                        IntegerArgumentType.getInteger(context, "height")))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "height")))))
                 .then(Commands.literal("ceil").executes(WorldEditCommands::ceil))
                 .then(Commands.literal("thru").executes(WorldEditCommands::thru))
                 .then(Commands.literal("jumpto").executes(WorldEditCommands::jumpto))
                 .then(Commands.literal("dimensions").executes(WorldEditCommands::dimensions)
                         .then(Commands.literal("add")
-                                .then(Commands.argument("dimension", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("dimension", net.minecraft.commands.arguments.StringArgument.word())
+                                        .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                             for (String value : List.of("minecraft:overworld",
                                                     "minecraft:the_nether", "minecraft:the_end")) {
                                                 builder.suggest(value);
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(WorldEditCommands::addDimension)))
                         .then(Commands.literal("remove")
-                                .then(Commands.argument("dimension", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("dimension", net.minecraft.commands.arguments.StringArgument.word())
+                                        .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                             for (String value : CreativeDimensions.enabled()) {
                                                 builder.suggest(value);
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(WorldEditCommands::removeDimension))))
                 .then(Commands.literal("help").executes(WorldEditCommands::help));
 
         final CommandNode<CommandSourceStack> registered = dispatcher.register(root);
         for (String pluginAlias : List.of("we", "worldedit", "fawe", "fastasyncworldedit")) {
             dispatcher.register(Commands.literal(pluginAlias)
-                    .requires(source -> CreativePermissions.allowed(source,
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                             CreativePermissions.WORLD_EDIT)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                            && CreativeDimensions.isEnabled(source.getLevel())))
                     .redirect(registered));
         }
         for (String alias : ALIASES) {
@@ -220,9 +220,9 @@ public final class WorldEditCommands {
                 continue;
             }
             final var aliasNode = Commands.literal("/" + alias)
-                    .requires(source -> CreativePermissions.allowed(source,
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                             CreativePermissions.WORLD_EDIT)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                            && CreativeDimensions.isEnabled(source.getLevel())))
                     .redirect(child);
             if (child.getCommand() != null) {
                 // A bare redirect is not executable at the end of input; carry
@@ -247,9 +247,9 @@ public final class WorldEditCommands {
             return;
         }
         final var node = Commands.literal(alias)
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(child);
         if (child.getCommand() != null) {
             node.executes(child.getCommand());
@@ -272,78 +272,78 @@ public final class WorldEditCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> set() {
         return Commands.literal("set")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(WorldEditCommands::set));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> replace() {
         return Commands.literal("replace")
                 .then(Commands.argument("mask", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::mask)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::pattern)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                                 .executes(WorldEditCommands::replace)));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> smooth() {
         return Commands.literal("smooth")
                 .executes(context -> smooth(context, 1, null))
-                .then(Commands.argument("iterations", IntegerArgumentType.integer(1, 8))
+                .then(Commands.argument("iterations", net.minecraft.commands.arguments.IntegerArgument.integer(1, 8))
                         .executes(context -> smooth(context,
-                                IntegerArgumentType.getInteger(context, "iterations"), null)))
+                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "iterations"), null)))
                 .then(Commands.literal("mask")
                         .then(Commands.argument("mask", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::mask)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                                 .executes(context -> smooth(context, 1, "mask"))
                                 .then(Commands.argument("iterations",
-                                                IntegerArgumentType.integer(1, 8))
+                                                net.minecraft.commands.arguments.IntegerArgument.integer(1, 8))
                                         .executes(context -> smooth(context,
-                                                IntegerArgumentType.getInteger(context, "iterations"),
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "iterations"),
                                                 "mask")))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> fill() {
         return Commands.literal("fill")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(context -> fill(context, 8, 8))
                         .then(Commands.argument("radius",
-                                        IntegerArgumentType.integer(1, 64))
+                                        net.minecraft.commands.arguments.IntegerArgument.integer(1, 64))
                                 .executes(context -> fill(context,
-                                        IntegerArgumentType.getInteger(context, "radius"), 8))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"), 8))
                                 .then(Commands.argument("depth",
-                                                IntegerArgumentType.integer(1, 64))
+                                                net.minecraft.commands.arguments.IntegerArgument.integer(1, 64))
                                         .executes(context -> fill(context,
-                                                IntegerArgumentType.getInteger(context, "radius"),
-                                                IntegerArgumentType.getInteger(context, "depth"))))));
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"),
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "depth"))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> fall() {
         return Commands.literal("fall")
                 .executes(context -> fall(context, null))
                 .then(Commands.argument("mask", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::mask)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                         .executes(context -> fall(context, "mask")));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> transform() {
         return Commands.literal("transform")
                 .then(Commands.literal("rotate")
-                        .then(Commands.argument("angle", IntegerArgumentType.integer())
+                        .then(Commands.argument("angle", net.minecraft.commands.arguments.IntegerArgument.integer())
                                 .executes(WorldEditCommands::transformRotate)))
                 .then(Commands.literal("flip")
-                        .then(Commands.argument("direction", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     for (String value : List.of("north", "south", "east", "west")) {
                                         builder.suggest(value);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .executes(WorldEditCommands::transformFlip)))
                 .then(Commands.argument("mask", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::mask)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::mask))
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                .suggests(CommandSuggestions::pattern)
+                                .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                                 .executes(WorldEditCommands::transformReplace)));
     }
 
@@ -354,45 +354,45 @@ public final class WorldEditCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> shape(String name, ShapeKind kind) {
         return Commands.literal(name)
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(context -> applyShape(context, kind)));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> line() {
         return Commands.literal("line")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(WorldEditCommands::line));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> overlay() {
         return Commands.literal("overlay")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(WorldEditCommands::overlay));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> lay() {
         return Commands.literal("lay")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(WorldEditCommands::overlay));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> center() {
         return Commands.literal("center")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(WorldEditCommands::center));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> pyramid(String name, boolean hollow) {
         return Commands.literal(name)
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
-                        .then(Commands.argument("size", IntegerArgumentType.integer(1))
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
+                        .then(Commands.argument("size", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                 .executes(context -> pyramid(context, hollow,
-                                        IntegerArgumentType.getInteger(context, "size")))));
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "size")))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> naturalize() {
@@ -403,62 +403,62 @@ public final class WorldEditCommands {
         return Commands.literal("hollow")
                 .executes(WorldEditCommands::hollow)
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(WorldEditCommands::hollow));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> move() {
         return Commands.literal("move")
-                .then(Commands.argument("amount", IntegerArgumentType.integer())
+                .then(Commands.argument("amount", net.minecraft.commands.arguments.IntegerArgument.integer())
                         .executes(context -> move(context, "me"))
-                        .then(Commands.argument("direction", StringArgumentType.word())
+                        .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> move(context, "direction"))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> stack() {
         return Commands.literal("stack")
-                .then(Commands.argument("count", IntegerArgumentType.integer(1))
+                .then(Commands.argument("count", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                         .executes(context -> stack(context, "me"))
-                        .then(Commands.argument("direction", StringArgumentType.word())
+                        .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> stack(context, "direction"))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> sphere(String name, boolean hollow) {
         return Commands.literal(name)
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(context -> sphere(context, hollow, 3.0))
-                        .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                 .executes(context -> sphere(context, hollow,
-                                        DoubleArgumentType.getDouble(context, "radius")))));
+                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius")))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> cylinder(String name, boolean hollow) {
         return Commands.literal(name)
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(context -> cylinder(context, hollow, 3.0, 1))
-                        .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                 .executes(context -> cylinder(context, hollow,
-                                        DoubleArgumentType.getDouble(context, "radius"), 1))
-                                .then(Commands.argument("height", IntegerArgumentType.integer(1))
+                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius"), 1))
+                                .then(Commands.argument("height", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                         .executes(context -> cylinder(context, hollow,
-                                                DoubleArgumentType.getDouble(context, "radius"),
-                                                IntegerArgumentType.getInteger(context, "height"))))));
+                                                net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius"),
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "height"))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> cone() {
         return Commands.literal("cone")
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                        .suggests(CommandSuggestions::pattern)
+                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                         .executes(context -> cone(context, 3.0, 5))
-                        .then(Commands.argument("radius", DoubleArgumentType.doubleArg(0.5))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.5))
                                 .executes(context -> cone(context,
-                                        DoubleArgumentType.getDouble(context, "radius"), 5))
-                                .then(Commands.argument("height", IntegerArgumentType.integer(1))
+                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius"), 5))
+                                .then(Commands.argument("height", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                         .executes(context -> cone(context,
-                                                DoubleArgumentType.getDouble(context, "radius"),
-                                                IntegerArgumentType.getInteger(context, "height"))))));
+                                                net.minecraft.commands.arguments.DoubleArgument.getDouble(context, "radius"),
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "height"))))));
     }
 
     // ------------------------------------------------------------------
@@ -773,7 +773,7 @@ public final class WorldEditCommands {
 
     private static int transformRotate(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final int angle = IntegerArgumentType.getInteger(context, "angle");
+        final int angle = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "angle");
         final Rotation rotation = switch (((angle % 360) + 360) % 360) {
             case 90 -> Rotation.CLOCKWISE_90;
             case 180 -> Rotation.CLOCKWISE_180;
@@ -1065,7 +1065,7 @@ public final class WorldEditCommands {
         final Selection selection = CommandSupport.selection(context);
         final ServerLevel level = CommandSupport.level(context);
         final BlockPos offset = directionOffset(context, directionName,
-                IntegerArgumentType.getInteger(context, "amount"));
+                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "amount"));
         final io.mikaple.crythst.integration.minecraft.world.RegionSnapshot snapshot =
                 io.mikaple.crythst.integration.minecraft.world.RegionSnapshot.capture(
                         level, selection.bounds(), true);
@@ -1086,7 +1086,7 @@ public final class WorldEditCommands {
             throws CommandSyntaxException {
         final Selection selection = CommandSupport.selection(context);
         final ServerLevel level = CommandSupport.level(context);
-        final int count = IntegerArgumentType.getInteger(context, "count");
+        final int count = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "count");
         final BlockPos step = directionOffset(context, directionName, 1);
         final io.mikaple.crythst.integration.minecraft.world.RegionSnapshot snapshot =
                 io.mikaple.crythst.integration.minecraft.world.RegionSnapshot.capture(
@@ -1210,7 +1210,7 @@ public final class WorldEditCommands {
 
     private static int setLimit(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final int limit = IntegerArgumentType.getInteger(context, "blocks");
+        final int limit = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "blocks");
         final CreativeSession session = CommandSupport.session(context);
         session.setBlockLimit(limit);
         Messages.send(CommandSupport.player(context),
@@ -1242,7 +1242,7 @@ public final class WorldEditCommands {
         if (clipboard == null) {
             throw CommandErrors.NO_CLIPBOARD.create();
         }
-        final int angle = IntegerArgumentType.getInteger(context, "angle");
+        final int angle = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "angle");
         final Rotation rotation = switch (((angle % 360) + 360) % 360) {
             case 90 -> Rotation.CLOCKWISE_90;
             case 180 -> Rotation.CLOCKWISE_180;
@@ -1390,13 +1390,13 @@ public final class WorldEditCommands {
 
     private static int expand(CommandContext<CommandSourceStack> context, String directionName)
             throws CommandSyntaxException {
-        final int amount = IntegerArgumentType.getInteger(context, "amount");
+        final int amount = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "amount");
         return resize(context, amount, directionName, true);
     }
 
     private static int contract(CommandContext<CommandSourceStack> context, String directionName)
             throws CommandSyntaxException {
-        final int amount = IntegerArgumentType.getInteger(context, "amount");
+        final int amount = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "amount");
         return resize(context, amount, directionName, false);
     }
 
@@ -1465,7 +1465,7 @@ public final class WorldEditCommands {
 
     private static int shift(CommandContext<CommandSourceStack> context, String directionName)
             throws CommandSyntaxException {
-        final int amount = IntegerArgumentType.getInteger(context, "amount");
+        final int amount = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "amount");
         final Selection selection = CommandSupport.selection(context);
         final String token = directionName.equals("me") || directionName.equals("direction")
                 ? CommandSupport.player(context).getDirection().getName()
@@ -1487,7 +1487,7 @@ public final class WorldEditCommands {
 
     private static int outset(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final int amount = IntegerArgumentType.getInteger(context, "amount");
+        final int amount = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "amount");
         final Selection selection = CommandSupport.selection(context).expand(amount, amount, amount);
         CommandSupport.session(context).setSelection(selection);
         Messages.send(CommandSupport.player(context),
@@ -1497,7 +1497,7 @@ public final class WorldEditCommands {
 
     private static int inset(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final int amount = IntegerArgumentType.getInteger(context, "amount");
+        final int amount = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "amount");
         final Selection selection = CommandSupport.selection(context);
         final Selection updated = selection.expand(
                 -Math.min(amount, (selection.sizeX() - 1) / 2),
@@ -1590,7 +1590,7 @@ public final class WorldEditCommands {
     private static int addDimension(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         CommandSupport.require(context.getSource(), CreativePermissions.ROOT + ".config");
-        final String id = StringArgumentType.getString(context, "dimension");
+        final String id = net.minecraft.commands.arguments.StringArgument.getString(context, "dimension");
         final boolean added = CreativeDimensions.add(id);
         final ServerPlayer player = context.getSource().getPlayer();
         final Component text = added
@@ -1607,7 +1607,7 @@ public final class WorldEditCommands {
     private static int removeDimension(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         CommandSupport.require(context.getSource(), CreativePermissions.ROOT + ".config");
-        final String id = StringArgumentType.getString(context, "dimension");
+        final String id = net.minecraft.commands.arguments.StringArgument.getString(context, "dimension");
         final boolean removed = CreativeDimensions.remove(id);
         final ServerPlayer player = context.getSource().getPlayer();
         final Component text = removed

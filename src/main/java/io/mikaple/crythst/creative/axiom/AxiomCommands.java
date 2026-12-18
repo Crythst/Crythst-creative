@@ -1,7 +1,9 @@
 package io.mikaple.crythst.creative.axiom;
 
+import io.mikaple.crythst.creative.core.command.CommandSupport;
+import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomPermissions;
 import net.minecraft.commands.CommandSourceStack;
@@ -19,15 +21,14 @@ public final class AxiomCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("axiomhandshake")
                 .executes(AxiomCommands::retrySelf)
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .suggests((context, builder) -> {
-                            for (ServerPlayer player : context.getSource().getServer()
-                                    .getPlayerList().getPlayers()) {
+                .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
+                        .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
+                            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                                 builder.suggest(player.getScoreboardName());
                             }
                             return builder.buildFuture();
-                        })
-                        .requires(AxiomCommands::canRetryOthers)
+                        }))
+                        .requires(CommandSupport.requirement(AxiomCommands::canRetryOthers))
                         .executes(AxiomCommands::retryOther)));
     }
 
@@ -40,7 +41,7 @@ public final class AxiomCommands {
     }
 
     private static int retryOther(CommandContext<CommandSourceStack> context) {
-        final String name = StringArgumentType.getString(context, "player");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "player");
         final ServerPlayer target = context.getSource().getServer().getPlayerList()
                 .getPlayerByName(name);
         if (target == null) {

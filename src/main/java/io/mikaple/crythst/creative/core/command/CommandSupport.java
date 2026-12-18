@@ -9,6 +9,8 @@ import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.mikaple.crythst.creative.core.selection.Selection;
 import io.mikaple.crythst.creative.core.session.CreativeSession;
 import io.mikaple.crythst.creative.core.session.CreativeSessions;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -17,10 +19,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 
 import java.util.Locale;
+import java.util.function.Predicate;
 
 /** Deduplicated command plumbing: player/selection/pattern/mask/permission. */
 public final class CommandSupport {
     private CommandSupport() {
+    }
+
+    /**
+     * Wraps a command requirement in Fabric's permission predicate wrapper so
+     * Fabric command API can serialize its node permission check.
+     */
+    public static Predicate<CommandSourceStack> requirement(
+            Predicate<CommandSourceStack> check) {
+        return PermissionPredicates.custom(context -> {
+            final CommandSourceStack source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+            return source != null && check.test(source);
+        }, false);
     }
 
     public static ServerPlayer player(CommandContext<CommandSourceStack> context)
@@ -78,7 +93,7 @@ public final class CommandSupport {
 
     public static int positive(CommandContext<CommandSourceStack> context, String name)
             throws CommandSyntaxException {
-        final int value = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(
+        final int value = net.minecraft.commands.arguments.IntegerArgument.getInteger(
                 context, name);
         if (value < 0) {
             throw CommandErrors.BAD_NUMBER.create();
@@ -88,7 +103,7 @@ public final class CommandSupport {
 
     public static double positiveDouble(CommandContext<CommandSourceStack> context, String name)
             throws CommandSyntaxException {
-        final double value = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(
+        final double value = net.minecraft.commands.arguments.DoubleArgument.getDouble(
                 context, name);
         if (!(value > 0.0) || !Double.isFinite(value)) {
             throw CommandErrors.BAD_NUMBER.create();
@@ -97,7 +112,7 @@ public final class CommandSupport {
     }
 
     public static String lower(CommandContext<CommandSourceStack> context, String name) {
-        return com.mojang.brigadier.arguments.StringArgumentType.getString(context, name)
+        return net.minecraft.commands.arguments.StringArgument.getString(context, name)
                 .trim().toLowerCase(Locale.ROOT);
     }
 }

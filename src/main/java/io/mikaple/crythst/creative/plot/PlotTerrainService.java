@@ -184,7 +184,7 @@ public final class PlotTerrainService {
                     if (section == null) {
                         continue;
                     }
-                    section.fillBiomesFromNoise((x, y, z) -> biome,
+                    section.fillBiome((x, y, z) -> biome,
                             chunk.getPos().getMinBlockX(),
                             chunk.getSectionYFromSectionIndex(index) * 16,
                             chunk.getPos().getMinBlockZ());

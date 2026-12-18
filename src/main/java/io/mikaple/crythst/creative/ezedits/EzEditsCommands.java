@@ -1,9 +1,9 @@
 package io.mikaple.crythst.creative.ezedits;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -40,36 +40,36 @@ public final class EzEditsCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final var root = Commands.literal("//ez")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.EZEDITS)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(EzEditsCommands::help)
                 .then(Commands.literal("smooth")
                         .executes(context -> smooth(context, 1))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 4))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(1, 4))
                                 .executes(context -> smooth(context,
-                                        IntegerArgumentType.getInteger(context, "radius")))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius")))))
                 .then(Commands.literal("noise")
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
                                 .executes(EzEditsCommands::noise)))
                 .then(Commands.literal("inflate")
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 8))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(1, 8))
                                 .executes(context -> inflateDeflate(context,
-                                        IntegerArgumentType.getInteger(context, "radius"),
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"),
                                         true))))
                 .then(Commands.literal("deflate")
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 8))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(1, 8))
                                 .executes(context -> inflateDeflate(context,
-                                        IntegerArgumentType.getInteger(context, "radius"),
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"),
                                         false))))
                 .then(Commands.literal("noisegen")
                         .then(Commands.literal("heightmap")
                                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
                                         .executes(context -> noiseGen(context, 0))
                                         .then(Commands.argument("height",
-                                                        IntegerArgumentType.integer(1))
+                                                        net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                                 .executes(context -> noiseGen(context,
-                                                        IntegerArgumentType.getInteger(context,
+                                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context,
                                                                 "height"))))))
                         .then(terrainNode("terrain", false))
                         .then(terrainNode("advanced", true)))
@@ -91,9 +91,9 @@ public final class EzEditsCommands {
                                                         CreativeTokenArgument.token())
                                                 .executes(context -> axisGradient(context, "y"))
                                                 .then(Commands.argument("axis",
-                                                                StringArgumentType.word())
+                                                                net.minecraft.commands.arguments.StringArgument.word())
                                                         .executes(context -> axisGradient(context,
-                                                                StringArgumentType.getString(context,
+                                                                net.minecraft.commands.arguments.StringArgument.getString(context,
                                                                         "axis")))))))
                         .then(textureNode("blend"))
                         .then(textureNode("ambient"))
@@ -103,32 +103,32 @@ public final class EzEditsCommands {
                         .then(textureNode("noise")))
                 .then(Commands.literal("cylindrify")
                         .executes(context -> cylindrify(context, 0, "y"))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(1, 256))
                                 .executes(context -> cylindrify(context,
-                                        IntegerArgumentType.getInteger(context, "radius"), "y"))
-                                .then(Commands.argument("axis", StringArgumentType.word())
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"), "y"))
+                                .then(Commands.argument("axis", net.minecraft.commands.arguments.StringArgument.word())
                                         .executes(context -> cylindrify(context,
-                                                IntegerArgumentType.getInteger(context, "radius"),
-                                                StringArgumentType.getString(context, "axis"))))))
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius"),
+                                                net.minecraft.commands.arguments.StringArgument.getString(context, "axis"))))))
                 .then(Commands.literal("spherify")
                         .executes(context -> spherify(context, 0))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
+                        .then(Commands.argument("radius", net.minecraft.commands.arguments.IntegerArgument.integer(1, 256))
                                 .executes(context -> spherify(context,
-                                        IntegerArgumentType.getInteger(context, "radius")))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "radius")))))
                 .then(Commands.literal("spline")
                         .then(Commands.argument("pattern", CreativeTokenArgument.token())
                                 .executes(context -> spline(context, 0, 0.0))
                                 .then(Commands.argument("width",
-                                                IntegerArgumentType.integer(0, 32))
+                                                net.minecraft.commands.arguments.IntegerArgument.integer(0, 32))
                                         .executes(context -> spline(context,
-                                                IntegerArgumentType.getInteger(context, "width"),
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "width"),
                                                 0.0))
                                         .then(Commands.argument("curve",
-                                                        DoubleArgumentType.doubleArg(0.0, 2.0))
+                                                        net.minecraft.commands.arguments.DoubleArgument.doubleArg(0.0, 2.0))
                                                 .executes(context -> spline(context,
-                                                        IntegerArgumentType.getInteger(context,
+                                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context,
                                                                 "width"),
-                                                        DoubleArgumentType.getDouble(context,
+                                                        net.minecraft.commands.arguments.DoubleArgument.getDouble(context,
                                                                 "curve")))))));
         final var node = dispatcher.register(root);
         addAlias(dispatcher, "//ezsm", node.getChild("smooth"));
@@ -154,8 +154,8 @@ public final class EzEditsCommands {
         }
         for (String alias : List.of("ezedits", "ez")) {
             dispatcher.register(Commands.literal(alias)
-                    .requires(source -> CreativePermissions.allowed(source,
-                            CreativePermissions.EZEDITS))
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
+                            CreativePermissions.EZEDITS)))
                     .redirect(node));
         }
     }
@@ -166,9 +166,9 @@ public final class EzEditsCommands {
                         .then(Commands.argument("palette", CreativeTokenArgument.token())
                                 .executes(context -> texture(context, mode, 0))
                                 .then(Commands.argument("scale",
-                                                IntegerArgumentType.integer(1, 64))
+                                                net.minecraft.commands.arguments.IntegerArgument.integer(1, 64))
                                         .executes(context -> texture(context, mode,
-                                                IntegerArgumentType.getInteger(context,
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context,
                                                         "scale"))))));
     }
 
@@ -180,10 +180,10 @@ public final class EzEditsCommands {
                                 .executes(context -> surface(context, mode,
                                         CommandSupport.mask(context, "mask"), 0))
                                 .then(Commands.argument("scale",
-                                                IntegerArgumentType.integer(1, 100))
+                                                net.minecraft.commands.arguments.IntegerArgument.integer(1, 100))
                                         .executes(context -> surface(context, mode,
                                                 CommandSupport.mask(context, "mask"),
-                                                IntegerArgumentType.getInteger(context,
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context,
                                                         "scale"))))));
     }
 
@@ -192,15 +192,15 @@ public final class EzEditsCommands {
         return Commands.literal(name)
                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
                         .executes(context -> terrain(context, advanced, 0, 0))
-                        .then(Commands.argument("height", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("height", net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                 .executes(context -> terrain(context, advanced,
-                                        IntegerArgumentType.getInteger(context, "height"), 0))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "height"), 0))
                                 .then(Commands.argument("scale",
-                                                IntegerArgumentType.integer(1, 64))
+                                                net.minecraft.commands.arguments.IntegerArgument.integer(1, 64))
                                         .executes(context -> terrain(context, advanced,
-                                                IntegerArgumentType.getInteger(context,
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context,
                                                         "height"),
-                                                IntegerArgumentType.getInteger(context,
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context,
                                                         "scale"))))));
     }
 

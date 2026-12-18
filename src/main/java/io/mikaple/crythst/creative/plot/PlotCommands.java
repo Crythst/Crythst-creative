@@ -1,10 +1,10 @@
 package io.mikaple.crythst.creative.plot;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.TimeArgument;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -75,50 +75,50 @@ public final class PlotCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("plot")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel())))
                 .then(Commands.literal("claim").executes(PlotCommands::claim))
                 .then(Commands.literal("set")
-                        .then(Commands.argument("component", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("component", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     for (String value : List.of("floor", "wall", "road",
                                             "all", "air", "main", "middle", "outline",
                                             "border", "biome")) {
                                         builder.suggest(value);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .then(Commands.argument("pattern", CreativeTokenArgument.token())
-                                        .suggests(CommandSuggestions::pattern)
+                                        .suggests(CommandSuggestions.serverOnly(CommandSuggestions::pattern))
                                         .executes(PlotCommands::setComponent))))
                 .then(Commands.literal("info").executes(PlotCommands::info))
                 .then(Commands.literal("list").executes(PlotCommands::list))
                 .then(Commands.literal("home").executes(PlotCommands::home))
                 .then(Commands.literal("visit")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(PlotCommands::visit)))
                 .then(Commands.literal("add")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> trust(context, true))))
                 .then(Commands.literal("remove")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> trust(context, false))))
                 .then(Commands.literal("trust")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> trust(context, true))))
                 .then(Commands.literal("untrust")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> trust(context, false))))
                 .then(Commands.literal("deny")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> deny(context, true))))
                 .then(Commands.literal("undeny")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> deny(context, false))))
                 .then(Commands.literal("setowner")
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(PlotCommands::setOwner)))
                 .then(Commands.literal("alias")
-                        .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(PlotCommands::alias)))
                 .then(Commands.literal("delete")
                         .executes(context -> delete(context, false))
@@ -127,16 +127,16 @@ public final class PlotCommands {
                 .then(Commands.literal("clear").executes(PlotCommands::clear))
                 .then(Commands.literal("flag").executes(PlotCommands::listFlags)
                         .then(Commands.literal("list").executes(PlotCommands::listFlags)
-                                .then(Commands.argument("category", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("category", net.minecraft.commands.arguments.StringArgument.word())
+                                        .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                             for (String category : PlotFlagRegistry.byCategory().keySet()) {
                                                 builder.suggest(category);
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(PlotCommands::listFlags)
                                         .then(Commands.argument("page",
-                                                        IntegerArgumentType.integer(1))
+                                                        net.minecraft.commands.arguments.IntegerArgument.integer(1))
                                                 .executes(PlotCommands::listFlags))))
                         .then(Commands.literal("info")
                                 .then(flagArgument().executes(PlotCommands::flagInfo)))
@@ -144,11 +144,11 @@ public final class PlotCommands {
                                 .then(flagArgument().executes(PlotCommands::flagGet)))
                         .then(Commands.literal("set")
                                 .then(flagArgument()
-                                        .then(Commands.argument("value", StringArgumentType.greedyString())
+                                        .then(Commands.argument("value", net.minecraft.commands.arguments.StringArgument.greedyString())
                                                 .executes(PlotCommands::flagSet))))
                         .then(Commands.literal("add")
                                 .then(flagArgument()
-                                        .then(Commands.argument("value", StringArgumentType.greedyString())
+                                        .then(Commands.argument("value", net.minecraft.commands.arguments.StringArgument.greedyString())
                                                 .executes(PlotCommands::flagSet))))
                         .then(Commands.literal("remove")
                                 .then(flagArgument().executes(PlotCommands::flagRemove)))
@@ -158,20 +158,20 @@ public final class PlotCommands {
                         .executes(PlotCommands::tickInfo)
                         .then(Commands.literal("query").executes(PlotCommands::tickInfo))
                         .then(Commands.literal("rate")
-                                .then(Commands.argument("rate", FloatArgumentType.floatArg(
+                                .then(Commands.argument("rate", net.minecraft.commands.arguments.FloatArgument.floatArg(
                                                 RegionTickControl.MIN_RATE,
                                                 RegionTickControl.MAX_RATE))
                                         .executes(PlotCommands::tickRate)))
                         .then(Commands.literal("step")
                                 .executes(context -> tickStep(context, 1))
                                 .then(Commands.literal("stop").executes(PlotCommands::tickStepStop))
-                                .then(Commands.argument("time", TimeArgument.time())
+                                .then(Commands.argument("time", TimeArgument.unboundedTime())
                                         .executes(context -> tickStep(context,
-                                                IntegerArgumentType.getInteger(context, "time")))))
+                                                net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "time")))))
                         .then(Commands.literal("sprint")
                                 .then(Commands.literal("stop")
                                         .executes(PlotCommands::tickSprintStop))
-                                .then(Commands.argument("time", TimeArgument.time())
+                                .then(Commands.argument("time", TimeArgument.unboundedTime())
                                         .executes(PlotCommands::tickSprint)))
                         .then(Commands.literal("unfreeze")
                                 .executes(context -> tickFreeze(context, false)))
@@ -181,14 +181,14 @@ public final class PlotCommands {
                 .then(Commands.literal("setup").executes(PlotCommands::setup))
                 .then(Commands.literal("merge")
                         .executes(context -> merge(context, "all"))
-                        .then(Commands.argument("direction", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("direction", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     for (String value : List.of("all", "north", "south",
                                             "east", "west")) {
                                         builder.suggest(value);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .executes(context -> merge(context,
                                         CommandSupport.lower(context, "direction")))))
                 .then(Commands.literal("unmerge").executes(PlotCommands::unmerge))
@@ -196,13 +196,13 @@ public final class PlotCommands {
                         .executes(PlotCommands::schematicList)
                         .then(Commands.literal("list").executes(PlotCommands::schematicList))
                         .then(Commands.literal("save")
-                                .then(Commands.argument("name", StringArgumentType.word())
+                                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                         .executes(context -> schematicSave(context, "name", false))))
                         .then(Commands.literal("saveall")
                                 .executes(context -> schematicSave(context, null, true)))
                         .then(Commands.literal("paste")
                                 .executes(PlotCommands::schematicPaste)
-                                .then(Commands.argument("name", StringArgumentType.word())
+                                .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                         .executes(PlotCommands::schematicPaste))))
                 .then(Commands.literal("chat").executes(PlotCommands::chat))
                 .then(Commands.literal("gamemode")
@@ -217,13 +217,13 @@ public final class PlotCommands {
         // /p is the short form of /plot. The target root executes info when
         // used bare, while /p h and the other subcommand aliases still parse.
         final var pAlias = Commands.literal("p")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(plotNode);
         dispatcher.register(pAlias);
         for (String plotAlias : List.of("plots", "plotme", "plotsquared",
                 "plot2", "p2", "ps", "2", "plotz", "ap")) {
             dispatcher.register(Commands.literal(plotAlias)
-                    .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
+                    .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel())))
                     .redirect(plotNode));
         }
 
@@ -262,7 +262,7 @@ public final class PlotCommands {
         addAlias(plotNode, "gm", "gamemode");
         final CommandNode<CommandSourceStack> flagNode = plotNode.getChild("flag");
         final var flagsAlias = Commands.literal("flags")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(flagNode);
         dispatcher.register(flagsAlias);
         addAlias(flagNode, "s", "set");
@@ -289,13 +289,13 @@ public final class PlotCommands {
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String>
     flagArgument() {
-        return Commands.argument("flag", StringArgumentType.word())
-                .suggests((context, builder) -> {
+        return Commands.argument("flag", net.minecraft.commands.arguments.StringArgument.word())
+                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                     for (String name : PlotFlagRegistry.suggestionNames()) {
                         builder.suggest(name);
                     }
                     return builder.buildFuture();
-                });
+                }));
     }
 
     private static int claim(CommandContext<CommandSourceStack> context)
@@ -521,7 +521,7 @@ public final class PlotCommands {
             }
         }
         final String name = nameArg == null ? null
-                : StringArgumentType.getString(context, nameArg);
+                : net.minecraft.commands.arguments.StringArgument.getString(context, nameArg);
         int saved = 0;
         for (Plot plot : plots) {
             final String plotName = all ? schematicName(plot) : name;
@@ -549,7 +549,7 @@ public final class PlotCommands {
         }
         final String name = context.getNodes().stream()
                 .anyMatch(node -> node.getNode().getName().equals("name"))
-                ? StringArgumentType.getString(context, "name") : null;
+                ? net.minecraft.commands.arguments.StringArgument.getString(context, "name") : null;
         try {
             final var blueprint = name == null
                     ? CommandSupport.session(context).blueprint()
@@ -652,7 +652,7 @@ public final class PlotCommands {
     private static int visit(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final ServerPlayer target = target(context, StringArgumentType.getString(context, "player"));
+        final ServerPlayer target = target(context, net.minecraft.commands.arguments.StringArgument.getString(context, "player"));
         final Plot plot = PlotManager.get(target.level()).store()
                 .ownedBy(target.getUUID(), target.getScoreboardName()).stream().findFirst()
                 .orElseThrow(() -> new SimpleCommandExceptionType(
@@ -670,7 +670,7 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
         requireOwner(player, plot);
-        final ServerPlayer target = target(context, StringArgumentType.getString(context, "player"));
+        final ServerPlayer target = target(context, net.minecraft.commands.arguments.StringArgument.getString(context, "player"));
         if (add) {
             plot.trust(target.getUUID(), target.getScoreboardName());
         } else {
@@ -687,7 +687,7 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
         requireOwner(player, plot);
-        final ServerPlayer target = target(context, StringArgumentType.getString(context, "player"));
+        final ServerPlayer target = target(context, net.minecraft.commands.arguments.StringArgument.getString(context, "player"));
         if (add) {
             plot.deny(target.getUUID(), target.getScoreboardName());
         } else {
@@ -704,7 +704,7 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
         requireOwner(player, plot);
-        final ServerPlayer target = target(context, StringArgumentType.getString(context, "player"));
+        final ServerPlayer target = target(context, net.minecraft.commands.arguments.StringArgument.getString(context, "player"));
         plot.setOwner(target.getUUID(), target.getScoreboardName());
         PlotManager.get(player.level()).changed();
         Messages.send(player, Messages.success("Plot owner is now "
@@ -717,7 +717,7 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
         requireOwner(player, plot);
-        plot.setAlias(StringArgumentType.getString(context, "name"));
+        plot.setAlias(net.minecraft.commands.arguments.StringArgument.getString(context, "name"));
         PlotManager.get(player.level()).changed();
         Messages.send(player, Messages.success("Plot alias: " + plot.alias()));
         return 1;
@@ -764,7 +764,7 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final WorldRuntime runtime = WorldRuntime.get(player.level());
         final WorldRegion region = PlotTickRegions.region(player.level(), plot).orElseThrow();
-        final float rate = FloatArgumentType.getFloat(context, "rate");
+        final float rate = net.minecraft.commands.arguments.FloatArgument.getFloat(context, "rate");
         runtime.tickControl(region.name()).rate(rate);
         runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                 region.tickSettings())));
@@ -829,7 +829,7 @@ public final class PlotCommands {
             Messages.send(player, Messages.error("Unfreeze the plot tick region first"));
             return 0;
         }
-        final int ticks = IntegerArgumentType.getInteger(context, "time");
+        final int ticks = net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "time");
         control.sprint(ticks);
         runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                 region.tickSettings())));
@@ -902,11 +902,11 @@ public final class PlotCommands {
         final ServerPlayer player = CommandSupport.player(context);
         String filter = context.getNodes().stream()
                 .anyMatch(node -> node.getNode().getName().equals("category"))
-                ? StringArgumentType.getString(context, "category").toLowerCase(Locale.ROOT)
+                ? net.minecraft.commands.arguments.StringArgument.getString(context, "category").toLowerCase(Locale.ROOT)
                 : null;
         int requestedPage = context.getNodes().stream()
                 .anyMatch(node -> node.getNode().getName().equals("page"))
-                ? IntegerArgumentType.getInteger(context, "page")
+                ? net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "page")
                 : 1;
         // `/plot flag list 2` arrives as a word argument; treat all-digit
         // categories as a page so both syntaxes work.
@@ -970,7 +970,7 @@ public final class PlotCommands {
     private static int flagInfo(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final String name = StringArgumentType.getString(context, "flag");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "flag");
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
         Messages.send(player, Component.translatableWithFallback(flag.nameKey(), flag.id())
@@ -994,7 +994,7 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Plot plot = plotAt(player);
-        final String name = StringArgumentType.getString(context, "flag");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "flag");
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
         Messages.send(player, Messages.info(flag.id() + " = " + plot.flagValue(flag.id())
@@ -1010,8 +1010,8 @@ public final class PlotCommands {
         if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();
         }
-        final String name = StringArgumentType.getString(context, "flag");
-        final String value = StringArgumentType.getString(context, "value");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "flag");
+        final String value = net.minecraft.commands.arguments.StringArgument.getString(context, "value");
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
         requireFlagAdmin(player, flag);
@@ -1034,7 +1034,7 @@ public final class PlotCommands {
         if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();
         }
-        final String name = StringArgumentType.getString(context, "flag");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "flag");
         final PlotFlag flag = PlotFlagRegistry.resolve(name).orElseThrow(
                 () -> UNKNOWN_FLAG.create(name));
         requireFlagAdmin(player, flag);

@@ -1,7 +1,8 @@
 package io.mikaple.crythst.creative.blueprint;
 
+import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -20,7 +21,9 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -33,66 +36,72 @@ public final class BlueprintCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("schem")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(BlueprintCommands::list)
                 .then(Commands.literal("list").executes(BlueprintCommands::list))
                 .then(Commands.literal("formats").executes(BlueprintCommands::formats))
                 .then(Commands.literal("clear").executes(BlueprintCommands::clear))
                 .then(Commands.literal("info")
-                        .then(Commands.argument("file", StringArgumentType.string())
-                                .suggests(BlueprintCommands::suggest)
+                        .then(Commands.argument("file", net.minecraft.commands.arguments.StringArgument.string())
+                                .suggests(io.mikaple.crythst.creative.core.command.CommandSuggestions.serverOnly(BlueprintCommands::suggest))
                                 .executes(BlueprintCommands::info)))
                 .then(Commands.literal("load")
-                        .then(Commands.argument("file", StringArgumentType.string())
-                                .suggests(BlueprintCommands::suggest)
+                        .then(Commands.argument("file", net.minecraft.commands.arguments.StringArgument.string())
+                                .suggests(io.mikaple.crythst.creative.core.command.CommandSuggestions.serverOnly(BlueprintCommands::suggest))
                                 .executes(BlueprintCommands::load)))
                 .then(Commands.literal("paste")
                         .executes(context -> paste(context, null, null))
                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(context -> paste(context, null, "pos"))))
                 .then(Commands.literal("place")
-                        .then(Commands.argument("file", StringArgumentType.string())
-                                .suggests(BlueprintCommands::suggest)
+                        .then(Commands.argument("file", net.minecraft.commands.arguments.StringArgument.string())
+                                .suggests(io.mikaple.crythst.creative.core.command.CommandSuggestions.serverOnly(BlueprintCommands::suggest))
                                 .executes(context -> paste(context, "file", null))
                                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                         .executes(context -> paste(context, "file", "pos")))))
                 .then(Commands.literal("save")
-                        .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(context -> save(context, null))
-                                .then(Commands.argument("format", StringArgumentType.word())
-                                        .suggests((context, builder) -> {
+                                .then(Commands.argument("format", net.minecraft.commands.arguments.StringArgument.word())
+                                        .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                             for (String value : List.of("sponge", "vanilla", "axiom")) {
                                                 builder.suggest(value);
                                             }
                                             return builder.buildFuture();
-                                        })
+                                        }))
                                         .executes(context -> save(context, "format")))));
 
-        final CommandNode<CommandSourceStack> node = dispatcher.register(root);
+        final CommandNode<CommandSourceStack> registered = dispatcher.register(root);
+        // Brigadier's register returns the freshly built node even when a
+        // same-named node already exists and the new children were merged into
+        // it. Redirects must target the attached node or 26.4.1's suggestion
+        // tree rejects them as a hidden subtree.
+        final CommandNode<CommandSourceStack> attached = dispatcher.getRoot().getChild("schem");
+        final CommandNode<CommandSourceStack> node = attached != null ? attached : registered;
         final var schematic = Commands.literal("/schematic")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(node);
         if (node.getCommand() != null) {
             schematic.executes(node.getCommand());
         }
         dispatcher.register(schematic);
         final var schematics = Commands.literal("/schematics")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(node);
         if (node.getCommand() != null) {
             schematics.executes(node.getCommand());
         }
         dispatcher.register(schematics);
         final var blueprintAlias = Commands.literal("/cblueprint")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.WORLD_EDIT)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(node);
         if (node.getCommand() != null) {
             blueprintAlias.executes(node.getCommand());
@@ -101,9 +110,9 @@ public final class BlueprintCommands {
         final CommandNode<CommandSourceStack> creative = dispatcher.getRoot().getChild("creative");
         if (creative != null) {
             dispatcher.register(Commands.literal("creative")
-                    .requires(source -> CreativePermissions.allowed(source,
+                    .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                             CreativePermissions.WORLD_EDIT)
-                            && CreativeDimensions.isEnabled(source.getLevel()))
+                            && CreativeDimensions.isEnabled(source.getLevel())))
                     .then(Commands.literal("schem").redirect(node)));
         }
     }
@@ -179,9 +188,9 @@ public final class BlueprintCommands {
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
         final Selection selection = CommandSupport.selection(context);
-        final String name = StringArgumentType.getString(context, "name");
+        final String name = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         final String formatToken = formatArg == null ? null
-                : StringArgumentType.getString(context, formatArg);
+                : net.minecraft.commands.arguments.StringArgument.getString(context, formatArg);
         try {
             final Path path = BlueprintService.save(player.level(), selection, name,
                     BlueprintService.Format.parse(formatToken), player.getScoreboardName());
@@ -198,7 +207,7 @@ public final class BlueprintCommands {
             throws CommandSyntaxException {
         try {
             return BlueprintService.load(context.getSource().getServer(),
-                    StringArgumentType.getString(context, arg));
+                    net.minecraft.commands.arguments.StringArgument.getString(context, arg));
         } catch (IOException | RuntimeException error) {
             throw new SimpleCommandExceptionType(Component.literal(
                     "Blueprint read failed: " + error.getMessage())).create();
@@ -207,10 +216,10 @@ public final class BlueprintCommands {
 
     private static java.util.concurrent.CompletableFuture<
             com.mojang.brigadier.suggestion.Suggestions> suggest(
-            CommandContext<CommandSourceStack> context,
+            MinecraftServer server,
+            CommandContext<? extends SuggestionContext> context,
             com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
-        return net.minecraft.commands.SharedSuggestionProvider.suggest(
-                BlueprintService.list(context.getSource().getServer()), builder);
+        return SuggestionContext.suggest(BlueprintService.list(server), builder);
     }
 
     private static String describe(Blueprint blueprint) {

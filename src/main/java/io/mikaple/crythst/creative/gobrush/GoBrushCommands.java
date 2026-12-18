@@ -1,8 +1,9 @@
 package io.mikaple.crythst.creative.gobrush;
 
+import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -42,40 +43,40 @@ public final class GoBrushCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         final LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("gobrush")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(GoBrushCommands::info)
                 .then(Commands.literal("info").executes(GoBrushCommands::info))
                 .then(Commands.literal("size")
-                        .then(Commands.argument("size", IntegerArgumentType.integer(5, 305))
+                        .then(Commands.argument("size", net.minecraft.commands.arguments.IntegerArgument.integer(5, 305))
                                 .executes(context -> setSize(context,
-                                        IntegerArgumentType.getInteger(context, "size")))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "size")))))
                 .then(Commands.literal("intensity")
-                        .then(Commands.argument("intensity", IntegerArgumentType.integer(1, 10))
+                        .then(Commands.argument("intensity", net.minecraft.commands.arguments.IntegerArgument.integer(1, 10))
                                 .executes(context -> setIntensity(context,
-                                        IntegerArgumentType.getInteger(context, "intensity")))))
+                                        net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "intensity")))))
                 .then(Commands.literal("brush")
                         .executes(GoBrushCommands::listBrushes)
-                        .then(Commands.argument("name", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     for (String name : HeightmapRegistry.names()) {
                                         builder.suggest(name);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .executes(context -> setBrush(context,
-                                        StringArgumentType.getString(context, "name")))))
+                                        net.minecraft.commands.arguments.StringArgument.getString(context, "name")))))
                 .then(Commands.literal("preset")
-                        .then(Commands.argument("name", StringArgumentType.word())
-                                .suggests((context, builder) -> {
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
+                                .suggests(CommandSuggestions.serverOnly((server, context, builder) -> {
                                     for (String name : HeightmapRegistry.names()) {
                                         builder.suggest(name);
                                     }
                                     return builder.buildFuture();
-                                })
+                                }))
                                 .executes(context -> setBrush(context,
-                                        StringArgumentType.getString(context, "name")))))
+                                        net.minecraft.commands.arguments.StringArgument.getString(context, "name")))))
                 .then(Commands.literal("list").executes(GoBrushCommands::listBrushes))
                 .then(Commands.literal("next").executes(context -> cycleBrush(context, 1)))
                 .then(Commands.literal("prev").executes(context -> cycleBrush(context, -1)))
@@ -97,16 +98,16 @@ public final class GoBrushCommands {
                         .then(Commands.literal("off").executes(context -> setAutoRotate(context, false))))
                 .then(Commands.literal("reload").executes(GoBrushCommands::reload))
                 .then(Commands.literal("export")
-                        .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("name", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(GoBrushCommands::export)))
                 .then(Commands.literal("help").executes(GoBrushCommands::help));
 
         dispatcher.register(root);
         final var gobrush = dispatcher.getRoot().getChild("gobrush");
         final var gb = Commands.literal("gb")
-                .requires(source -> CreativePermissions.allowed(source,
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(source,
                         CreativePermissions.BRUSH)
-                        && CreativeDimensions.isEnabled(source.getLevel()))
+                        && CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(gobrush);
         if (gobrush.getCommand() != null) {
             gb.executes(gobrush.getCommand());
@@ -297,7 +298,7 @@ public final class GoBrushCommands {
         CommandSupport.require(context.getSource(), CreativePermissions.BRUSH + ".export");
         final ServerPlayer player = CommandSupport.player(context);
         final Selection selection = CommandSupport.selection(context);
-        final String rawName = StringArgumentType.getString(context, "name");
+        final String rawName = net.minecraft.commands.arguments.StringArgument.getString(context, "name");
         if (!rawName.matches("[A-Za-z0-9_.-]+")) {
             Messages.send(player, Messages.error("Invalid heightmap name"));
             return 0;

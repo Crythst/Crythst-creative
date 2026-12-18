@@ -1,6 +1,6 @@
 # Crythst Creative
 
-Creative building suite for **Minecraft Fabric 26.3**, built on
+Creative building suite for **Minecraft Fabric 26.4.1**, built on
 [Crythst](../Crythst) (`crythst-lib`). It ports the useful parts of
 WorldEdit/FAWE, VoxelSniper/FAVS, GoBrush, Axiom's server component and
 PlotSquared into one mod with a shared core.
@@ -82,7 +82,7 @@ The project depends on the sibling Crythst checkout's built development jar:
 ./gradlew build
 ```
 
-Override the jar with `-Pcrythst_jar=/absolute/path/crythst-26.3-0.1.0.jar`.
+Override the jar with `-Pcrythst_jar=/absolute/path/crythst-26.4.1-0.1.0.jar`.
 Gradle itself must run on JDK 25 (see `gradle/gradle-daemon-jvm.properties`).
 
 ## First commands

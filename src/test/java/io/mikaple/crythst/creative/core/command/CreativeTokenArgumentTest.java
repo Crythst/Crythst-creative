@@ -4,38 +4,43 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import io.mikaple.crythst.creative.arceon.ArceonCommands;
 import io.mikaple.crythst.creative.ast.AstCommands;
 import io.mikaple.crythst.creative.axiom.AxiomCommands;
+import io.mikaple.crythst.creative.brush.BrushCommands;
 import io.mikaple.crythst.creative.ezedits.EzEditsCommands;
 import io.mikaple.crythst.creative.gopaint.GoPaintCommands;
-import io.mikaple.crythst.creative.brush.BrushCommands;
 import io.mikaple.crythst.creative.plot.PlotCommands;
 import io.mikaple.crythst.creative.worldedit.WorldEditCommands;
 import io.netty.buffer.Unpooled;
 import net.minecraft.SharedConstants;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.ScoreHolderArgument;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.arguments.ValidationWrapper;
+import net.minecraft.commands.suggestions.CustomSuggestion;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.level.storage.loot.Validatable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -44,6 +49,34 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CreativeTokenArgumentTest {
+    private static final ParseContext SOURCE = new ParseContext() {
+        @Override
+        public boolean allowsSelectors() {
+            return true;
+        }
+
+        @Override
+        public PermissionSet permissions() {
+            return PermissionSet.ALL_PERMISSIONS;
+        }
+
+        @Override
+        public HolderGetter.Provider holderGetters() {
+            return null;
+        }
+
+        @Override
+        public FeatureFlagSet enabledFeatures() {
+            return FeatureFlagSet.of();
+        }
+
+        @Override
+        public <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(
+                Holder<T> holder, ContextKeySet contextKeySet) {
+            throw new UnsupportedOperationException();
+        }
+    };
+
     @BeforeAll
     static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
@@ -67,24 +100,27 @@ class CreativeTokenArgumentTest {
     @Test
     void usesVanillaScoreHolderArgument() {
         final ArgumentType<?> type = CreativeTokenArgument.token();
-        assertEquals(ScoreHolderArgument.class, type.getClass());
-        assertDoesNotThrow(() -> ArgumentTypeInfos.byClass(type),
+        assertTrue(isVanilla(type.getClass()));
+        final SerializableArgument<?> argument = assertDoesNotThrow(
+                () -> SerializableArgument.unwrapOrThrow(type),
                 "the token argument must have vanilla serializer metadata");
+        assertTrue(argument instanceof ScoreHolderArgument,
+                "the token argument should unwrap to the vanilla score-holder argument");
     }
 
     @Test
     void recoversRawTokenFromParseRange() throws Exception {
-        final CommandDispatcher<Object> dispatcher = new CommandDispatcher<>();
+        final CommandDispatcher<ParseContext> dispatcher = new CommandDispatcher<>();
         dispatcher.register(com.mojang.brigadier.builder.LiteralArgumentBuilder
-                .<Object>literal("token")
+                .<ParseContext>literal("token")
                 .then(com.mojang.brigadier.builder.RequiredArgumentBuilder
-                        .<Object, ScoreHolderArgument.Result>argument(
+                        .<ParseContext, ScoreHolderArgument.Result>argument(
                                 "value", CreativeTokenArgument.token())
                         .executes(context -> CreativeTokenArgument
                                 .getToken(context, "value")
                                 .equals("minecraft:oak_stairs[half=top]") ? 1 : 0)));
         assertEquals(1, dispatcher.execute(dispatcher.parse(
-                "token minecraft:oak_stairs[half=top]", new Object())));
+                "token minecraft:oak_stairs[half=top]", SOURCE)));
     }
 
     @Test
@@ -110,15 +146,26 @@ class CreativeTokenArgumentTest {
             pending.addAll(node.getChildren());
         }
 
-        assertTrue(types.stream().anyMatch(type -> type instanceof ScoreHolderArgument),
-                "patterns and masks should use the vanilla score-holder token argument");
+        boolean sawScoreHolder = false;
         for (ArgumentType<?> type : types) {
             assertTrue(isVanilla(type.getClass()),
                     () -> "custom command argument type would break vanilla clients: "
                             + type.getClass().getName());
-            assertDoesNotThrow(() -> ArgumentTypeInfos.byClass(type),
-                    () -> "unregistered command argument type: " + type.getClass().getName());
+            final SerializableArgument<?> argument = assertDoesNotThrow(
+                    () -> SerializableArgument.unwrapOrThrow(type),
+                    () -> "unserializable command argument type: " + type.getClass().getName());
+            if (argument instanceof ScoreHolderArgument) {
+                sawScoreHolder = true;
+            }
         }
+        assertTrue(sawScoreHolder,
+                "patterns and masks should use the vanilla score-holder token argument");
+        assertTrue(BuiltInRegistries.COMMAND_ARGUMENT_TYPE.keySet().stream()
+                        .noneMatch(id -> id.getNamespace().equals("crythst")),
+                "vanilla clients cannot deserialize custom command argument types");
+        assertTrue(BuiltInRegistries.COMMAND_SUGGESTION_TYPE.keySet().stream()
+                        .noneMatch(id -> id.getNamespace().equals("crythst")),
+                "vanilla clients cannot deserialize custom suggestion types");
     }
 
     @Test
@@ -140,11 +187,8 @@ class CreativeTokenArgumentTest {
         final ClientboundCommandsPacket decoded =
                 ClientboundCommandsPacket.STREAM_CODEC.decode(buffer);
 
-        final CommandBuildContext buildContext = CommandBuildContext.simple(
-                RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY),
-                FeatureFlags.VANILLA_SET);
         final RootCommandNode<CommandSourceStack> root =
-                decoded.getRoot(buildContext, new TestNodeBuilder());
+                decoded.getRoot(new TestNodeBuilder());
 
         final CommandNode<CommandSourceStack> creative = root.getChild("creative");
         assertNotNull(creative, "/creative is missing from the decoded tree");
@@ -174,17 +218,12 @@ class CreativeTokenArgumentTest {
     private static final class TestNodeInspector
             implements ClientboundCommandsPacket.NodeInspector<CommandSourceStack> {
         @Override
-        public Identifier suggestionId(ArgumentCommandNode<CommandSourceStack, ?> node) {
-            return null;
-        }
-
-        @Override
-        public boolean isExecutable(CommandNode<CommandSourceStack> node) {
+        public boolean isExecutable(CommandNode<? extends CommandSourceStack> node) {
             return node.getCommand() != null;
         }
 
         @Override
-        public boolean isRestricted(CommandNode<CommandSourceStack> node) {
+        public boolean isRestricted(CommandNode<? extends CommandSourceStack> node) {
             return false;
         }
     }
@@ -198,8 +237,13 @@ class CreativeTokenArgumentTest {
 
         @Override
         public ArgumentBuilder<CommandSourceStack, ?> createArgument(
-                String name, ArgumentType<?> type, Identifier suggestionId) {
-            return Commands.argument(name, type);
+                String name, ArgumentType<?> type, CustomSuggestion suggestion) {
+            final RequiredArgumentBuilder<CommandSourceStack, ?> builder =
+                    Commands.argument(name, type);
+            if (suggestion != null) {
+                builder.suggests(suggestion.toBrigadier());
+            }
+            return builder;
         }
 
         @Override

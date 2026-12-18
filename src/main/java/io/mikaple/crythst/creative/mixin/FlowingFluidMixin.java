@@ -43,7 +43,7 @@ public abstract class FlowingFluidMixin {
             final BlockPos neighbor = pos.relative(side);
             final FluidState neighborFluid = server.getFluidState(neighbor);
             if (neighborFluid.isEmpty()
-                    || !neighborFluid.getType().isSame(fluidState.getType())) {
+                    || neighborFluid.getType() != fluidState.getType()) {
                 continue;
             }
             if (PlotWorld.isInfrastructure(server, neighbor)) {

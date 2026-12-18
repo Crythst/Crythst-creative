@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.core.command;
 
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -27,7 +28,7 @@ public final class CreativeTokenArgument {
     }
 
     /** The vanilla argument type used for pattern and mask tokens. */
-    public static ScoreHolderArgument token() {
+    public static ArgumentType<ScoreHolderArgument.Result> token() {
         return ScoreHolderArgument.scoreHolder();
     }
 

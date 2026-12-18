@@ -25,7 +25,7 @@ public final class FlyCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("fly")
-                .requires(source -> CreativeDimensions.isEnabled(source.getLevel()))
+                .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel())))
                 .executes(context -> set(context, null))
                 .then(Commands.literal("on").executes(context -> set(context, true)))
                 .then(Commands.literal("off").executes(context -> set(context, false)))
