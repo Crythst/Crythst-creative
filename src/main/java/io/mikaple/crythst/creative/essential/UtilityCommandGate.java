@@ -37,7 +37,13 @@ public final class UtilityCommandGate {
             return false;
         }
         final String[] parts = command.split("\\s+");
-        final String root = namespaceStripped(parts[0]);
+        // Explicitly namespaced commands such as /minecraft:weather and
+        // /minecraft:time stay on the vanilla command path (OP permissions,
+        // no cooldown).
+        if (parts[0].indexOf(':') >= 0) {
+            return false;
+        }
+        final String root = parts[0].toLowerCase(Locale.ROOT);
         final boolean weather = root.equals("weather");
         final boolean time = root.equals("time");
         if (!weather && !time) {
@@ -88,11 +94,5 @@ public final class UtilityCommandGate {
             value = value.substring(1).trim();
         }
         return value;
-    }
-
-    private static String namespaceStripped(String token) {
-        final String lower = token.toLowerCase(Locale.ROOT);
-        final int colon = lower.indexOf(':');
-        return colon < 0 ? lower : lower.substring(colon + 1);
     }
 }

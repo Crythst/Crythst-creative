@@ -31,7 +31,18 @@ rotation. `/tp <player>` works for normal players and respects the target's
 
 `/weather` and `/time` are opened to normal players by intercepting
 `Commands#performPrefixedCommand`, elevating only that command's source and
-applying a per-player cooldown.
+applying a per-player cooldown. The original vanilla commands remain available
+through the explicit namespace:
+
+```text
+/minecraft:weather ...
+/minecraft:time ...
+/minecraft:tp ...
+/minecraft:teleport ...
+```
+
+The bare `/tp <player>` form is the player-friendly toggle-aware command; use
+`/minecraft:tp` or `/teleport` for the untouched vanilla command.
 
 ```json
 "openWeatherTimeCommands": true,

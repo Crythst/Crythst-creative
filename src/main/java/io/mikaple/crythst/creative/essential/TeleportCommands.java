@@ -47,8 +47,10 @@ public final class TeleportCommands {
         if (parts.length != 2) {
             return false;
         }
-        final String root = namespaceStripped(parts[0]);
-        if (!root.equals("tp") && !root.equals("teleport")) {
+        final String root = parts[0].toLowerCase(java.util.Locale.ROOT);
+        // Only occupy the bare /tp <player> form. /minecraft:tp, /teleport and
+        // /minecraft:teleport stay on the vanilla command path.
+        if (root.indexOf(':') >= 0 || !root.equals("tp")) {
             return false;
         }
         final String targetName = parts[1];
@@ -89,11 +91,5 @@ public final class TeleportCommands {
             value = value.substring(1).trim();
         }
         return value;
-    }
-
-    private static String namespaceStripped(String token) {
-        final String lower = token.toLowerCase(java.util.Locale.ROOT);
-        final int colon = lower.indexOf(':');
-        return colon < 0 ? lower : lower.substring(colon + 1);
     }
 }
