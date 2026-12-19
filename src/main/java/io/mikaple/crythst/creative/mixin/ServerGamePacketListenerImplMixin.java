@@ -4,6 +4,7 @@ import io.mikaple.crythst.creative.auth.AuthConfigs;
 import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.core.command.CommandGate;
 import io.mikaple.crythst.creative.core.command.CommandSpamFilter;
+import io.mikaple.crythst.creative.core.permission.NewPlayerCooldown;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.axiom.AxiomNoClip;
 import io.mikaple.crythst.creative.menu.MenuCommands;
@@ -134,7 +135,20 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void crythstCreative$blockUnauthenticatedAction(
             net.minecraft.network.protocol.game.ServerboundPlayerActionPacket packet,
             CallbackInfo callback) {
-        if (player != null && !AuthService.isAuthenticated(player)) {
+        if (player == null) {
+            return;
+        }
+        if (!AuthService.isAuthenticated(player)) {
+            callback.cancel();
+            return;
+        }
+        if (NewPlayerCooldown.restricted(player)) {
+            // Shift+F is the menu shortcut and must remain usable during cooldown.
+            if (player.isShiftKeyDown()
+                    && packet.getAction()
+                    == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND) {
+                return;
+            }
             callback.cancel();
         }
     }
@@ -143,7 +157,8 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void crythstCreative$blockUnauthenticatedUseOn(
             net.minecraft.network.protocol.game.ServerboundUseItemOnPacket packet,
             CallbackInfo callback) {
-        if (player != null && !AuthService.isAuthenticated(player)) {
+        if (player != null && (!AuthService.isAuthenticated(player)
+                || NewPlayerCooldown.restricted(player))) {
             callback.cancel();
         }
     }
@@ -152,7 +167,8 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void crythstCreative$blockUnauthenticatedUse(
             net.minecraft.network.protocol.game.ServerboundUseItemPacket packet,
             CallbackInfo callback) {
-        if (player != null && !AuthService.isAuthenticated(player)) {
+        if (player != null && (!AuthService.isAuthenticated(player)
+                || NewPlayerCooldown.restricted(player))) {
             callback.cancel();
         }
     }
@@ -161,7 +177,8 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void crythstCreative$blockUnauthenticatedInteract(
             net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
             CallbackInfo callback) {
-        if (player != null && !AuthService.isAuthenticated(player)) {
+        if (player != null && (!AuthService.isAuthenticated(player)
+                || NewPlayerCooldown.restricted(player))) {
             callback.cancel();
         }
     }
@@ -272,6 +289,10 @@ public abstract class ServerGamePacketListenerImplMixin {
             return;
         }
         if (!AuthService.isAuthenticated(serverPlayer)) {
+            callback.cancel();
+            return;
+        }
+        if (NewPlayerCooldown.restricted(serverPlayer)) {
             callback.cancel();
             return;
         }

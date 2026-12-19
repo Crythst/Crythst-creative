@@ -53,6 +53,13 @@ public final class CreativeConfig {
     public int weatherTimeCooldownSeconds = 120;
     /** Enable vanilla keep-inventory when the server starts. */
     public boolean defaultKeepInventory = true;
+    /** Generate the dedicated server's overworld as the default superflat preset. */
+    public boolean defaultOverworldSuperflat = true;
+    /**
+     * Cumulative playtime hours before default creative permissions and
+     * overworld building/interaction are granted to a player automatically.
+     */
+    public int newPlayerCooldownHours = 50;
     /** Log creative EditEngine block changes to Ledger when Ledger is installed. */
     public boolean ledgerLogging = true;
     /** Show the TAB list header/footer to players. */
@@ -174,6 +181,7 @@ public final class CreativeConfig {
         plotWorld.newPlayerPlotLimit = Math.clamp(plotWorld.newPlayerPlotLimit, 1,
                 plotWorld.plotLimit);
         plotWorld.playtimeUnlockHours = Math.max(0, plotWorld.playtimeUnlockHours);
+        newPlayerCooldownHours = Math.max(0, newPlayerCooldownHours);
         plotWorld.plotHeight = Math.clamp(plotWorld.plotHeight, -64, 319);
         plotWorld.roadHeight = Math.clamp(plotWorld.roadHeight, -64, 319);
         plotWorld.wallHeight = Math.clamp(plotWorld.wallHeight,
@@ -198,6 +206,8 @@ public final class CreativeConfig {
         copy.openWeatherTimeCommands = openWeatherTimeCommands;
         copy.weatherTimeCooldownSeconds = weatherTimeCooldownSeconds;
         copy.defaultKeepInventory = defaultKeepInventory;
+        copy.defaultOverworldSuperflat = defaultOverworldSuperflat;
+        copy.newPlayerCooldownHours = newPlayerCooldownHours;
         copy.ledgerLogging = ledgerLogging;
         copy.tabListEnabled = tabListEnabled;
         copy.tabHeader = new ArrayList<>(tabHeader);

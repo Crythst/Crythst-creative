@@ -28,7 +28,8 @@ public final class VanillaPermissions {
         if (server != null && server.getPlayerList().isOp(player.nameAndId())) {
             return true;
         }
-        return CreativeConfigs.get().defaultVanillaPermissions;
+        return CreativeConfigs.get().defaultVanillaPermissions
+                && NewPlayerCooldown.hasFullAccess(player);
     }
 
     public static void sync(ServerPlayer player) {

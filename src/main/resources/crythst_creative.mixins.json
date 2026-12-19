@@ -26,6 +26,7 @@
     "CommandsMixin",
     "BaseFireBlockMixin",
     "SuggestionBoxMixin",
+    "MinecraftServerWorldGenMixin",
     "ServerLevelEntityCapMixin",
     "ServerPlayerTeleportMixin",
     "BaseSpawnerMixin",

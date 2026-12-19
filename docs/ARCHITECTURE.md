@@ -65,10 +65,15 @@ owner runs `/creative dimensions add ...` or edits the file.
 2. No second pattern/mask parser. Add syntax to `core.pattern`/`core.mask`.
 3. No second brush bookkeeping. Add a `Brush` implementation and register it.
 4. Commands only parse arguments; business logic lives in services.
-5. Plot generation uses Crythst's worldgen API: register one
+5. Dedicated-server overworld generation is replaced in `MinecraftServer`
+   load time with the vanilla `minecraft:flat` generator (3 layers of white
+   concrete, 1 layer of white stained glass, plains biome, no structures or
+   lakes); this is guarded to run only on the dedicated server and uses no
+   client-side worldgen changes.
+6. Plot generation uses Crythst's worldgen API: register one
    `WorldGenFactory` (`crythst_creative:plots`) and use `crythst:simple` in the
    dimension datapack. Do not add a second chunk generator.
-6. Plot `merge`/`unmerge` are still deliberately unimplemented (road removal
+7. Plot `merge`/`unmerge` are still deliberately unimplemented (road removal
    and rebuild need their own design).
 
 ## Axiom plan

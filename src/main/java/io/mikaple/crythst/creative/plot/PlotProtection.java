@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.plot;
 
 import io.mikaple.crythst.creative.core.config.CreativeDimensions;
+import io.mikaple.crythst.creative.core.permission.NewPlayerCooldown;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -139,6 +140,9 @@ public final class PlotProtection {
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
+        if (NewPlayerCooldown.restricted(serverPlayer)) {
+            return InteractionResult.FAIL;
+        }
         if (PlotWorld.isInfrastructure(serverPlayer.level(), hit.getBlockPos())
                 && !PlotPermissions.canBypass(serverPlayer)) {
             return InteractionResult.FAIL;
@@ -192,6 +196,9 @@ public final class PlotProtection {
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
+        if (NewPlayerCooldown.restricted(serverPlayer)) {
+            return InteractionResult.FAIL;
+        }
         if (PlotWorld.isInfrastructure(serverPlayer.level(), pos)
                 && !PlotPermissions.canBypass(serverPlayer)) {
             return InteractionResult.FAIL;
@@ -220,6 +227,9 @@ public final class PlotProtection {
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return true;
         }
+        if (NewPlayerCooldown.restricted(serverPlayer)) {
+            return false;
+        }
         if (PlotWorld.isInfrastructure(serverPlayer.level(), pos)
                 && !PlotPermissions.canBypass(serverPlayer)) {
             return false;
@@ -242,6 +252,9 @@ public final class PlotProtection {
         if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
+        }
+        if (NewPlayerCooldown.restricted(serverPlayer)) {
+            return InteractionResult.FAIL;
         }
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(entity.blockPosition()).orElse(null);
@@ -339,6 +352,9 @@ public final class PlotProtection {
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
         }
+        if (NewPlayerCooldown.restricted(serverPlayer)) {
+            return InteractionResult.FAIL;
+        }
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(entity.blockPosition()).orElse(null);
         if (plot == null) {
@@ -365,6 +381,9 @@ public final class PlotProtection {
         if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
                 || !CreativeDimensions.isEnabled(serverPlayer.level())) {
             return InteractionResult.PASS;
+        }
+        if (NewPlayerCooldown.restricted(serverPlayer)) {
+            return InteractionResult.FAIL;
         }
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(serverPlayer.blockPosition()).orElse(null);
