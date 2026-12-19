@@ -40,6 +40,10 @@ premium authentication fails once, the next connection automatically falls back
 to offline login for one attempt (where `/login` or `/register` is accepted),
 then premium authentication is tried again.
 
+Accounts with premium login enabled also load their Mojang skin and cape
+textures on join (including the one-attempt offline fallback session); the
+connection's UUID is kept unchanged when an offline UUID is in use.
+
 Chat name hover shows the current dimension/world, server version and premium
 login status. The `>` separator is gray; clicking the name suggests
 `/tp <name>`, and clicking the message copies it.

@@ -3,6 +3,7 @@ package io.mikaple.crythst.creative.mixin;
 import com.mojang.authlib.GameProfile;
 import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.auth.AuthStore;
+import io.mikaple.crythst.creative.auth.PremiumSkinService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
@@ -12,6 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -29,6 +31,12 @@ public abstract class ServerLoginPacketListenerImplMixin {
     @Shadow
     private String requestedUsername;
 
+    @Shadow
+    private MinecraftServer server;
+
+    @Shadow
+    private GameProfile resolvedUserProfile;
+
     @Unique
     private boolean crythstCreative$premiumAttempt;
 
@@ -39,11 +47,24 @@ public abstract class ServerLoginPacketListenerImplMixin {
         if (server.usesAuthentication()) {
             return true;
         }
+        if (requestedUsername != null) {
+            PremiumSkinService.prefetch(server, requestedUsername);
+        }
         if (requestedUsername != null && AuthService.shouldForcePremium(requestedUsername)) {
             crythstCreative$premiumAttempt = true;
             return true;
         }
         return false;
+    }
+
+    @ModifyVariable(method = "verifyLoginAndFinishConnectionSetup",
+            at = @At("HEAD"), argsOnly = true)
+    private GameProfile crythstCreative$attachPremiumSkin(GameProfile profile) {
+        final GameProfile resolved = PremiumSkinService.apply(server, profile);
+        if (resolved != profile) {
+            resolvedUserProfile = resolved;
+        }
+        return resolved;
     }
 
     @Inject(method = "applyConnectionEncryption", at = @At("HEAD"))

@@ -35,7 +35,8 @@ Implemented:
   the name shows world, version and premium login status;
 - offline login accounts with `/register`/`/reg`, `/login`/`/l`,
   `/changepassword`/`/cpd`; `/premium` enables per-account Mojang login with a
-  one-attempt offline fallback after a failed premium join;
+  one-attempt offline fallback after a failed premium join, and loads Mojang
+  skin/cape textures for premium-enabled accounts;
   per-player cooldown (`openWeatherTimeCommands`, `weatherTimeCooldownSeconds`);
 - GSit-style seating: right-click stairs/slabs to sit, plus `/sit`, `/lay`
   and `/spin` with a fake-player NPC render layer for lay/spin;
