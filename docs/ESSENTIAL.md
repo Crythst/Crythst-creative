@@ -60,7 +60,7 @@ last login IP/time, and session state). The AuthMe-aligned settings live in
   "allowedCommands": ["login", "log", "l", "register", "reg", "changepassword", "cpd"],
   "loginTimeoutSeconds": 30,
   "reminderIntervalSeconds": 5,
-  "kickOnWrongPassword": true,
+  "kickOnWrongPassword": false,
   "maxRegPerIp": 10,
   "minPasswordLength": 5,
   "maxPasswordLength": 30,
@@ -76,9 +76,11 @@ last login IP/time, and session state). The AuthMe-aligned settings live in
 ```
 
 Sessions automatically restore a login only from the same IP within the
-configured timeout. Login reminders repeat until timeout; if the timeout
-expires the connection is disconnected. Telegram/2FA, TOTP, captcha and email
-recovery are intentionally not implemented.
+configured timeout. Wrong passwords report an error and allow retrying; set
+`"kickOnWrongPassword": true` only if an immediate disconnect is wanted.
+Login reminders repeat until timeout; if the timeout expires the connection is
+disconnected. Telegram/2FA, TOTP, captcha and email recovery are intentionally
+not implemented.
 
 After logging in, `/premium` enables per-account premium login. On the next
 connection the server uses the vanilla Mojang authentication handshake for that
@@ -160,8 +162,18 @@ Servux permission requests are bridged through Fabric Permission API:
 config grants basic data providers (`structure_bounding_boxes`, `litematic_data`,
 `hud_data`, `entity_data`, `tweaks_data` and HUD sub-nodes), while
 `servux:main.admin`, `servux:command.*`, NBT override/inventory and ender-item
-permissions remain restricted. Servux is not bundled; install its Fabric mod
-separately.
+permissions remain restricted. Servux permission checks also require the player
+to be logged in.
+
+Servux Litematica paste/fill/delete tasks write blocks directly, so they are
+guarded against plot escalation: before Servux's task scheduler runs, every
+task target box (including delayed paste tasks) is checked with
+`PlotProtection.canModifyRegion`. A task is cancelled with a plot-protection
+message if any part touches unclaimed plot-world area/roads, another player's
+plot, a plot with `world.worldedit.allow=false`, or a plot the player cannot
+build on; operators and `crythst.creative.plot.bypass` holders retain bypass.
+Servux `easy_place` still goes through normal block-placement plot events.
+Servux is not bundled; install its Fabric mod separately.
 
 When Ledger 1.3.26+ is installed, changes produced by `EditEngine` are logged
 via Ledger's `ActionFactory`/`LedgerApi#logAction` (reflectively, so Ledger

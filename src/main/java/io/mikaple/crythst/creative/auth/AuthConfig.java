@@ -13,7 +13,7 @@ public final class AuthConfig {
             "login", "log", "l", "register", "reg", "changepassword", "cpd"));
     public int loginTimeoutSeconds = 30;
     public int reminderIntervalSeconds = 5;
-    public boolean kickOnWrongPassword = true;
+    public boolean kickOnWrongPassword = false;
     public int maxRegPerIp = 10;
     public int minPasswordLength = 5;
     public int maxPasswordLength = 30;

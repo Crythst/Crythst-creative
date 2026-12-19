@@ -49,6 +49,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 
+import java.util.List;
+
 /**
  * Enforces the core plot flags without a chunk generator.
  *
@@ -77,6 +79,58 @@ public final class PlotProtection {
         }
         return plot.booleanFlag("world.worldedit.allow")
                 && plot.canBuild(player.getUUID(), player.getScoreboardName());
+    }
+
+    /**
+     * Whether the player may modify every block column in an inclusive XZ
+     * region. Used by bulk external integrations (for example Servux
+     * Litematica paste/fill/delete tasks) that write directly to the world
+     * without going through per-block player events.
+     */
+    public static boolean canModifyRegion(ServerPlayer player, Level level,
+                                          int minX, int minZ, int maxX, int maxZ) {
+        if (PlotPermissions.canBypass(player)) {
+            return true;
+        }
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return true;
+        }
+        final List<Plot> plots = PlotManager.get(server).store().plots();
+        return coversRegion(PlotWorld.isPlotWorld(server), plots,
+                plot -> plot.booleanFlag("world.worldedit.allow")
+                        && plot.canBuild(player.getUUID(), player.getScoreboardName()),
+                minX, minZ, maxX, maxZ);
+    }
+
+    /** Pure region-coverage check, exposed package-locally for unit tests. */
+    static boolean coversRegion(boolean plotWorld, List<Plot> plots,
+                                java.util.function.Predicate<Plot> buildable,
+                                int minX, int minZ, int maxX, int maxZ) {
+        if (minX > maxX || minZ > maxZ) {
+            return true;
+        }
+        final long wanted = ((long) maxX - minX + 1L) * ((long) maxZ - minZ + 1L);
+        long covered = 0L;
+        for (Plot plot : plots) {
+            if (plot == null) {
+                continue;
+            }
+            final io.mikaple.crythst.api.world.RegionBounds bounds = plot.bounds();
+            final int west = Math.max(minX, bounds.west());
+            final int east = Math.min(maxX, bounds.east());
+            final int north = Math.max(minZ, bounds.north());
+            final int south = Math.min(maxZ, bounds.south());
+            if (west > east || north > south) {
+                continue;
+            }
+            if (!buildable.test(plot)) {
+                return false;
+            }
+            if (plotWorld) {
+                covered += ((long) east - west + 1L) * ((long) south - north + 1L);
+            }
+        }
+        return !plotWorld || covered == wanted;
     }
 
     public static InteractionResult useBlock(Player player, Level level, InteractionHand hand,

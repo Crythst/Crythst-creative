@@ -37,6 +37,8 @@ class AuthConfigTest {
     @Test
     void passwordPolicyMatchesAuthMeStyleRules() {
         final AuthConfig config = new AuthConfig();
+        org.junit.jupiter.api.Assertions.assertFalse(config.kickOnWrongPassword,
+                "wrong passwords should report an error without an immediate kick");
         assertNotNull(AuthCommands.validatePassword(null, config));
         assertNotNull(AuthCommands.validatePassword("1234", config));
         assertNotNull(AuthCommands.validatePassword("12345", config));

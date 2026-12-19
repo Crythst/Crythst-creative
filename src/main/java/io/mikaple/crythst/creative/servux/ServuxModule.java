@@ -3,11 +3,13 @@ package io.mikaple.crythst.creative.servux;
 import io.mikaple.crythst.api.perm.Perms;
 import io.mikaple.crythst.api.perm.Subject;
 import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.core.CreativeModule;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import net.fabricmc.fabric.api.permission.v1.PermissionContext;
 import net.fabricmc.fabric.api.permission.v1.PermissionEvents;
 import net.fabricmc.fabric.api.permission.v1.PermissionNode;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -52,6 +54,7 @@ public final class ServuxModule implements CreativeModule {
                 }
             }
         });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ServuxPlotGuard.clear());
         CrythstCreative.LOGGER.info(
                 "Servux permission bridge enabled (nodes under crythst.creative.servux)");
     }
@@ -65,10 +68,14 @@ public final class ServuxModule implements CreativeModule {
     private static boolean allowed(PermissionContext context, String node) {
         final Entity entity = context.get(PermissionContext.ENTITY);
         if (entity instanceof ServerPlayer player) {
-            return CreativePermissions.allowed(player, node);
+            return playerAllowed(player, node);
         }
         final CommandSourceStack source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
         if (source != null) {
+            final ServerPlayer sourcePlayer = source.getPlayer();
+            if (sourcePlayer != null) {
+                return playerAllowed(sourcePlayer, node);
+            }
             return CreativePermissions.allowed(source, node);
         }
         final UUID uuid = context.uuid();
@@ -80,9 +87,16 @@ public final class ServuxModule implements CreativeModule {
         if (server != null) {
             final ServerPlayer online = server.getPlayerList().getPlayer(uuid);
             if (online != null) {
-                return CreativePermissions.allowed(online, node);
+                return playerAllowed(online, node);
             }
         }
         return CreativePermissions.defaultAllowed(node) || Perms.has(Subject.user(uuid), node);
+    }
+
+    private static boolean playerAllowed(ServerPlayer player, String node) {
+        if (!AuthService.isAuthenticated(player)) {
+            return false;
+        }
+        return CreativePermissions.allowed(player, node);
     }
 }

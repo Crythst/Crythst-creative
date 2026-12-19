@@ -53,7 +53,8 @@ Implemented:
 - optional Servux permission bridge: `servux:<path>` checks map to
   `crythst.creative.servux.<path>` Crythst permission nodes (basic data
   providers are default-granted; admin, command and sensitive NBT nodes are
-  restricted);
+  restricted), with Servux Litematica paste/fill/delete tasks checked against
+  plot build permissions/regions before they can write;
 - optional Ledger integration: when Ledger is installed, bulk edits made by the
   shared edit engine are submitted through `LedgerApi#logAction` so they can be
   searched and rolled back with normal Ledger commands (`ledgerLogging` in
