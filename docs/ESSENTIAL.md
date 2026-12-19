@@ -99,6 +99,13 @@ Chat name hover shows the current dimension/world, server version and premium
 login status. The message text is white; the `>` separator is gray; clicking
 the name suggests `/tp <name>`, and clicking the `>` copies the message.
 
+Vanilla's `disconnect.spam` command-rate kick is only applied to chat-like
+commands (`/me`, `/say`, `/msg`, `/tell`, `/w`, `/whisper`, `/r`/`/reply`,
+`/teammsg`/`/tm`, `/tellraw`, `/broadcast`). Creative commands such as
+`//set`, `/plot`, `/gamemode`, `/weather`, `/time`, `/tp`, `/gmc` and `/menu`
+do not increment the command spam counter and will not kick players for rapid
+use. Normal chat-spam protection is unchanged.
+
 ## Command tree
 
 The replaced vanilla commands (`/gamemode`, `/weather`, `/time`, `/tp`,

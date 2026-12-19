@@ -3,6 +3,7 @@ package io.mikaple.crythst.creative.mixin;
 import io.mikaple.crythst.creative.auth.AuthConfigs;
 import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.core.command.CommandGate;
+import io.mikaple.crythst.creative.core.command.CommandSpamFilter;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.axiom.AxiomNoClip;
 import io.mikaple.crythst.creative.menu.MenuCommands;
@@ -58,6 +59,7 @@ public abstract class ServerGamePacketListenerImplMixin {
     @Inject(method = "performUnsignedChatCommand", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$interceptUnsignedCommand(String command,
                                                            CallbackInfo callback) {
+        CommandSpamFilter.recordCommand(command);
         if (player != null && CommandGate.intercept(
                 player.level().getServer().getCommands(),
                 player.createCommandSourceStack(), command)) {
@@ -70,9 +72,18 @@ public abstract class ServerGamePacketListenerImplMixin {
             net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket packet,
             net.minecraft.network.chat.LastSeenMessages lastSeen,
             CallbackInfo callback) {
+        CommandSpamFilter.recordCommand(packet.command());
         if (player != null && CommandGate.intercept(
                 player.level().getServer().getCommands(),
                 player.createCommandSourceStack(), packet.command())) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "detectCommandRateSpam", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$onlyChatCommandsTriggerSpamKick(
+            CallbackInfo callback) {
+        if (!CommandSpamFilter.consumeShouldCheck()) {
             callback.cancel();
         }
     }

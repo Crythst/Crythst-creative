@@ -41,6 +41,9 @@ Implemented:
   suggests `/tp <name>`; the message body is white; clicking the gray `>`
   copies the message; hovering the name shows world, version and premium login
   status;
+- vanilla command-rate spam kicks only apply to chat-like commands (`/me`,
+  `/say`, `/msg`, `/tell`, `/w`, `/whisper`, `/r`, `/teammsg`, `/tellraw`,
+  etc.), so creative building commands no longer trigger `disconnect.spam`;
 - replaced vanilla commands (`/gamemode`, `/weather`, `/time`, `/tp`, `/msg`,
   `/tell`, `/w`) are sent in the per-player command tree with their vanilla
   syntax for eligible players, and the original commands remain available via
