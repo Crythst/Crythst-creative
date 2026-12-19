@@ -9,6 +9,7 @@ import io.mikaple.crythst.creative.blueprint.BlueprintCommands;
 import io.mikaple.crythst.creative.brush.BrushCommands;
 import io.mikaple.crythst.creative.essential.CollisionCommands;
 import io.mikaple.crythst.creative.essential.ExtraUtilityCommands;
+import io.mikaple.crythst.creative.essential.GameModeCommands;
 import io.mikaple.crythst.creative.essential.ResizeCommands;
 import io.mikaple.crythst.creative.essential.SocialCommands;
 import io.mikaple.crythst.creative.essential.EssentialCommands;
@@ -74,6 +75,7 @@ class CommandTreeValidationTest {
         ResizeCommands.register(dispatcher);
         SocialCommands.register(dispatcher);
         ExtraUtilityCommands.register(dispatcher);
+        GameModeCommands.register(dispatcher);
         MenuCommands.register(dispatcher);
         GSitCommands.register(dispatcher);
 
@@ -128,6 +130,7 @@ class CommandTreeValidationTest {
         ResizeCommands.register(dispatcher);
         SocialCommands.register(dispatcher);
         ExtraUtilityCommands.register(dispatcher);
+        GameModeCommands.register(dispatcher);
         MenuCommands.register(dispatcher);
         for (String command : List.of("resize", "resizeplayers", "r", "reply", "god",
                 "keepinv", "tpo", "tphere", "tpall", "top", "menu", "cd", "playermenu",

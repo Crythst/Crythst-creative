@@ -30,7 +30,10 @@ Implemented:
 - Essentials-style utilities: `/spawn`, homes, warps, `/tp` + `/tptoggle`, `/tpa`, `/back`,
   `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk`, `/near`, direct
   `/msg`/`/tell`/`/w`/`/whisper` + `/r`/`/reply`, `/god`, `/keepinv`, `/tpo`,
-  `/tphere`, `/tpall` and `/top` (no economy or kits);
+  `/tphere`, `/tpall` and `/top`; `/gamemode <mode> [player]` and shortcuts
+  `/gmc` (creative), `/gms` (survival), `/gma` (adventure), `/gmsp`/`/gmspec`
+  (spectator), with `crythst.creative.gamemode` granted by default (no economy
+  or kits);
 - ResizePlayers-style `/resize <scale> [player|all]` and
   `/resizeplayers info [player]` using the vanilla player scale attribute
   (no Pehkui dependency), persisted per player;

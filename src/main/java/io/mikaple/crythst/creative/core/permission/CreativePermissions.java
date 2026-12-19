@@ -36,6 +36,7 @@ public final class CreativePermissions {
     public static final String ESSENTIAL_ADMIN = ESSENTIAL + ".admin";
     public static final String GSIT = ROOT + ".gsit";
     public static final String RESIZE = ROOT + ".resize";
+    public static final String GAMEMODE = ROOT + ".gamemode";
     public static final String AUTH_ADMIN = ROOT + ".auth.admin";
     public static final String SERVUX = ROOT + ".servux";
 

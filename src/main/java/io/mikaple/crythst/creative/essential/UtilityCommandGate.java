@@ -80,6 +80,10 @@ public final class UtilityCommandGate {
         return true;
     }
 
+    static boolean isElevating() {
+        return ELEVATING.get();
+    }
+
     /** Runs a command with full permission for internal menu actions. */
     public static void performElevated(ServerPlayer player, String raw) {
         if (player == null || player.level().getServer() == null) {

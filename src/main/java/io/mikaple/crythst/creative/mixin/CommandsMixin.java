@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.core.message.Messages;
+import io.mikaple.crythst.creative.essential.GameModeCommands;
 import io.mikaple.crythst.creative.essential.SocialCommands;
 import io.mikaple.crythst.creative.essential.TeleportCommands;
 import io.mikaple.crythst.creative.essential.UtilityCommandGate;
@@ -72,6 +73,10 @@ public abstract class CommandsMixin {
             return;
         }
         if (TeleportCommands.tryHandle(source, command)) {
+            callback.cancel();
+            return;
+        }
+        if (GameModeCommands.tryHandle((Commands) (Object) this, source, command)) {
             callback.cancel();
             return;
         }

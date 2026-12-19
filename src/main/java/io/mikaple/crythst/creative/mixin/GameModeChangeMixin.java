@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.mikaple.crythst.creative.core.permission.VanillaPermissions;
 import net.minecraft.network.protocol.game.ServerboundChangeGameModePacket;
 import net.minecraft.server.commands.GameModeCommand;
@@ -20,7 +21,8 @@ public abstract class GameModeChangeMixin {
     @Inject(method = "handleChangeGameMode", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$allowDefaultGameMode(ServerboundChangeGameModePacket packet,
                                                       CallbackInfo callback) {
-        if (VanillaPermissions.allows(player)) {
+        if (VanillaPermissions.allows(player)
+                && CreativePermissions.allowed(player, CreativePermissions.GAMEMODE)) {
             GameModeCommand.setGameMode(player, packet.mode());
             callback.cancel();
         }

@@ -37,6 +37,8 @@ Implemented without an economy system.
 | `/top` | teleport to the surface at your current X/Z |
 | `/resize <scale>` / `/resize <scale> <player>` / `/resize <scale> all` | scale 0.5–5.0 via vanilla `Attributes.SCALE`, persisted |
 | `/resizeplayers info [player]` | show scale, height and interaction ranges |
+| `/gamemode <mode> [player]` | change own game mode; targeting others requires admin |
+| `/gmc` / `/gms` / `/gma` / `/gmsp` / `/gmspec` | shortcuts for creative / survival / adventure / spectator |
 | `/menu` / `/cd` / `/playermenu` (or Shift+F) | compact read-only server menu |
 
 ## Login and premium login
@@ -136,6 +138,18 @@ The bare `/tp <player>` form is the player-friendly toggle-aware command; use
 - Sneak stands up and stops spinning.
 
 Seats are in-memory and are removed on disconnect, death or server stop.
+
+## Game mode
+
+`/gamemode survival|creative|adventure|spectator` is open to normal players
+for their own mode; the mode shorthands `s|c|a|sp|spec` are also accepted.
+Changing another player's mode requires `crythst.creative.essential.admin`.
+The shortcuts `/gmc`, `/gms`, `/gma`, `/gmsp` and `/gmspec` work for the
+executing player and also accept an admin-only optional player argument.
+Self game mode changes require `crythst.creative.gamemode`, which is in
+`defaultPermissions` by default; F3+F4 and the menu buttons use the same
+permission. Explicit `/minecraft:gamemode` remains the untouched vanilla
+OP-only command.
 
 ## Resize
 

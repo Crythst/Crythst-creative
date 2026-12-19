@@ -27,6 +27,7 @@ public final class EssentialModule implements CreativeModule {
             ResizeCommands.register(dispatcher);
             SocialCommands.register(dispatcher);
             ExtraUtilityCommands.register(dispatcher);
+            GameModeCommands.register(dispatcher);
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {

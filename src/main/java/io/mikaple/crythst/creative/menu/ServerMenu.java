@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.menu;
 
 import io.mikaple.crythst.creative.core.display.LegacyText;
 import io.mikaple.crythst.creative.core.message.Messages;
+import io.mikaple.crythst.creative.core.permission.CreativePermissions;
 import io.mikaple.crythst.creative.essential.EssentialRuntime;
 import io.mikaple.crythst.creative.essential.EssentialStore;
 import io.mikaple.crythst.creative.essential.PlayerEntityCollision;
@@ -122,12 +123,20 @@ final class ServerMenu extends ChestMenu {
     private static void handle(ServerPlayer player, int slot) {
         switch (slot) {
             case 10 -> {
-                player.setGameMode(GameType.CREATIVE);
-                Messages.send(player, Messages.success("Creative mode"));
+                if (!CreativePermissions.allowed(player, CreativePermissions.GAMEMODE)) {
+                    Messages.send(player, Messages.error("You do not have permission to change game mode"));
+                } else {
+                    player.setGameMode(GameType.CREATIVE);
+                    Messages.send(player, Messages.success("Creative mode"));
+                }
             }
             case 12 -> {
-                player.setGameMode(GameType.SPECTATOR);
-                Messages.send(player, Messages.info("Spectator mode"));
+                if (!CreativePermissions.allowed(player, CreativePermissions.GAMEMODE)) {
+                    Messages.send(player, Messages.error("You do not have permission to change game mode"));
+                } else {
+                    player.setGameMode(GameType.SPECTATOR);
+                    Messages.send(player, Messages.info("Spectator mode"));
+                }
             }
             case 14 -> {
                 final var abilities = player.getAbilities();
