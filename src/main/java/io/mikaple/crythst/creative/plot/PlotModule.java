@@ -25,6 +25,7 @@ public final class PlotModule implements CreativeModule {
             FlyCommand.register(dispatcher);
         });
         PlotProtection.register();
+        PlotSubtickBreakpoints.registerEvents();
         if (io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
             PlotPhysicsBounds.register();
         }

@@ -266,10 +266,24 @@ a trusted member standing in that plot can advance its updates one by one with
 /subtick autostep              toggle automatic stepping
 /subtick autostop              toggle stopping autostep on block changes
 /subtick autodelay [seconds]   set (0.01..60s) or query autostep delay
+/subtick breakpoint [on|off]   toggle/arm breakpoint mode
+/subtick breakpoint clear      clear the active breakpoint
+/subtick breakpoint status     show breakpoint mode and target
 ```
 
+While breakpoint mode is armed, left-clicking a block inside the frozen plot
+captures that block's exact state and consumes the click (it does not break the
+block). Autostep then runs rapidly—up to 1024 pending updates per server
+tick—and stops automatically as soon as that block state changes, reporting
+the old and new state. Left-click again to replace the target, or turn
+breakpoint mode off / use `breakpoint clear` to cancel it. Unfreezing the plot
+or stopping the subtick session clears the breakpoint.
+
 The live subtick session is started lazily by the first `/subtick` command on
-the frozen plot and is stopped when the plot is unfrozen.
+the frozen plot and is stopped when the plot is unfrozen. `/plot tick unfreeze`
+fully tears down subtick behavior: autostep and breakpoint rapid stepping stop,
+breakpoint mode is disarmed, clients are synced to the inactive state, and all
+server-side subtick display marker entities for the level are removed.
 
 ### Flight across plot boundaries
 

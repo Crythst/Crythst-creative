@@ -32,6 +32,7 @@ import io.mikaple.crythst.integration.fabric.network.RegionTickSync;
 import io.mikaple.crythst.integration.fabric.network.SubtickServerNetworking;
 import io.mikaple.crythst.integration.minecraft.world.RegionTickControl;
 import io.mikaple.crythst.integration.minecraft.world.WorldRuntime;
+import io.mikaple.crythst.integration.minecraft.world.subtick.SubtickMarkerService;
 import io.mikaple.crythst.creative.plot.flag.PlotFlagRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -41,6 +42,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -768,7 +770,11 @@ public final class PlotCommands {
         if (PlotWorld.isPlotWorld(player.level())) {
             setPlotWall(player.level(), plot, false);
         }
+        final String regionName = PlotTickRegions.name(plot);
+        PlotSubtickBreakpoints.unarm(player.level(), regionName);
+        PlotSubtickBreakpoints.clear(player.level(), regionName);
         PlotTickRegions.remove(player.level(), plot);
+        clearSubtickPresentation(player.level());
         PlotManager.get(player.level()).delete(plot.id());
         Messages.send(player, Messages.success("Deleted plot " + plot.id()));
         return 1;
@@ -813,17 +819,40 @@ public final class PlotCommands {
         if (freeze) {
             runtime.tickControl(region.name()).freeze();
         } else {
-            if (runtime.tickManager().subtickActive(region.name())) {
-                runtime.tickManager().stopSubtick(region);
-                SubtickServerNetworking.broadcast(player.level());
-            }
+            // Unfreezing must fully tear down subtick: stop the live session
+            // (including autostep/breakpoint rapid stepping), disarm breakpoint
+            // mode for this plot, refresh clients to the inactive state, and
+            // remove every server-side subtick display entity.
+            PlotSubtickBreakpoints.unarm(player.level(), region.name());
+            runtime.tickManager().stopSubtick(region);
+            PlotSubtickBreakpoints.clear(player.level(), region.name());
             runtime.tickControl(region.name()).unfreeze();
             runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                     region.tickSettings())));
+            clearSubtickPresentation(player.level());
+            SubtickServerNetworking.broadcast(player.level());
             RegionTickSync.notifyChanged(player.level());
         }
         Messages.send(player, Messages.success("Plot tick " + (freeze ? "frozen" : "unfrozen")));
         return 1;
+    }
+
+    /**
+     * Removes every subtick marker entity in a level, including any lingering
+     * displays that are no longer tracked by the live snapshot.
+     */
+    private static void clearSubtickPresentation(ServerLevel level) {
+        SubtickMarkerService.showLatest(level, List.of());
+        final List<Entity> staleMarkers = new ArrayList<>();
+        for (Entity entity : level.getAllEntities()) {
+            if (SubtickMarkerService.isMarker(entity)
+                    || SubtickMarkerService.isLabel(entity)) {
+                staleMarkers.add(entity);
+            }
+        }
+        for (Entity entity : staleMarkers) {
+            entity.discard();
+        }
     }
 
     private static int tickStep(CommandContext<CommandSourceStack> context, int ticks)

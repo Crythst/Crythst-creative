@@ -66,7 +66,17 @@ public final class PlotSubtickCommands {
                         .executes(PlotSubtickCommands::autoDelayQuery)
                         .then(Commands.argument("seconds",
                                         FloatArgument.floatArg(0.01F, 60.0F))
-                                .executes(PlotSubtickCommands::autoDelay))));
+                                .executes(PlotSubtickCommands::autoDelay)))
+                .then(Commands.literal("breakpoint")
+                        .executes(PlotSubtickCommands::toggleBreakpoint)
+                        .then(Commands.literal("on")
+                                .executes(context -> setBreakpointMode(context, true)))
+                        .then(Commands.literal("off")
+                                .executes(context -> setBreakpointMode(context, false)))
+                        .then(Commands.literal("clear")
+                                .executes(PlotSubtickCommands::clearBreakpoint))
+                        .then(Commands.literal("status")
+                                .executes(PlotSubtickCommands::breakpointStatus))));
     }
 
     private static int step(CommandContext<CommandSourceStack> context, int count)
@@ -144,10 +154,70 @@ public final class PlotSubtickCommands {
         return 1;
     }
 
+    private static int toggleBreakpoint(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final PlotContext plot = requireFrozenPlot(context);
+        final boolean enabled = !PlotSubtickBreakpoints.isArmed(plot.player().getUUID());
+        return applyBreakpointMode(plot, enabled);
+    }
+
+    private static int setBreakpointMode(CommandContext<CommandSourceStack> context,
+                                         boolean enabled) throws CommandSyntaxException {
+        return applyBreakpointMode(requireFrozenPlot(context), enabled);
+    }
+
+    private static int applyBreakpointMode(PlotContext plot, boolean enabled) {
+        final boolean changed = PlotSubtickBreakpoints.isArmed(plot.player().getUUID()) != enabled;
+        if (enabled) {
+            PlotSubtickBreakpoints.arm(plot.player(), plot.level(), plot.region().name());
+        } else {
+            PlotSubtickBreakpoints.setArmed(plot.player().getUUID(), false);
+        }
+        if (!enabled && changed) {
+            if (PlotSubtickBreakpoints.clear(plot.level(), plot.region().name())) {
+                broadcast(plot);
+            }
+        }
+        Messages.send(plot.player(), Messages.success(
+                "Subtick breakpoint mode " + (enabled ? "ON" : "OFF")
+                        + " for " + plot.region().name()
+                        + (enabled
+                        ? " | left-click a block to set a breakpoint; autostep rapidly advances until that block state changes"
+                        : "")));
+        return 1;
+    }
+
+    private static int clearBreakpoint(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final PlotContext plot = requireFrozenPlot(context);
+        final boolean cleared = PlotSubtickBreakpoints.clear(
+                plot.level(), plot.region().name());
+        PlotSubtickBreakpoints.unarm(plot.level(), plot.region().name());
+        if (cleared) {
+            broadcast(plot);
+        }
+        Messages.send(plot.player(), Messages.success(
+                cleared
+                        ? "Subtick breakpoint cleared for " + plot.region().name()
+                                + " | breakpoint mode OFF"
+                        : "No active subtick breakpoint for " + plot.region().name()
+                                + " | breakpoint mode OFF"));
+        return 1;
+    }
+
+    private static int breakpointStatus(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final PlotContext plot = requireFrozenPlot(context);
+        sendBreakpointStatus(plot.player(), plot);
+        return 1;
+    }
+
     private static int query(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final PlotContext plot = requireFrozenPlot(context);
         final SubtickSession session = plot.session();
+        final PlotSubtickBreakpoints.Breakpoint breakpoint =
+                PlotSubtickBreakpoints.breakpoint(plot.level(), plot.region().name());
         Messages.send(plot.player(), Messages.info(
                 "Subtick " + plot.region().name()
                         + " active update=" + session.update()
@@ -160,18 +230,38 @@ public final class PlotSubtickCommands {
                         session.autoDelayMillis() / 1000.0)
                         + " autoStopOnBlockChange="
                         + (session.autoStopOnBlockChange() ? "on" : "off")
-                        + " frozen=" + plot.control().frozen()));
+                        + " frozen=" + plot.control().frozen()
+                        + " breakpointMode="
+                        + (PlotSubtickBreakpoints.isArmed(plot.player().getUUID()) ? "on" : "off")
+                        + " breakpoint="
+                        + (breakpoint == null ? "none" : breakpoint.describe())));
         return 1;
+    }
+
+    private static void sendBreakpointStatus(ServerPlayer player, PlotContext plot) {
+        final PlotSubtickBreakpoints.Breakpoint breakpoint =
+                PlotSubtickBreakpoints.breakpoint(plot.level(), plot.region().name());
+        Messages.send(player, Messages.info(
+                "Subtick breakpoint for " + plot.region().name()
+                        + ": mode="
+                        + (PlotSubtickBreakpoints.isArmed(player.getUUID()) ? "on" : "off")
+                        + " target="
+                        + (breakpoint == null ? "none" : breakpoint.describe())
+                        + " | left-click a block while mode is on to set or replace it"));
     }
 
     /**
      * Resolves the current plot, checks trust and freeze, and lazily starts the
-     * live subtick session so the four short subcommands work directly after
+     * live subtick session so the subtick subcommands work directly after
      * {@code /plot tick freeze}.
      */
     private static PlotContext requireFrozenPlot(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
-        final ServerPlayer player = CommandSupport.player(context);
+        return requireFrozenPlot(CommandSupport.player(context));
+    }
+
+    static PlotContext requireFrozenPlot(ServerPlayer player)
+            throws CommandSyntaxException {
         final Plot plot = PlotManager.get(player.level()).at(player.blockPosition())
                 .orElseThrow(NO_PLOT::create);
         if (!PlotPermissions.canBuild(player, plot)) {
@@ -203,8 +293,8 @@ public final class PlotSubtickCommands {
         SubtickServerNetworking.broadcast(plot.level());
     }
 
-    private record PlotContext(ServerPlayer player, ServerLevel level, WorldRuntime runtime,
-                               WorldRegion region, RegionTickControl control,
-                               SubtickSession session) {
+    record PlotContext(ServerPlayer player, ServerLevel level, WorldRuntime runtime,
+                       WorldRegion region, RegionTickControl control,
+                       SubtickSession session) {
     }
 }
