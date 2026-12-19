@@ -266,3 +266,12 @@ afterwards, so the command always controls the player's own flight.
 by default: later flag edits do not re-lock players already inside. Run
 `/plot gamemode bypass` to turn the bypass off (strict re-application) or back
 on. `/plot gamemode status` prints the current state.
+
+
+## Plot-world portals
+
+Nether portals and End portals can be built and lit inside plots in the plot
+world, but entering them never teleports entities out of the plot world.
+This is enforced independently of dimension allowlists and portal flags; the
+`movement.portal.travel.deny` flag still controls claimed plots in other
+dimensions.

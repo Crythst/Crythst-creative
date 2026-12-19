@@ -32,6 +32,7 @@
     "BlockDropMixin",
     "BeaconEffectsMixin",
     "NetherPortalTravelMixin",
+    "EndPortalTravelMixin",
     "PlayerDropMixin",
     "ItemPickupMixin",
     "SculkSensorMixin",

@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
+import io.mikaple.crythst.creative.plot.PlotWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,12 @@ public abstract class NetherPortalTravelMixin {
     private void crythstCreative$denyPlotPortalTravel(ServerLevel level, Entity entity,
                                                       BlockPos pos,
                                                       CallbackInfoReturnable<TeleportTransition> callback) {
+        // Portals are decorative in the plot world: they can be built and lit,
+        // but never move entities out of the plot world.
+        if (PlotWorld.isPlotWorld(level)) {
+            callback.setReturnValue(null);
+            return;
+        }
         if (entity instanceof ServerPlayer player
                 && !PlotPermissions.canBypass(player)
                 && PlotFlagRules.disabled(level, pos, "movement.portal.travel.deny")) {
