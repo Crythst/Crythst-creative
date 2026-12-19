@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.core;
 
 import io.mikaple.crythst.creative.CrythstCreative;
+import io.mikaple.crythst.creative.core.chat.ChatFormatModule;
 import io.mikaple.crythst.creative.core.permission.VanillaPermissionsModule;
 import io.mikaple.crythst.creative.arceon.ArceonModule;
 import io.mikaple.crythst.creative.ast.AstModule;
@@ -44,6 +45,7 @@ public final class CreativeModules {
             new PlotTickModule(),
             new EssentialModule(),
             new GSitModule(),
+            new ChatFormatModule(),
             new VanillaPermissionsModule()
     );
     private static final List<CreativeModule> INITIALIZED = new ArrayList<>();
