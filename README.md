@@ -66,7 +66,9 @@ Implemented:
 
 Not implemented yet:
 
-- Axiom server protocol: handshake, tunnel, `set_buffer`/`set_block`, player
+- Axiom server protocol with optional ViaVersion client-version translation
+  (block state registries, paletted containers and NBT): handshake, tunnel,
+  `set_buffer`/`set_block`, player
   actions, chunk/entity data, entity spawn/manipulate/delete, restrictions,
   in-memory blueprint sharing, marker NBT, annotation relay and
   `tick_blocks` are implemented; `fix_area` exists but its exact wire format
@@ -75,7 +77,10 @@ Not implemented yet:
 
 ## Build
 
-The project depends on the sibling Crythst and Crythst-quasar built jars:
+The project requires the sibling Crythst built jar. Crythst-quasar supplies the
+optional blueprint and physics APIs: its development jar is needed to compile
+those integrations, while the published mod declares it as a soft dependency
+and degrades gracefully when it is not installed at runtime.
 
 ```sh
 (cd ../Crythst && ./glasew jar)
@@ -84,7 +89,10 @@ The project depends on the sibling Crythst and Crythst-quasar built jars:
 ```
 
 Override the jars with `-Pcrythst_jar=/absolute/path/crythst-26.4.1-0.1.0.jar` and
-`-Pquasar_jar=/absolute/path/crythst-quasar-26.4.1-0.1.0-dev.1.jar`.
+`-Pquasar_jar=/absolute/path/crythst-quasar-26.4.1-0.1.0-dev.1.jar`. Pass
+`-Pquasar_runtime=false` to run the dev server/client without Quasar.
+ViaVersion is an optional runtime integration for Axiom (compiled with the
+ViaVersion API as `compileOnly`).
 The bundled `gradle/glasew/glasew` binary is used by `./glasew` and `./gradlew`; JDK 25 is required.
 
 ## First commands

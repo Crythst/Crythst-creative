@@ -54,7 +54,7 @@ public final class AxiomChunkResponse {
                 final BlockPos blockPos = BlockPos.of(pos);
                 final BlockEntity entity = level.getBlockEntity(blockPos);
                 if (entity != null) {
-                    blockEntities.put(pos, compress(entity.saveWithoutMetadata(level.registryAccess())));
+                    blockEntities.put(pos, compress(entity.saveWithoutMetadata(level.registryAccess()), player));
                 }
             }
 
@@ -80,7 +80,7 @@ public final class AxiomChunkResponse {
                         if ((entry.getKey().getY() >> 4) == sy) {
                             blockEntities.put(entry.getKey().asLong(),
                                     compress(entry.getValue().saveWithoutMetadata(
-                                            level.registryAccess())));
+                                            level.registryAccess()), player));
                         }
                     }
                 }
@@ -92,10 +92,12 @@ public final class AxiomChunkResponse {
         }
     }
 
-    private static Compressed compress(CompoundTag tag) throws java.io.IOException {
-        final ByteArrayOutputStream out = new ByteArrayOutputStream();
-        NbtIo.write(tag, new DataOutputStream(out));
-        final byte[] original = out.toByteArray();
+    private static Compressed compress(CompoundTag tag, ServerPlayer player)
+            throws java.io.IOException {
+        final byte[] original = AxiomClientProtocol.writeRawNbt(player, tag);
+        if (original.length == 0) {
+            throw new java.io.IOException("Could not encode block entity NBT");
+        }
         return new Compressed(original.length, AxiomZstd.compressBlockEntity(original));
     }
 
@@ -129,7 +131,7 @@ public final class AxiomChunkResponse {
             final PalettedContainer<BlockState> container = entry.getValue();
             buffer.writeBoolean(container != null);
             if (container != null) {
-                container.write(buffer);
+                AxiomClientProtocol.writePalettedContainer(player, buffer, container);
             }
         }
         buffer.writeLong(MIN_POSITION_LONG);

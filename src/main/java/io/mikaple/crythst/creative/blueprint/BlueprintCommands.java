@@ -167,7 +167,7 @@ public final class BlueprintCommands {
         final ServerPlayer player = CommandSupport.player(context);
         final Blueprint blueprint;
         if (fileArg == null) {
-            blueprint = CommandSupport.session(context).blueprint();
+            blueprint = (Blueprint) CommandSupport.session(context).blueprint();
             if (blueprint == null) {
                 throw new SimpleCommandExceptionType(Component.literal(
                         "No blueprint loaded; use //schem load <file>")).create();

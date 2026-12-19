@@ -50,7 +50,8 @@ Config: `config/crythst/axiom.json` through Crythst's `ConfigFile` API.
   "blueprintVersion": 2,
   "tunnelSplitSize": 31000,
   "maximumTunnelPacketSize": 2097152,
-  "handshakeIntervalTicks": 20
+  "handshakeIntervalTicks": 20,
+  "supportViaVersion": true
 }
 ```
 
@@ -85,7 +86,29 @@ Axiom rejected <player>: ...
   module/config is disabled.
 - `Invalid or expired Axiom handshake`: restart the server/client after
   updating, because an old build may still have a pending id.
-- `Protocol mismatch`: client and server Minecraft protocol versions differ.
+- `Protocol mismatch`: client and server protocol versions differ and ViaVersion
+  is not loaded (or has no protocol path). Install ViaVersion on the server (Fabric
+  mod id `viaversion`) or disable `supportViaVersion` intentionally.
+
+## ViaVersion / ViaBackwards / ViaRewind
+
+ViaVersion support is optional and only activates when the `viaversion` mod is
+loaded and `supportViaVersion` is true (default). The handshake accepts the
+client protocol and builds the client-version block-state registry through
+ViaVersion's protocol path:
+
+- `axiom:set_buffer` / `tunnel` paletted sections are decoded with the client
+  palette format and block-state IDs, then mapped to server block states;
+- `axiom:set_block` maps client block-state IDs to server states;
+- paletted containers and NBT in `request_chunk_data`, entity data, entity
+  spawn/manipulate and marker responses are converted between client and server
+  formats;
+- block-entity NBT in set_buffer is converted using the client NBT format.
+
+Blueprint upload/request and blueprint manifests are disabled for mismatched
+client versions because `.bp` data is version-specific. ViaVersion is a soft
+runtime dependency (`suggests` in `fabric.mod.json`) and compiled as
+`compileOnly`, so the mod still loads without ViaVersion.
 - Data-version mismatch is now only a warning; it no longer fails the
   handshake.
 

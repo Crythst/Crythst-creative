@@ -1156,11 +1156,11 @@ public final class WorldEditCommands {
         final CreativeSession session = CommandSupport.session(context);
         final Clipboard clipboard = session.clipboard();
         if (clipboard == null) {
-            final io.mikaple.crythst.api.blueprint.Blueprint blueprint = session.blueprint();
+            final Object blueprint = session.blueprint();
             if (blueprint != null) {
                 final EditEngine.Result result = BlueprintService.paste(session,
                         CommandSupport.level(context), blueprint, player.blockPosition());
-                Messages.send(player, Messages.success("Pasted " + blueprint.name()
+                Messages.send(player, Messages.success("Pasted " + BlueprintService.name(blueprint)
                         + "; " + result.summary()));
                 return 1;
             }
@@ -1181,13 +1181,13 @@ public final class WorldEditCommands {
         final CreativeSession session = CommandSupport.session(context);
         final Clipboard clipboard = session.clipboard();
         if (clipboard == null) {
-            final io.mikaple.crythst.api.blueprint.Blueprint blueprint = session.blueprint();
+            final Object blueprint = session.blueprint();
             if (blueprint == null) {
                 throw CommandErrors.NO_CLIPBOARD.create();
             }
             final EditEngine.Result result = BlueprintService.paste(session,
                     CommandSupport.level(context), blueprint, player.blockPosition());
-            Messages.send(player, Messages.success("Placed " + blueprint.name()
+            Messages.send(player, Messages.success("Placed " + BlueprintService.name(blueprint)
                     + "; " + result.summary()));
             return 1;
         }

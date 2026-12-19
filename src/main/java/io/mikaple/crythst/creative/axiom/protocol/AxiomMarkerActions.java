@@ -28,7 +28,7 @@ public final class AxiomMarkerActions {
             final CompoundTag tag = custom == null ? new CompoundTag() : custom.copyTag();
             final FriendlyByteBuf response = new FriendlyByteBuf(Unpooled.buffer());
             response.writeUUID(uuid);
-            response.writeNbt(tag);
+            AxiomClientProtocol.writeNbt(player, response, tag);
             AxiomActions.send(player, AxiomPayloads.RawS2C.MARKER_NBT_RESPONSE, response);
         } catch (RuntimeException ignored) {
         }

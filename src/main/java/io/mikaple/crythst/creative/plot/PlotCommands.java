@@ -482,9 +482,21 @@ public final class PlotCommands {
     // Plot schematics
     // ------------------------------------------------------------------
 
+    private static boolean requireQuasar(ServerPlayer player) {
+        if (io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
+            return true;
+        }
+        Messages.send(player, Messages.error(
+                "Plot schematics require the Crythst-quasar add-on"));
+        return false;
+    }
+
     private static int schematicList(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
+        if (!requireQuasar(player)) {
+            return 0;
+        }
         final List<String> files = io.mikaple.crythst.creative.blueprint.BlueprintService
                 .list(context.getSource().getServer());
         if (files.isEmpty()) {
@@ -500,6 +512,9 @@ public final class PlotCommands {
                                      boolean all)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
+        if (!requireQuasar(player)) {
+            return 0;
+        }
         if (!PlotWorld.isPlotWorld(player.level())) {
             Messages.send(player, Messages.error(
                     "Plot schematics can only be saved in the plot world"));
@@ -542,6 +557,9 @@ public final class PlotCommands {
     private static int schematicPaste(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
+        if (!requireQuasar(player)) {
+            return 0;
+        }
         final Plot plot = plotAt(player);
         if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();
@@ -550,10 +568,10 @@ public final class PlotCommands {
                 .anyMatch(node -> node.getNode().getName().equals("name"))
                 ? net.minecraft.commands.arguments.StringArgument.getString(context, "name") : null;
         try {
-            final var blueprint = name == null
+            final Object blueprint = name == null
                     ? CommandSupport.session(context).blueprint()
                     : io.mikaple.crythst.creative.blueprint.BlueprintService
-                            .load(context.getSource().getServer(), name);
+                            .loadObject(context.getSource().getServer(), name);
             if (blueprint == null) {
                 Messages.send(player, Messages.error(
                         "No plot schematic loaded; use /plot schematic paste <name>"));
@@ -565,7 +583,8 @@ public final class PlotCommands {
             final EditEngine.Result result = io.mikaple.crythst.creative.blueprint
                     .BlueprintService.paste(CommandSupport.session(context), player.level(),
                             blueprint, target);
-            Messages.send(player, Messages.success("Pasted " + blueprint.name()
+            Messages.send(player, Messages.success("Pasted "
+                    + io.mikaple.crythst.creative.blueprint.BlueprintService.name(blueprint)
                     + ": " + result.summary()));
             return 1;
         } catch (java.io.IOException | IllegalArgumentException error) {

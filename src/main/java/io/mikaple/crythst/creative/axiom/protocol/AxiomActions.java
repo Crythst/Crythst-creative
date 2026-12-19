@@ -54,7 +54,7 @@ public final class AxiomActions {
             final List<BlockChange> changes = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
                 final BlockPos pos = buffer.readBlockPos();
-                final BlockState state = Block.BLOCK_STATE_REGISTRY.byIdOrThrow(buffer.readVarInt());
+                final BlockState state = AxiomClientProtocol.blockRegistry(player).byIdOrThrow(buffer.readVarInt());
                 if (player.level().isOutsideBuildHeight(pos)
                         || !PlotProtection.canModifyBlock(player, player.level(), pos)) {
                     continue;

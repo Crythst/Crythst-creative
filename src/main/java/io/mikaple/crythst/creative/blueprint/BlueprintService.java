@@ -90,8 +90,19 @@ public final class BlueprintService {
         return BlueprintReader.read(path, server.registryAccess());
     }
 
+    /** Object-typed loader for callers that must not reference Quasar types. */
+    public static Object loadObject(MinecraftServer server, String raw) throws IOException {
+        return load(server, raw);
+    }
+
+    /** Object-typed name lookup for callers that must not reference Quasar types. */
+    public static String name(Object blueprint) {
+        return blueprint instanceof Blueprint value ? value.name() : "";
+    }
+
     public static EditEngine.Result paste(CreativeSession session, ServerLevel level,
-                                          Blueprint blueprint, BlockPos targetMin) {
+                                          Object blueprintObject, BlockPos targetMin) {
+        final Blueprint blueprint = (Blueprint) blueprintObject;
         final List<BlockChange> changes = new ArrayList<>(blueprint.blockCount());
         final int dx = targetMin.getX() - blueprint.minX();
         final int dy = targetMin.getY() - blueprint.minY();

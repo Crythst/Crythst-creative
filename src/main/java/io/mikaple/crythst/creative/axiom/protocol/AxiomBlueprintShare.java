@@ -29,6 +29,11 @@ public final class AxiomBlueprintShare {
         if (!AxiomPermissions.allowed(player, "axiom.blueprint.upload")) {
             return;
         }
+        if (!AxiomClientProtocol.isVanilla(player)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Axiom+ViaVersion: blueprint sharing is not supported on a mismatched client version"));
+            return;
+        }
         try {
             final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
             String path = buffer.readUtf().replace('\\', '/');
@@ -55,6 +60,11 @@ public final class AxiomBlueprintShare {
         if (!AxiomPermissions.allowed(player, "axiom.blueprint.request")) {
             return;
         }
+        if (!AxiomClientProtocol.isVanilla(player)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Axiom+ViaVersion: blueprint sharing is not supported on a mismatched client version"));
+            return;
+        }
         try {
             final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
             final String path = buffer.readUtf();
@@ -76,7 +86,7 @@ public final class AxiomBlueprintShare {
             return;
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (!AxiomModuleAccess.active(player)) {
+            if (!AxiomModuleAccess.active(player) || !AxiomClientProtocol.isVanilla(player)) {
                 continue;
             }
             final FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());

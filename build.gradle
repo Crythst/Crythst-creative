@@ -21,6 +21,13 @@ repositories {
         name = 'Fabric'
         url = 'https://maven.fabricmc.net/'
     }
+    maven {
+        name = 'ViaVersion'
+        url = 'https://repo.viaversion.com'
+        content {
+            includeGroup 'com.viaversion'
+        }
+    }
 }
 
 // Crythst is a sibling project, not a published Maven artifact. Compile and
@@ -35,14 +42,20 @@ if (!file(crythstJar).isFile()) {
             "Build it with: (cd ../Crythst && ./gradlew build -x test)\n" +
             "or pass -Pcrythst_jar=/absolute/path/to/crythst.jar")
 }
+// Crythst-quasar provides the optional blueprint and physics APIs. It is
+// required on the compile classpath for those integrations, but the published
+// mod declares it as a soft dependency and degrades gracefully at runtime when
+// it is not installed. Pass -Pquasar_runtime=false to omit it from dev runs.
 def quasarJar = providers.gradleProperty('quasar_jar').getOrElse(
         "${rootDir}/../Crythst-quasar/build/libs/crythst-quasar-${minecraft_version}-${quasar_version}.jar")
-if (!file(quasarJar).isFile()) {
+def quasarJarFile = file(quasarJar)
+if (!quasarJarFile.isFile()) {
     throw new GradleException(
             "Crythst-quasar development jar not found: ${quasarJar}\n" +
-            "Build it with: (cd ../Crythst-quasar && ./gradlew jar -x test)\n" +
+            "Build it with: (cd ../Crythst-quasar && ./glasew jar -x test)\n" +
             "or pass -Pquasar_jar=/absolute/path/to/crythst-quasar.jar")
 }
+def quasarRuntime = providers.gradleProperty('quasar_runtime').map { it.toBoolean() }.getOrElse(true)
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
@@ -58,12 +71,22 @@ dependencies {
     // enough for both compile and dev runtime. Do not `include` it: Crythst is
     // a separate mod that the user installs.
     implementation files(crythstJar)
-    implementation files(quasarJar)
+    compileOnly files(quasarJarFile)
+    if (quasarRuntime) {
+        runtimeOnly files(quasarJarFile)
+    }
+    testCompileOnly files(quasarJarFile)
+    testRuntimeOnly files(quasarJarFile)
+
+    // Optional Axiom + ViaVersion integration. ViaVersion is loaded on demand
+    // at runtime; compileOnly keeps it out of the published mod jar.
+    compileOnly 'com.viaversion:viaversion-api:5.10.0'
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
 
 loom {
     mods {

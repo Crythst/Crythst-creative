@@ -4,8 +4,6 @@ import io.mikaple.crythst.api.worldgen.WorldGenContext;
 import io.mikaple.crythst.api.worldgen.WorldGenFactory;
 import io.mikaple.crythst.api.worldgen.WorldGenSettings;
 import io.mikaple.crythst.api.worldgen.WorldGenTerrainSampler;
-import io.mikaple.crythst.api.blueprint.Blueprint;
-import io.mikaple.crythst.api.blueprint.BlueprintReader;
 import io.mikaple.crythst.api.worldgen.WorldGenerator;
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.config.CreativeConfig;
@@ -67,8 +65,8 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
     private final BlockState wallTop;
     private final BlockState claimedWall;
     private final BlockState road;
-    private final Blueprint plotBlueprint;
-    private final Blueprint roadBlueprint;
+    private final PlotSchematic plotBlueprint;
+    private final PlotSchematic roadBlueprint;
 
     private PlotWorldGenerator(Settings settings) {
         this.plotSize = settings.plotSize;
@@ -172,7 +170,7 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
 
     private void applySchematic(WorldGenContext context, int localX, int localZ,
                                 int localCellX, int localCellZ, int regionSize, int baseY,
-                                Blueprint blueprint) {
+                                PlotSchematic blueprint) {
         final int offsetX = (regionSize - blueprint.sizeX()) / 2;
         final int offsetZ = (regionSize - blueprint.sizeZ()) / 2;
         final int schematicX = localCellX - offsetX;
@@ -206,8 +204,14 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         }
     }
 
-    private static Blueprint loadSchematic(String configured) {
+    private static PlotSchematic loadSchematic(String configured) {
         if (configured == null || configured.isBlank()) {
+            return null;
+        }
+        if (!io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
+            CrythstCreative.LOGGER.warn(
+                    "Plot generation schematic {} configured but Crythst-quasar is not installed; ignoring",
+                    configured);
             return null;
         }
         try {
@@ -221,7 +225,7 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
                 CrythstCreative.LOGGER.warn("Plot generation schematic not found: {}", path);
                 return null;
             }
-            return BlueprintReader.read(path, net.minecraft.core.registries.BuiltInRegistries.BLOCK);
+            return QuasarPlotSchematic.read(path);
         } catch (Exception error) {
             CrythstCreative.LOGGER.warn("Could not read plot generation schematic {}", configured,
                     error);

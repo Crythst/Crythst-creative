@@ -2,6 +2,8 @@ package io.mikaple.crythst.creative.axiom;
 
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomActions;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomClientProtocol;
+import io.mikaple.crythst.creative.axiom.protocol.AxiomViaVersion;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomAnnotationActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomBlockActions;
 import io.mikaple.crythst.creative.axiom.protocol.AxiomBufferHandler;
@@ -132,12 +134,14 @@ public final class AxiomModule implements CreativeModule {
             ACTIVE.remove(handler.player.getUUID());
             AxiomTunnel.clear(handler.player.getUUID());
             AxiomActions.clear(handler.player.getUUID());
+            AxiomClientProtocol.clear(handler.player.getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PENDING.clear();
             ACTIVE.clear();
             AxiomTunnel.clearAll();
             AxiomBlueprintShare.clear();
+            AxiomClientProtocol.clearAll();
             ticker = 0;
             dispatchTicker = 0;
         });
@@ -181,6 +185,7 @@ public final class AxiomModule implements CreativeModule {
     }
 
     private static void sendHandshake(ServerPlayer player) {
+        AxiomClientProtocol.clear(player.getUUID());
         final long handshakeId = ThreadLocalRandom.current().nextLong();
         PENDING.put(player.getUUID(), handshakeId);
         CrythstCreative.LOGGER.info("Sending Axiom handshake {} to {}",
@@ -241,9 +246,19 @@ public final class AxiomModule implements CreativeModule {
             return;
         }
         if (hello.protocolVersion() != SharedConstants.getProtocolVersion()) {
-            goodbye(player, "Protocol mismatch: client " + hello.protocolVersion()
-                    + ", server " + SharedConstants.getProtocolVersion());
-            return;
+            if (!config.supportViaVersion
+                    || !FabricLoader.getInstance().isModLoaded("viaversion")
+                    || !AxiomViaVersion.prepare(player, hello.protocolVersion())) {
+                goodbye(player, "Protocol mismatch: client " + hello.protocolVersion()
+                        + ", server " + SharedConstants.getProtocolVersion());
+                return;
+            }
+            CrythstCreative.LOGGER.warn(
+                    "Axiom ViaVersion active for {}: client protocol {}, server protocol {}; "
+                            + "using ViaVersion block mappings", player.getScoreboardName(),
+                    hello.protocolVersion(), SharedConstants.getProtocolVersion());
+        } else {
+            AxiomClientProtocol.set(player, SharedConstants.getProtocolVersion(), null, 0);
         }
         if (hello.dataVersion() != SharedConstants.getCurrentVersion().dataVersion().version()) {
             // Axiom only requires the protocol version to match; data version
@@ -289,6 +304,7 @@ public final class AxiomModule implements CreativeModule {
         }
         PENDING.remove(player.getUUID());
         ACTIVE.remove(player.getUUID());
+        AxiomClientProtocol.clear(player.getUUID());
         CrythstCreative.LOGGER.info("Axiom rejected {}: {}", player.getScoreboardName(), reason);
     }
 

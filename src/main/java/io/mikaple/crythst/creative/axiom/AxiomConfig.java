@@ -10,6 +10,8 @@ public final class AxiomConfig {
     public int tunnelSplitSize = 31_000;
     public int maximumTunnelPacketSize = 2_097_152;
     public int handshakeIntervalTicks = 20;
+    /** Accept clients translated by ViaVersion using its block-state/NBT mappings. */
+    public boolean supportViaVersion = true;
 
     public AxiomConfig sanitise() {
         apiVersion = Math.max(1, apiVersion);

@@ -24,7 +24,9 @@ public final class PlotModule implements CreativeModule {
             FlyCommand.register(dispatcher);
         });
         PlotProtection.register();
-        PlotPhysicsBounds.register();
+        if (io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
+            PlotPhysicsBounds.register();
+        }
         int[] ticker = {0};
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             PlotPlayerRuntime.tick(server, server.getPlayerList().getPlayers());
@@ -39,14 +41,18 @@ public final class PlotModule implements CreativeModule {
             PlotPlayerRuntime.clear(handler.player.getUUID());
         });
         ServerLevelEvents.UNLOAD.register((server, level) -> {
-            PlotPhysicsBounds.evict(level);
+            if (io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
+                PlotPhysicsBounds.evict(level);
+            }
             PlotManager.evict(level);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             PlotManager.clear();
             PlotFlagRuntime.clearAll();
             PlotPlayerRuntime.clearAll();
-            PlotPhysicsBounds.clear();
+            if (io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
+                PlotPhysicsBounds.clear();
+            }
         });
     }
 }

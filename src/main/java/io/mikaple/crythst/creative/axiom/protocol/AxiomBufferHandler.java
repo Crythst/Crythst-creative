@@ -63,7 +63,7 @@ public final class AxiomBufferHandler {
             if (!dimension.equals(player.level().dimension())) {
                 return;
             }
-            final List<Section> sections = readSections(buffer);
+            final List<Section> sections = readSections(player, buffer);
             buffer.readVarInt(); // client dispatch budget; we always use the server thread
             apply(player, sections);
         } catch (RuntimeException | IOException error) {
@@ -72,7 +72,7 @@ public final class AxiomBufferHandler {
         }
     }
 
-    private static List<Section> readSections(FriendlyByteBuf buffer) throws IOException {
+    private static List<Section> readSections(ServerPlayer player, FriendlyByteBuf buffer) throws IOException {
         final List<Section> sections = new ArrayList<>();
         while (true) {
             final long packed = buffer.readLong();
@@ -84,8 +84,8 @@ public final class AxiomBufferHandler {
             final int sectionZ = BlockPos.getZ(packed);
             final PalettedContainer<BlockState> container = new PalettedContainer<>(
                     Blocks.VOID_AIR.defaultBlockState(),
-                    Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
-            container.read(buffer);
+                    Strategy.createForBlockStates(AxiomClientProtocol.blockRegistry(player)));
+            AxiomClientProtocol.readPalettedContainer(player, buffer, container);
             final int count = Math.min(4096, Math.max(0, buffer.readVarInt()));
             final Map<Integer, CompoundTag> blockEntities = new HashMap<>();
             for (int i = 0; i < count; i++) {
@@ -98,14 +98,16 @@ public final class AxiomBufferHandler {
                 }
                 try {
                     final byte[] nbt = AxiomZstd.decompressBlockEntity(compressed, originalSize);
-                    final CompoundTag tag = NbtIo.read(new DataInputStream(
-                            new ByteArrayInputStream(nbt)), NbtAccounter.create(4 << 20));
+                    final CompoundTag tag = AxiomClientProtocol.readRawNbt(player, nbt);
+                    if (tag == null) {
+                        continue;
+                    }
                     tag.remove("x");
                     tag.remove("y");
                     tag.remove("z");
                     tag.remove("id");
                     blockEntities.put(offset, tag);
-                } catch (IOException | RuntimeException error) {
+                } catch (RuntimeException error) {
                     CrythstCreative.LOGGER.debug("Skipping Axiom block entity at section {}:{}:{}",
                             sectionX, sectionY, sectionZ, error);
                 }

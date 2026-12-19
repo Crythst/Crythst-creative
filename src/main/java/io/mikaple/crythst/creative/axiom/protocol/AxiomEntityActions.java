@@ -64,7 +64,7 @@ public final class AxiomEntityActions {
             response.writeVarInt(result.size());
             for (Map.Entry<UUID, CompoundTag> entry : result.entrySet()) {
                 response.writeUUID(entry.getKey());
-                response.writeNbt(entry.getValue());
+                AxiomClientProtocol.writeNbt(player, response, entry.getValue());
             }
             AxiomActions.send(player, AxiomPayloads.RawS2C.RESPONSE_ENTITY_DATA, response);
         } catch (RuntimeException error) {
@@ -108,7 +108,7 @@ public final class AxiomEntityActions {
                 final float yaw = buffer.readFloat();
                 final float pitch = buffer.readFloat();
                 final UUID copyFrom = buffer.readBoolean() ? buffer.readUUID() : null;
-                CompoundTag tag = buffer.readNbt();
+                CompoundTag tag = AxiomClientProtocol.readNbt(player, buffer);
                 if (tag == null) {
                     tag = new CompoundTag();
                 }
@@ -171,7 +171,7 @@ public final class AxiomEntityActions {
                     yaw = buffer.readFloat();
                     pitch = buffer.readFloat();
                 }
-                final CompoundTag merge = buffer.readNbt();
+                final CompoundTag merge = AxiomClientProtocol.readNbt(player, buffer);
                 final int passengerMode = buffer.readVarInt();
                 final List<UUID> passengers = new ArrayList<>();
                 if (passengerMode == 2 || passengerMode == 3) {
