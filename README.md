@@ -41,9 +41,10 @@ Implemented:
   `/login`/`/l`/`/log`, `/changepassword`/`/cpd`, `/logout`, `/unregister`
   and admin `/authme reload|version|accounts|unregister|changepassword`;
   login timeout/reminders, IP-bound sessions, password length/unsafe-password
-  policy, registration-per-IP limit, wrong-password kick, login command
-  injection blocking and all core unauthenticated packet restrictions are
-  configurable in `config/crythst/auth-settings.json`; `/premium` enables
+  policy, registration-per-IP limit, wrong-password handling (error and retry
+  by default, optional immediate kick), login command injection blocking and
+  all core unauthenticated packet restrictions are configurable in
+  `config/crythst/auth-settings.json`; `/premium` enables
   per-account Mojang login with a one-attempt offline fallback after a failed
   premium join, and loads Mojang skin/cape textures for premium-enabled accounts;
 - compact server-side menu (`/menu`, `/cd`, `/playermenu`, or Shift+F) with a
