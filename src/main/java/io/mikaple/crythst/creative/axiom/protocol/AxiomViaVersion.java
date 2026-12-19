@@ -73,17 +73,16 @@ public final class AxiomViaVersion {
                 final ProtocolPathEntry entry = path.get(i);
                 final MappingData mappingData = entry.protocol().getMappingData();
                 if (mappingData == null) {
-                    CrythstCreative.LOGGER.warn(
-                            "Axiom ViaVersion: missing mapping data for {}",
-                            entry.protocol());
-                    return false;
+                    // Minor protocol steps such as 26.4.1 <-> 26.4 can be
+                    // packet-only changes with no registry/block-state
+                    // mappings. Treat them as an identity block-state step.
+                    continue;
                 }
                 final Mappings blockStateMappings = mappingData.getBlockStateMappings();
                 if (blockStateMappings == null) {
-                    CrythstCreative.LOGGER.warn(
-                            "Axiom ViaVersion: missing block-state mappings for {}",
-                            entry.protocol());
-                    return false;
+                    // Some protocols have other mappings but do not alter
+                    // block states; keep the current registry unchanged.
+                    continue;
                 }
                 mapped = applyMappings(mapped, blockStateMappings);
                 clientSize = blockStateMappings.mappedSize();

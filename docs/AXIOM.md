@@ -97,6 +97,9 @@ loaded and `supportViaVersion` is true (default). The handshake accepts the
 client protocol and builds the client-version block-state registry through
 ViaVersion's protocol path:
 
+- protocol path steps without block-state mapping data (for example
+  26.4.1 <-> 26.4) are treated as identity block-state steps instead of
+  rejecting the handshake;
 - `axiom:set_buffer` / `tunnel` paletted sections are decoded with the client
   palette format and block-state IDs, then mapped to server block states;
 - `axiom:set_block` maps client block-state IDs to server states;
