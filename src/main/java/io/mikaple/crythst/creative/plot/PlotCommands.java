@@ -30,6 +30,7 @@ import io.mikaple.crythst.api.world.RegionTickSettings;
 import io.mikaple.crythst.api.world.WorldRegion;
 import io.mikaple.crythst.integration.fabric.network.RegionTickSync;
 import io.mikaple.crythst.integration.fabric.network.SubtickServerNetworking;
+import io.mikaple.crythst.integration.minecraft.world.RegionGlassMarkerService;
 import io.mikaple.crythst.integration.minecraft.world.RegionTickControl;
 import io.mikaple.crythst.integration.minecraft.world.WorldRuntime;
 import io.mikaple.crythst.integration.minecraft.world.subtick.SubtickMarkerService;
@@ -843,10 +844,13 @@ public final class PlotCommands {
      */
     private static void clearSubtickPresentation(ServerLevel level) {
         SubtickMarkerService.showLatest(level, List.of());
+        RegionGlassMarkerService.clear(level);
         final List<Entity> staleMarkers = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
             if (SubtickMarkerService.isMarker(entity)
-                    || SubtickMarkerService.isLabel(entity)) {
+                    || SubtickMarkerService.isLabel(entity)
+                    || io.mikaple.crythst.integration.minecraft.RegionGlassMarker
+                    .isMarker(entity)) {
                 staleMarkers.add(entity);
             }
         }
