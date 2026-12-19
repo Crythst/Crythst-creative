@@ -1,6 +1,8 @@
 package io.mikaple.crythst.creative.essential;
 
 import io.mikaple.crythst.creative.core.CreativeModule;
+import io.mikaple.crythst.creative.core.command.ReplacedVanillaCommands;
+import io.mikaple.crythst.creative.core.config.CreativeGameRules;
 import io.mikaple.crythst.creative.core.message.Messages;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -28,7 +30,10 @@ public final class EssentialModule implements CreativeModule {
             SocialCommands.register(dispatcher);
             ExtraUtilityCommands.register(dispatcher);
             GameModeCommands.register(dispatcher);
+            ReplacedVanillaCommands.registerAliases(dispatcher);
         });
+
+        ServerLifecycleEvents.SERVER_STARTED.register(CreativeGameRules::applyDefaults);
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {

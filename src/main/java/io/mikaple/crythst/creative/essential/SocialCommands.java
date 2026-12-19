@@ -32,6 +32,14 @@ public final class SocialCommands {
                     .then(Commands.argument("message", StringArgument.greedyString())
                             .executes(SocialCommands::reply)));
         }
+        // /whisper is a Crythst Creative alias of /msg; mirror it in the tree
+        // when the vanilla /msg node is already registered.
+        if (dispatcher.getRoot().getChild("whisper") == null) {
+            final var msg = dispatcher.getRoot().getChild("msg");
+            if (msg != null) {
+                dispatcher.register(Commands.literal("whisper").redirect(msg));
+            }
+        }
     }
 
     /** Intercepts bare {@code /msg}/{@code /tell}/{@code /w}/{@code /whisper}. */

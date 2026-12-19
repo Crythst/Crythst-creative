@@ -38,8 +38,16 @@ Implemented:
   `/resizeplayers info [player]` using the vanilla player scale attribute
   (no Pehkui dependency), persisted per player;
 - chat renders as `name > message`: the name is light blue-gray and clicking it
-  suggests `/tp <name>`; `>` is gray; clicking the message copies it; hovering
-  the name shows world, version and premium login status;
+  suggests `/tp <name>`; the message body is white; clicking the gray `>`
+  copies the message; hovering the name shows world, version and premium login
+  status;
+- replaced vanilla commands (`/gamemode`, `/weather`, `/time`, `/tp`, `/msg`,
+  `/tell`, `/w`) are sent in the per-player command tree with their vanilla
+  syntax for eligible players, and the original commands remain available via
+  `/minecraft:<command>` with vanilla OP permissions;
+- keep-inventory is enabled by default when the server starts
+  (`defaultKeepInventory` in `creative.json`), on top of the per-player
+  `/keepinv` toggle;
 - AuthMe-aligned offline login without 2FA/TOTP: `/register`/`/reg`,
   `/login`/`/l`/`/log`, `/changepassword`/`/cpd`, `/logout`, `/unregister`
   and admin `/authme reload|version|accounts|unregister|changepassword`;

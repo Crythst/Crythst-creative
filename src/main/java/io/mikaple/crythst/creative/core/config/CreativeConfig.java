@@ -51,6 +51,8 @@ public final class CreativeConfig {
     public boolean openWeatherTimeCommands = true;
     /** Per-player cooldown for /weather and /time set/add. */
     public int weatherTimeCooldownSeconds = 120;
+    /** Enable vanilla keep-inventory when the server starts. */
+    public boolean defaultKeepInventory = true;
     /** Log creative EditEngine block changes to Ledger when Ledger is installed. */
     public boolean ledgerLogging = true;
     /** Show the TAB list header/footer to players. */
@@ -195,6 +197,7 @@ public final class CreativeConfig {
         copy.plotPhysicsBounds = plotPhysicsBounds;
         copy.openWeatherTimeCommands = openWeatherTimeCommands;
         copy.weatherTimeCooldownSeconds = weatherTimeCooldownSeconds;
+        copy.defaultKeepInventory = defaultKeepInventory;
         copy.ledgerLogging = ledgerLogging;
         copy.tabListEnabled = tabListEnabled;
         copy.tabHeader = new ArrayList<>(tabHeader);

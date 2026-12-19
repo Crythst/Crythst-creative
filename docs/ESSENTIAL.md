@@ -32,7 +32,7 @@ Implemented without an economy system.
 | `/msg <player> <message>` / `/tell` / `/w` / `/whisper` | private message (intercepted before vanilla) |
 | `/r <message>` / `/reply <message>` | reply to the last private conversation (180 s) |
 | `/god [on|off]` / `/god <player>` | damage immunity, persisted; other-player form needs admin |
-| `/keepinv` | keep inventory on death, persisted |
+| `/keepinv [on|off]` | keep inventory on death, persisted; vanilla keep-inventory is also enabled by default via `defaultKeepInventory` |
 | `/tpo <player>` / `/tphere <player>` / `/tpall` | admin teleport to/target/all players |
 | `/top` | teleport to the surface at your current X/Z |
 | `/resize <scale>` / `/resize <scale> <player>` / `/resize <scale> all` | scale 0.5–5.0 via vanilla `Attributes.SCALE`, persisted |
@@ -96,8 +96,18 @@ textures on join (including the one-attempt offline fallback session); the
 connection's UUID is kept unchanged when an offline UUID is in use.
 
 Chat name hover shows the current dimension/world, server version and premium
-login status. The `>` separator is gray; clicking the name suggests
-`/tp <name>`, and clicking the message copies it.
+login status. The message text is white; the `>` separator is gray; clicking
+the name suggests `/tp <name>`, and clicking the `>` copies the message.
+
+## Command tree
+
+The replaced vanilla commands (`/gamemode`, `/weather`, `/time`, `/tp`,
+`/msg`, `/tell`, `/w`, plus the `/whisper` alias) are included in the
+per-player command tree sent to clients with their vanilla syntax where the
+player is allowed to use the player-facing replacement. The vanilla parse tree
+keeps its original OP requirements, so the untouched commands remain available
+through `/minecraft:gamemode`, `/minecraft:weather`, `/minecraft:time`,
+`/minecraft:tp`, `/minecraft:teleport` and `/minecraft:msg`.
 
 Homes, warps and `/tptoggle` preferences are stored in
 `config/crythst/essential.json` and keep their dimension, position and
@@ -119,11 +129,14 @@ through the explicit namespace:
 ```
 
 The bare `/tp <player>` form is the player-friendly toggle-aware command; use
-`/minecraft:tp` or `/teleport` for the untouched vanilla command.
+`/minecraft:tp` or `/teleport` for the untouched vanilla command. Vanilla
+keep-inventory (`/gamerule keepInventory`) is enabled when the server starts
+by default; disable it with `"defaultKeepInventory": false` if desired.
 
 ```json
 "openWeatherTimeCommands": true,
-"weatherTimeCooldownSeconds": 120
+"weatherTimeCooldownSeconds": 120,
+"defaultKeepInventory": true
 ```
 
 `/time query` has no cooldown. Staff with

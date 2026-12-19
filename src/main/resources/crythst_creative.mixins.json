@@ -24,6 +24,7 @@
     "ServerLevelPrecipitationMixin",
     "SignalGetterMixin",
     "CommandsMixin",
+    "SuggestionBoxMixin",
     "ServerLevelEntityCapMixin",
     "ServerPlayerTeleportMixin",
     "BaseSpawnerMixin",
