@@ -26,8 +26,8 @@ public final class ChatFormat {
 
     /**
      * Builds {@code name > message}:
-     * the name suggests {@code /tp <name>} on click, the separator is gray, and
-     * clicking the message copies its content to the clipboard.
+     * the name suggests {@code /tp <name>} on click, the message text is white,
+     * and clicking the gray {@code >} copies the message to the clipboard.
      */
     public static Component formatComponent(String playerName, String message) {
         return formatComponent(playerName, message, List.of());
@@ -45,12 +45,17 @@ public final class ChatFormat {
                 .withColor(NAME_TEXT_COLOR)
                 .withClickEvent(new ClickEvent.SuggestCommand("/tp " + name))
                 .withHoverEvent(new HoverEvent.ShowText(nameHover)));
-        final Component separator = Component.literal(" > ").withStyle(ChatFormatting.GRAY);
-        final MutableComponent messagePart = Component.literal(text).withStyle(style -> style
+        final Component leadingSpace = Component.literal(" ").withStyle(ChatFormatting.GRAY);
+        final MutableComponent separator = Component.literal(">").withStyle(style -> style
+                .withColor(ChatFormatting.GRAY)
                 .withClickEvent(new ClickEvent.CopyToClipboard(text))
                 .withHoverEvent(new HoverEvent.ShowText(
                         Component.literal("点击复制聊天信息"))));
-        return namePart.append(separator).append(messagePart);
+        final Component trailingSpace = Component.literal(" ").withStyle(ChatFormatting.GRAY);
+        final MutableComponent messagePart = Component.literal(text)
+                .withStyle(ChatFormatting.WHITE);
+        return namePart.append(leadingSpace).append(separator)
+                .append(trailingSpace).append(messagePart);
     }
 
     private static String safe(String value) {
