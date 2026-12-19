@@ -54,8 +54,15 @@ public final class ChatFormat {
         final Component trailingSpace = Component.literal(" ").withStyle(ChatFormatting.GRAY);
         final MutableComponent messagePart = Component.literal(text)
                 .withStyle(ChatFormatting.WHITE);
-        return namePart.append(leadingSpace).append(separator)
-                .append(trailingSpace).append(messagePart);
+        // Use an unstyled root so the name's click/hover style is not inherited
+        // by the message body (and copy click/hover stays only on the '>').
+        final MutableComponent root = Component.empty();
+        root.append(namePart);
+        root.append(leadingSpace);
+        root.append(separator);
+        root.append(trailingSpace);
+        root.append(messagePart);
+        return root;
     }
 
     private static String safe(String value) {

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatFormatTest {
@@ -22,10 +23,17 @@ class ChatFormatTest {
     void componentHasClickEventsAndExpectedColors() {
         final var component = ChatFormat.formatComponent("Steve", "hello");
         assertEquals("Steve > hello", component.getString());
-        assertEquals(0xA8C0CC, component.getStyle().getColor().getValue());
-        final var click = component.getStyle().getClickEvent();
-        assertEquals("/tp Steve",
-                ((ClickEvent.SuggestCommand) click).command());
+        assertNull(component.getStyle().getClickEvent(),
+                "unstyled root must not carry a click event");
+        assertNull(component.getStyle().getHoverEvent(),
+                "unstyled root must not carry a hover event");
+
+        final var name = component.getSiblings().getFirst();
+        assertEquals("Steve", name.getString());
+        assertEquals(0xA8C0CC, name.getStyle().getColor().getValue());
+        final var click = name.getStyle().getClickEvent();
+        assertEquals("/tp Steve", ((ClickEvent.SuggestCommand) click).command());
+        assertNotNull(name.getStyle().getHoverEvent());
 
         final var separator = component.getSiblings().stream()
                 .filter(child -> child.getString().equals(">"))
@@ -39,7 +47,13 @@ class ChatFormatTest {
         final var message = component.getSiblings().getLast();
         assertEquals("hello", message.getString());
         assertEquals(0xFFFFFF, message.getStyle().getColor().getValue());
-        assertTrue(message.getStyle().getClickEvent() == null);
+        assertNull(message.getStyle().getClickEvent(),
+                "message body must not have its own click event");
+        assertNull(message.getStyle().getHoverEvent(),
+                "message body must not have its own hover event");
+        assertTrue(component.getSiblings().stream()
+                .filter(child -> child != message)
+                .allMatch(child -> !"hello".equals(child.getString())));
     }
 
     @Test
@@ -47,8 +61,9 @@ class ChatFormatTest {
         final var component = ChatFormat.formatComponent("Steve", "hello",
                 java.util.List.of("World: minecraft:overworld", "Version: 26.4.1",
                         "Premium login: disabled"));
+        final var name = component.getSiblings().getFirst();
         final HoverEvent.ShowText hover = (HoverEvent.ShowText)
-                component.getStyle().getHoverEvent();
+                name.getStyle().getHoverEvent();
         assertEquals("World: minecraft:overworld\nVersion: 26.4.1\nPremium login: disabled",
                 hover.value().getString());
     }

@@ -17,6 +17,10 @@ public final class PlotWorld {
             ResourceKey.create(Registries.DIMENSION, DIMENSION_ID);
     public static final Identifier GENERATOR_ID =
             Identifier.fromNamespaceAndPath(CrythstCreative.MOD_ID, "plots");
+    private static final ResourceKey<Level> OVERWORLD_KEY = ResourceKey.create(
+            Registries.DIMENSION, Identifier.fromNamespaceAndPath("minecraft", "overworld"));
+    private static final ResourceKey<Level> NETHER_KEY = ResourceKey.create(
+            Registries.DIMENSION, Identifier.fromNamespaceAndPath("minecraft", "the_nether"));
 
     private PlotWorld() {
     }
@@ -27,6 +31,20 @@ public final class PlotWorld {
 
     public static boolean isPlotDimension(ResourceKey<Level> dimension) {
         return DIMENSION.equals(dimension);
+    }
+
+    /**
+     * Dimensions where fire may light a Nether portal. Vanilla only allows the
+     * overworld and Nether, so the plot world needs an explicit exception.
+     */
+    public static boolean allowsPortalCreation(ResourceKey<Level> dimension) {
+        return DIMENSION.equals(dimension)
+                || OVERWORLD_KEY.equals(dimension)
+                || NETHER_KEY.equals(dimension);
+    }
+
+    public static boolean allowsPortalCreation(Level level) {
+        return level != null && allowsPortalCreation(level.dimension());
     }
 
     public static CreativeConfig.PlotWorld settings() {

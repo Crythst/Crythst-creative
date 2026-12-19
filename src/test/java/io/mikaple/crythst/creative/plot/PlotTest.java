@@ -21,6 +21,18 @@ class PlotTest {
             Registries.DIMENSION, Identifier.fromNamespaceAndPath("minecraft", "overworld"));
 
     @Test
+    void plotWorldAllowsPortalCreationButNotInOtherCustomDimensions() {
+        assertTrue(PlotWorld.allowsPortalCreation(PlotWorld.DIMENSION));
+        assertTrue(PlotWorld.allowsPortalCreation(OVERWORLD));
+        assertTrue(PlotWorld.allowsPortalCreation(
+                ResourceKey.create(Registries.DIMENSION,
+                        Identifier.fromNamespaceAndPath("minecraft", "the_nether"))));
+        assertFalse(PlotWorld.allowsPortalCreation(
+                ResourceKey.create(Registries.DIMENSION,
+                        Identifier.fromNamespaceAndPath("example", "custom"))));
+    }
+
+    @Test
     void plotWorldBoundsAreFullHeightColumns() {
         final RegionBounds bounds = PlotWorld.bounds(new PlotWorld.Cell(0, 0, false),
                 new io.mikaple.crythst.creative.core.config.CreativeConfig.PlotWorld());
