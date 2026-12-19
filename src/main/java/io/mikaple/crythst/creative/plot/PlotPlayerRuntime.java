@@ -158,9 +158,8 @@ public final class PlotPlayerRuntime {
         if (plot == null || !plot.booleanFlag("notify.plot.chat.allow")) {
             return true;
         }
-        final Component formatted = Component.literal(
-                io.mikaple.crythst.creative.core.chat.ChatFormat.format(
-                        sender.getScoreboardName(), message));
+        final Component formatted = io.mikaple.crythst.creative.core.chat.ChatFormat.formatComponent(
+                sender.getScoreboardName(), message);
         for (ServerPlayer recipient : sender.level().getServer().getPlayerList().getPlayers()) {
             if (recipient.level() != sender.level()) {
                 continue;

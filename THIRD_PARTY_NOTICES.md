@@ -5,7 +5,7 @@ Crythst Creative is released under the MIT License; see `LICENSE`.
 | Project | License | Use in this repository |
 | --- | --- | --- |
 | Crythst | MIT | Runtime dependency; core runtime, regions and permissions. |
-| Crythst Quasar | MIT | Optional runtime integration; physics and world-edit add-on. |
+| Crythst Quasar | MIT | Optional runtime integration; physics add-on. |
 | WorldEdit / FastAsyncWorldEdit | GPL-3.0 | Command/brush behaviour reference. |
 | VoxelSniper / FastAsyncVoxelSniper | GPL-3.0 | Brush behaviour reference. |
 | PlotSquared | GPL-3.0 | Plot/flags/semantics reference. |

@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.core.message.Messages;
+import io.mikaple.crythst.creative.essential.TeleportCommands;
 import io.mikaple.crythst.creative.essential.UtilityCommandGate;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
@@ -50,6 +51,10 @@ public abstract class CommandsMixin {
                     }
                 }
             }
+        }
+        if (TeleportCommands.tryHandle(source, command)) {
+            callback.cancel();
+            return;
         }
         if (UtilityCommandGate.tryHandle((Commands) (Object) this, source, command)) {
             callback.cancel();

@@ -512,21 +512,9 @@ public final class PlotCommands {
     // Plot schematics
     // ------------------------------------------------------------------
 
-    private static boolean requireQuasar(ServerPlayer player) {
-        if (io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
-            return true;
-        }
-        Messages.send(player, Messages.error(
-                "Plot schematics require the Crythst-quasar add-on"));
-        return false;
-    }
-
     private static int schematicList(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        if (!requireQuasar(player)) {
-            return 0;
-        }
         final List<String> files = io.mikaple.crythst.creative.blueprint.BlueprintService
                 .list(context.getSource().getServer());
         if (files.isEmpty()) {
@@ -542,9 +530,6 @@ public final class PlotCommands {
                                      boolean all)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        if (!requireQuasar(player)) {
-            return 0;
-        }
         if (!PlotWorld.isPlotWorld(player.level())) {
             Messages.send(player, Messages.error(
                     "Plot schematics can only be saved in the plot world"));
@@ -587,9 +572,6 @@ public final class PlotCommands {
     private static int schematicPaste(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        if (!requireQuasar(player)) {
-            return 0;
-        }
         final Plot plot = plotAt(player);
         if (!PlotPermissions.canBuild(player, plot)) {
             throw NOT_TRUSTED.create();

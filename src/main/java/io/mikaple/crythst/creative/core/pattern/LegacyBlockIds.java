@@ -1,6 +1,5 @@
 package io.mikaple.crythst.creative.core.pattern;
 
-import io.mikaple.crythst.creative.core.compat.QuasarSupport;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,10 +33,8 @@ public final class LegacyBlockIds {
             if (data > 15) {
                 return null;
             }
-            if (!QuasarSupport.available()) {
-                return null;
-            }
-            return LegacyBlockSupport.parse(blocks, id, data);
+            return io.mikaple.crythst.api.blueprint.LegacyBlockMapper.classic()
+                    .map(blocks, id, data);
         } catch (NumberFormatException ignored) {
             return null;
         }

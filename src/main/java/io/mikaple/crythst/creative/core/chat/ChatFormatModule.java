@@ -20,8 +20,8 @@ public final class ChatFormatModule implements CreativeModule {
             if (sender.level().getServer() == null) {
                 return true;
             }
-            final Component formatted = Component.literal(
-                    ChatFormat.format(sender.getScoreboardName(), message.signedContent()));
+            final Component formatted = ChatFormat.formatComponent(
+                    sender.getScoreboardName(), message.signedContent());
             sender.level().getServer().getPlayerList().broadcastSystemMessage(formatted, false);
             return false;
         });

@@ -213,12 +213,6 @@ public final class PlotWorldGenerator implements WorldGenerator, WorldGenTerrain
         if (configured == null || configured.isBlank()) {
             return null;
         }
-        if (!io.mikaple.crythst.creative.core.compat.QuasarSupport.available()) {
-            CrythstCreative.LOGGER.warn(
-                    "Plot generation schematic {} configured but Crythst-quasar is not installed; ignoring",
-                    configured);
-            return null;
-        }
         try {
             Path path = Path.of(configured);
             if (!path.isAbsolute()) {

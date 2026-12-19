@@ -19,8 +19,10 @@ public final class EssentialModule implements CreativeModule {
 
     @Override
     public void initialize() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registry, selection) ->
-                EssentialCommands.register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, selection) -> {
+            EssentialCommands.register(dispatcher);
+            TeleportCommands.register(dispatcher);
+        });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {

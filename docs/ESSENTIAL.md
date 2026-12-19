@@ -10,6 +10,8 @@ Implemented without an economy system.
 | `/sethome [name]` / `/home [name]` / `/delhome <name>` / `/homes` | up to 10 homes, persisted |
 | `/warp <name>` / `/warps` | public warps |
 | `/setwarp <name>` / `/delwarp <name>` | require `crythst.creative.essential.admin` |
+| `/tp <player>` | teleport to another player if they allow it |
+| `/tptoggle` | allow or deny other players using `/tp` to reach you |
 | `/tpa <player>` / `/tpahere <player>` | 60-second requests |
 | `/tpaccept [player]` / `/tpdeny` | accept or reject |
 | `/back` | previous location or death location |
@@ -20,8 +22,10 @@ Implemented without an economy system.
 | `/afk [reason]` | clears automatically on chat |
 | `/near [radius]` | nearby players |
 
-Homes and warps are stored in `config/crythst/essential.json` and keep their
-dimension, position and rotation.
+Homes, warps and `/tptoggle` preferences are stored in
+`config/crythst/essential.json` and keep their dimension, position and
+rotation. `/tp <player>` works for normal players and respects the target's
+`/tptoggle` (default allowed).
 
 ## Weather and time
 

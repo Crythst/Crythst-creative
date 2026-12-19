@@ -50,9 +50,8 @@ public final class EssentialRuntime {
             return false;
         }
         recordBack(player);
-        player.teleportTo(targetLevel.get(), location.x(), location.y(), location.z(),
-                Set.of(), location.yaw(), location.pitch(), false);
-        return true;
+        return player.teleportTo(targetLevel.get(), location.x(), location.y(),
+                location.z(), Set.of(), location.yaw(), location.pitch(), false);
     }
 
     public static void request(ServerPlayer requester, ServerPlayer target,

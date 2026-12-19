@@ -27,10 +27,11 @@ Implemented:
   texture/surface/noisegen/deformation/spline and goPaint
   surface-painting commands on top of the shared edit engine;
 - FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
-- Essentials-style utilities: `/spawn`, homes, warps, `/tpa`, `/back`,
+- Essentials-style utilities: `/spawn`, homes, warps, `/tp` + `/tptoggle`, `/tpa`, `/back`,
   `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk` and `/near`
   (no economy or kits);
-- `/weather` and `/time` are open to normal players with a 2-minute
+- chat renders as `name > message`: the name is light blue-gray and clicking it
+  suggests `/tp <name>`; `>` is gray; clicking the message copies it;
   per-player cooldown (`openWeatherTimeCommands`, `weatherTimeCooldownSeconds`);
 - GSit-style seating: right-click stairs/slabs to sit, plus `/sit`, `/lay`
   and `/spin` with a fake-player NPC render layer for lay/spin;
@@ -78,10 +79,11 @@ Not implemented yet:
 
 ## Build
 
-The project requires the sibling Crythst built jar. Crythst-quasar supplies the
-optional blueprint and physics APIs: its development jar is needed to compile
-those integrations, while the published mod declares it as a soft dependency
-and degrades gracefully when it is not installed at runtime.
+The project requires the sibling Crythst built jar, which now contains the
+blueprint/schematic core. Crythst-quasar supplies the optional physics API: its
+development jar is needed to compile plot physics bounds, while the published
+mod declares it as a soft dependency and degrades gracefully when it is not
+installed at runtime.
 
 ```sh
 (cd ../Crythst && ./glasew jar)

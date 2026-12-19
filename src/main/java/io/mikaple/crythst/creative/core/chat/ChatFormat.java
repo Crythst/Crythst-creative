@@ -1,13 +1,50 @@
 package io.mikaple.crythst.creative.core.chat;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.TextColor;
+
 /** Shared server chat formatting. */
 public final class ChatFormat {
+    /** Light blue with a slight gray cast. */
+    public static final int NAME_COLOR = 0xA8C0CC;
+    public static final TextColor NAME_TEXT_COLOR = TextColor.fromRgb(NAME_COLOR);
+
     private ChatFormat() {
     }
 
     public static String format(String playerName, String message) {
-        final String name = playerName == null ? "" : playerName;
-        final String text = message == null ? "" : message;
+        final String name = safe(playerName);
+        final String text = safe(message);
         return name + " > " + text;
+    }
+
+    /**
+     * Builds {@code name > message}:
+     * the name suggests {@code /tp <name>} on click, the separator is gray, and
+     * clicking the message copies its content to the clipboard.
+     */
+    public static Component formatComponent(String playerName, String message) {
+        final String name = safe(playerName);
+        final String text = safe(message);
+
+        final MutableComponent namePart = Component.literal(name).withStyle(style -> style
+                .withColor(NAME_TEXT_COLOR)
+                .withClickEvent(new ClickEvent.SuggestCommand("/tp " + name))
+                .withHoverEvent(new HoverEvent.ShowText(
+                        Component.literal("点击建议 /tp " + name))));
+        final Component separator = Component.literal(" > ").withStyle(ChatFormatting.GRAY);
+        final MutableComponent messagePart = Component.literal(text).withStyle(style -> style
+                .withClickEvent(new ClickEvent.CopyToClipboard(text))
+                .withHoverEvent(new HoverEvent.ShowText(
+                        Component.literal("点击复制聊天信息"))));
+        return namePart.append(separator).append(messagePart);
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
     }
 }

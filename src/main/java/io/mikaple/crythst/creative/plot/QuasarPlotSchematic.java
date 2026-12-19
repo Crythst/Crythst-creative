@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.io.IOException;
 import java.nio.file.Path;
 
-/** Adapts a Quasar {@link Blueprint} to the Quasar-free plot generator. */
+/** Adapts a Crythst-core blueprint to the plot generator's internal view. */
 final class QuasarPlotSchematic implements PlotSchematic {
     private final Blueprint blueprint;
 
