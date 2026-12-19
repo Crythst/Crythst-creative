@@ -28,6 +28,10 @@ class NewPlayerCooldownTest {
         final CreativeConfig config = new CreativeConfig().sanitise();
         assertTrue(config.defaultOverworldSuperflat);
         assertEquals(50, config.newPlayerCooldownHours);
+        assertTrue(config.defaultVanillaPermissions);
+        assertTrue(config.defaultPermissions.contains("crythst.creative.worldedit"));
+        assertTrue(config.defaultPermissions.contains("crythst.creative.plot.claim"));
+        assertTrue(config.defaultPermissions.contains("crythst.creative.gamemode"));
         config.newPlayerCooldownHours = -5;
         config.sanitise();
         assertEquals(0, config.newPlayerCooldownHours);

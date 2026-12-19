@@ -9,6 +9,7 @@ import io.mikaple.crythst.creative.core.history.HistoryChange;
 import io.mikaple.crythst.creative.core.history.HistoryEntry;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
 import io.mikaple.crythst.creative.core.pattern.BlockPattern;
+import io.mikaple.crythst.creative.core.permission.NewPlayerCooldown;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotManager;
@@ -68,6 +69,9 @@ public final class EditEngine {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(positions, "positions");
         Objects.requireNonNull(pattern, "pattern");
+        if (restricted(session, level)) {
+            return Result.EMPTY;
+        }
         final int effectiveMax = Math.min(maxBlocks, session.blockLimit());
         final List<BlockChange> changes = new ArrayList<>();
         final List<HistoryChange> history = new ArrayList<>();
@@ -142,6 +146,9 @@ public final class EditEngine {
         Objects.requireNonNull(session, "session");
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(requested, "requested");
+        if (restricted(session, level)) {
+            return Result.EMPTY;
+        }
         if (requested.isEmpty()) {
             return new Result(0, visited, skipped, limited, 0);
         }
@@ -192,7 +199,7 @@ public final class EditEngine {
 
     private static Result applyHistory(CreativeSession session, ServerLevel level,
                                        List<BlockChange> changes) {
-        if (changes.isEmpty()) {
+        if (changes.isEmpty() || restricted(session, level)) {
             return Result.EMPTY;
         }
         final List<HistoryChange> history = new ArrayList<>(changes.size());
@@ -222,6 +229,15 @@ public final class EditEngine {
         LedgerCompat.logBlockChanges(level, player, history);
     }
 
+    private static boolean restricted(CreativeSession session, ServerLevel level) {
+        if (session == null || level.getServer() == null) {
+            return false;
+        }
+        final ServerPlayer player = level.getServer().getPlayerList()
+                .getPlayer(session.playerId());
+        return player != null && NewPlayerCooldown.restrictedIn(player, level.dimension());
+    }
+
     private static boolean worldEditAllowed(CreativeSession session, ServerLevel level,
                                             BlockPos pos) {
         final ServerPlayer player = level.getServer() == null ? null
@@ -229,6 +245,9 @@ public final class EditEngine {
         final String name = player == null ? "" : player.getScoreboardName();
         if (player != null && PlotPermissions.canBypass(player)) {
             return true;
+        }
+        if (player != null && NewPlayerCooldown.restrictedIn(player, level.dimension())) {
+            return false;
         }
         final Plot plot = PlotManager.get(level).at(pos).orElse(null);
         if (plot == null) {

@@ -55,9 +55,10 @@ import java.util.List;
 /**
  * Enforces the core plot flags without a chunk generator.
  *
- * <p>Only claimed regions are affected. Everything else is untouched. The
- * checks are intentionally narrow and flag-driven; new flag enforcement should
- * extend this class rather than adding another event listener.</p>
+ * <p>Only claimed regions are affected, plus the overworld new-player
+ * cooling-off guard. Everything else is untouched. The checks are intentionally
+ * narrow and flag-driven; new flag enforcement should extend this class rather
+ * than adding another event listener.</p>
  */
 public final class PlotProtection {
     private PlotProtection() {
@@ -70,6 +71,9 @@ public final class PlotProtection {
         }
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return true;
+        }
+        if (NewPlayerCooldown.restrictedIn(player, server.dimension())) {
+            return false;
         }
         if (PlotWorld.isPlotWorld(server) && PlotWorld.isInfrastructure(server, pos)) {
             return false;
@@ -95,6 +99,9 @@ public final class PlotProtection {
         }
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return true;
+        }
+        if (NewPlayerCooldown.restrictedIn(player, server.dimension())) {
+            return false;
         }
         final List<Plot> plots = PlotManager.get(server).store().plots();
         return coversRegion(PlotWorld.isPlotWorld(server), plots,
@@ -136,12 +143,14 @@ public final class PlotProtection {
 
     public static InteractionResult useBlock(Player player, Level level, InteractionHand hand,
                                              BlockHitResult hit) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
-                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (NewPlayerCooldown.restricted(serverPlayer)) {
             return InteractionResult.FAIL;
+        }
+        if (!CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return InteractionResult.PASS;
         }
         if (PlotWorld.isInfrastructure(serverPlayer.level(), hit.getBlockPos())
                 && !PlotPermissions.canBypass(serverPlayer)) {
@@ -192,12 +201,14 @@ public final class PlotProtection {
 
     public static InteractionResult attackBlock(Player player, Level level, InteractionHand hand,
                                                 BlockPos pos, net.minecraft.core.Direction direction) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
-                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (NewPlayerCooldown.restricted(serverPlayer)) {
             return InteractionResult.FAIL;
+        }
+        if (!CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return InteractionResult.PASS;
         }
         if (PlotWorld.isInfrastructure(serverPlayer.level(), pos)
                 && !PlotPermissions.canBypass(serverPlayer)) {
@@ -223,12 +234,14 @@ public final class PlotProtection {
                                            BlockState state,
                                            @org.jetbrains.annotations.Nullable
                                            net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
-                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
             return true;
         }
         if (NewPlayerCooldown.restricted(serverPlayer)) {
             return false;
+        }
+        if (!CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return true;
         }
         if (PlotWorld.isInfrastructure(serverPlayer.level(), pos)
                 && !PlotPermissions.canBypass(serverPlayer)) {
@@ -249,12 +262,14 @@ public final class PlotProtection {
 
     public static InteractionResult attackEntity(Player player, Level level, InteractionHand hand,
                                                  Entity entity, EntityHitResult hitResult) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
-                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (NewPlayerCooldown.restricted(serverPlayer)) {
             return InteractionResult.FAIL;
+        }
+        if (!CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return InteractionResult.PASS;
         }
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(entity.blockPosition()).orElse(null);
@@ -348,12 +363,14 @@ public final class PlotProtection {
 
     public static InteractionResult useEntity(Player player, Level level, InteractionHand hand,
                                               Entity entity, EntityHitResult hitResult) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
-                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (NewPlayerCooldown.restricted(serverPlayer)) {
             return InteractionResult.FAIL;
+        }
+        if (!CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return InteractionResult.PASS;
         }
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(entity.blockPosition()).orElse(null);
@@ -378,12 +395,14 @@ public final class PlotProtection {
     }
 
     public static InteractionResult useItem(Player player, Level level, InteractionHand hand) {
-        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)
-                || !CreativeDimensions.isEnabled(serverPlayer.level())) {
+        if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
         if (NewPlayerCooldown.restricted(serverPlayer)) {
             return InteractionResult.FAIL;
+        }
+        if (!CreativeDimensions.isEnabled(serverPlayer.level())) {
+            return InteractionResult.PASS;
         }
         final Plot plot = PlotManager.get(serverPlayer.level())
                 .at(serverPlayer.blockPosition()).orElse(null);

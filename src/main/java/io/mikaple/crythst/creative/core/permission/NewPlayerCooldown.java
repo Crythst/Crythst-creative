@@ -10,13 +10,14 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.level.Level;
 
 /**
- * New-player cooling-off period.
+ * New-player overworld build/interaction cooling-off period.
  *
  * <p>Until cumulative {@code PLAY_TIME} reaches
- * {@code newPlayerCooldownHours} (default 50 hours), players get none of the
- * configured default creative permissions and cannot build or interact in the
- * overworld. Once the threshold is reached the default permissions are granted
- * automatically; operators and explicit permission grants keep working.</p>
+ * {@code newPlayerCooldownHours} (default 50 hours), players cannot build or
+ * interact in the overworld. Their normal {@code defaultPermissions}, vanilla
+ * client permissions and everything outside the overworld keep working.
+ * Operators and explicit permission grants (for example
+ * {@code crythst.creative.plot.bypass}) bypass the restriction.</p>
  */
 public final class NewPlayerCooldown {
     private static final long TICKS_PER_HOUR = 20L * 3600L;
@@ -40,25 +41,30 @@ public final class NewPlayerCooldown {
         return Math.max(0L, player.getStats().getValue(stat));
     }
 
-    /** Whether the player has passed the cooldown or has an administrative bypass. */
-    public static boolean hasFullAccess(ServerPlayer player) {
+    /** Whether the player bypasses the cooling-off period (OP or explicit bypass node). */
+    public static boolean bypasses(ServerPlayer player) {
         if (player == null) {
             return true;
         }
         if (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
             return true;
         }
-        if (Perms.has(player, CreativePermissions.PLOT + ".bypass")
-                || Perms.has(player, CreativePermissions.ROOT + ".*")) {
-            return true;
-        }
-        return !isCoolingDown(playtimeTicks(player), CreativeConfigs.get().newPlayerCooldownHours);
+        return Perms.has(player, CreativePermissions.PLOT + ".bypass")
+                || Perms.has(player, CreativePermissions.ROOT + ".*");
     }
 
     /** True in the overworld while the player is still in the cooling-off period. */
     public static boolean restricted(ServerPlayer player) {
-        return player != null && !hasFullAccess(player)
-                && restrictedInOverworld(player.level().dimension(), playtimeTicks(player));
+        return player != null
+                && restrictedIn(player, player.level().dimension());
+    }
+
+    /** True when editing or interacting in the given dimension is restricted. */
+    public static boolean restrictedIn(ServerPlayer player, ResourceKey<Level> dimension) {
+        if (player == null || bypasses(player)) {
+            return false;
+        }
+        return restrictedInOverworld(dimension, playtimeTicks(player));
     }
 
     public static boolean restrictedInOverworld(ResourceKey<Level> dimension, long playtimeTicks) {

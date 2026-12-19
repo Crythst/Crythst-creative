@@ -142,15 +142,18 @@ public abstract class ServerGamePacketListenerImplMixin {
             callback.cancel();
             return;
         }
-        if (NewPlayerCooldown.restricted(player)) {
-            // Shift+F is the menu shortcut and must remain usable during cooldown.
-            if (player.isShiftKeyDown()
-                    && packet.getAction()
-                    == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND) {
-                return;
-            }
+        if (NewPlayerCooldown.restricted(player) && blocksInOverworldCooldown(packet.getAction())) {
             callback.cancel();
         }
+    }
+
+    private static boolean blocksInOverworldCooldown(
+            net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action action) {
+        return action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK
+                || action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK
+                || action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK
+                || action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.CHANGE_DESTROY_DIRECTION
+                || action == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STAB;
     }
 
     @Inject(method = "handleUseItemOn", at = @At("HEAD"), cancellable = true)
@@ -289,10 +292,6 @@ public abstract class ServerGamePacketListenerImplMixin {
             return;
         }
         if (!AuthService.isAuthenticated(serverPlayer)) {
-            callback.cancel();
-            return;
-        }
-        if (NewPlayerCooldown.restricted(serverPlayer)) {
             callback.cancel();
             return;
         }

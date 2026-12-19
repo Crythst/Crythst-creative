@@ -22,9 +22,9 @@ Implemented:
   AST, Arceon, ezEdits and goPaint while admin/bypass nodes stay restricted;
 - default vanilla client permissions for F3+F4 gamemode switching and the
   debug stick, while server-side plot protection still applies; new players
-  have no default creative permissions or overworld block/entity interaction
-  during a 50-hour `PLAY_TIME` cooling-off period, then permissions are granted
-  automatically;
+  keep all default permissions immediately, but overworld building and
+  interaction (client actions and creative edit commands) are locked during a
+  50-hour `PLAY_TIME` cooling-off period and unlock automatically afterwards;
 - dedicated-server overworld generation uses a server-side superflat preset:
   3 layers of white concrete and 1 top layer of white stained glass (client
   world generation and integrated singleplayer are unchanged);

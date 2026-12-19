@@ -108,14 +108,18 @@ use. Normal chat-spam protection is unchanged.
 
 ## New-player cooling-off period
 
-For the first 50 hours of cumulative `PLAY_TIME`, new players receive none of
-the `defaultPermissions` creative nodes and cannot break blocks, use items,
-place blocks, attack or interact with blocks/entities in the overworld. When
-the playtime threshold is reached, the default permissions are granted
-automatically and the command tree and client permissions are refreshed.
-Operators and explicit Crythst permission grants (for example
-`crythst.creative.plot.bypass`) are not restricted. Configure the duration with
-`"newPlayerCooldownHours": 50` in `creative.json` (`0` disables it).
+Default creative permissions and fake vanilla client permissions are always
+active; the cooling-off period only restricts the overworld. For the first 50
+hours of cumulative `PLAY_TIME`, new players cannot break blocks, use items,
+place blocks, attack or interact with blocks/entities in the overworld, and
+creative edit commands such as WorldEdit/brushes/Axiom do not modify overworld
+blocks. Everything unrelated to overworld building/interaction, including
+commands, chat, movement, inventories and building in the plot world, keeps
+working normally. After the playtime threshold is reached, overworld building
+and interaction unlock automatically. Operators and explicit Crythst permission
+grants (for example `crythst.creative.plot.bypass`) are not restricted.
+Configure the duration with `"newPlayerCooldownHours": 50` in `creative.json`
+(`0` disables it).
 
 ## Command tree
 

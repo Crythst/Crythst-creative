@@ -56,8 +56,8 @@ public final class CreativeConfig {
     /** Generate the dedicated server's overworld as the default superflat preset. */
     public boolean defaultOverworldSuperflat = true;
     /**
-     * Cumulative playtime hours before default creative permissions and
-     * overworld building/interaction are granted to a player automatically.
+     * Cumulative playtime hours before overworld building and interaction are
+     * unlocked for a new player. Default permissions always stay active.
      */
     public int newPlayerCooldownHours = 50;
     /** Log creative EditEngine block changes to Ledger when Ledger is installed. */
