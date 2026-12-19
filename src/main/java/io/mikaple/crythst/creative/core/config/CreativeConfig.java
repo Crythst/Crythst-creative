@@ -40,9 +40,9 @@ public final class CreativeConfig {
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
-        // PlotSquared Classic defaults: plot.size 42, road.width 7,
-        // plot.height 62, road.height 62, wall.height 62, bedrock true.
-        public int plotSize = 128;
+        // Creative server defaults: 256x256 plots, 5-wide patterned roads,
+        // Y=90 (road/wall/plot heights), bedrock true.
+        public int plotSize = 256;
         public int roadWidth = 5;
         public int roadOffsetX = 0;
         public int roadOffsetZ = 0;
@@ -56,7 +56,14 @@ public final class CreativeConfig {
         public String wallFillingBlock = "minecraft:stone";
         public String wallBlock = "minecraft:stone_slab";
         public String claimedWallBlock = "minecraft:quartz_slab";
-        public String roadBlock = "minecraft:iron_block";
+        public String roadBlock = "minecraft:pale_oak_planks";
+        public String roadEdgeBlock = "minecraft:gray_concrete";
+        /** Default number of plots a player may own. */
+        public int plotLimit = 5;
+        /** Plot limit before the total playtime requirement is reached. */
+        public int newPlayerPlotLimit = 1;
+        /** Total playtime in hours required to unlock the full plot limit. */
+        public int playtimeUnlockHours = 20;
         public String biome = "minecraft:forest";
         public String plotSchematic = "";
         public String roadSchematic = "";
@@ -101,6 +108,13 @@ public final class CreativeConfig {
         }
         plotWorld.plotSize = Math.clamp(plotWorld.plotSize, 16, 512);
         plotWorld.roadWidth = Math.clamp(plotWorld.roadWidth, 0, 256);
+        if (plotWorld.roadEdgeBlock == null || plotWorld.roadEdgeBlock.isBlank()) {
+            plotWorld.roadEdgeBlock = "minecraft:gray_concrete";
+        }
+        plotWorld.plotLimit = Math.max(1, plotWorld.plotLimit);
+        plotWorld.newPlayerPlotLimit = Math.clamp(plotWorld.newPlayerPlotLimit, 1,
+                plotWorld.plotLimit);
+        plotWorld.playtimeUnlockHours = Math.max(0, plotWorld.playtimeUnlockHours);
         plotWorld.plotHeight = Math.clamp(plotWorld.plotHeight, -64, 319);
         plotWorld.roadHeight = Math.clamp(plotWorld.roadHeight, -64, 319);
         plotWorld.wallHeight = Math.clamp(plotWorld.wallHeight,
@@ -141,6 +155,10 @@ public final class CreativeConfig {
         target.wallBlock = source.wallBlock;
         target.claimedWallBlock = source.claimedWallBlock;
         target.roadBlock = source.roadBlock;
+        target.roadEdgeBlock = source.roadEdgeBlock;
+        target.plotLimit = source.plotLimit;
+        target.newPlayerPlotLimit = source.newPlayerPlotLimit;
+        target.playtimeUnlockHours = source.playtimeUnlockHours;
         target.biome = source.biome;
         target.plotSchematic = source.plotSchematic;
         target.roadSchematic = source.roadSchematic;

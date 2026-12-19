@@ -42,8 +42,9 @@ Implemented:
   `/plot flag list [category] [page]`;
 - a PlotSquared Classic-layout plot world (`crythst_creative:plot`) using
   Crythst's worldgen abstraction (`crythst:simple` + `crythst_creative:plots`),
-  with PlotSquared defaults (42/7 grid, Y=62, bedrock, quartz roads, wall
-  stripes) plus `/plot world`, `/plot auto` and `/plot claim`;
+  with 256×256 plots, 5-wide pale-oak/gray-concrete roads, Y=90, forest biome,
+  quartz claimed walls, plus `/plot world`, `/plot auto` and `/plot claim`;
+  players default to 5 plots, with a 1-plot limit until 20h total playtime;
 - plot world-property flags: forced time, weather, game mode and flight, with
   restoration on leave;
 - plot worlds suppress vanilla biome decoration/structures (trees, grass, ores,

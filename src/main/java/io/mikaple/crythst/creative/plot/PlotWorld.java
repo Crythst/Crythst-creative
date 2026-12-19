@@ -33,17 +33,20 @@ public final class PlotWorld {
         return CreativeConfigs.get().plotWorld;
     }
 
+    /** Total road band width between plot interiors, including both wall stripes. */
+    public static int roadBandWidth(CreativeConfig.PlotWorld settings) {
+        return settings.roadWidth == 0 ? 0 : settings.roadWidth + 2;
+    }
+
     public static int cellSize(CreativeConfig.PlotWorld settings) {
-        return settings.plotSize + settings.roadWidth;
+        return settings.plotSize + roadBandWidth(settings);
     }
 
     public static int pathLower(CreativeConfig.PlotWorld settings) {
         if (settings.roadWidth == 0) {
             return -1;
         }
-        return (settings.roadWidth & 1) == 0
-                ? settings.roadWidth / 2 - 1
-                : settings.roadWidth / 2;
+        return roadBandWidth(settings) / 2;
     }
 
     public static int pathUpper(CreativeConfig.PlotWorld settings) {
@@ -97,6 +100,49 @@ public final class PlotWorld {
             return PlotManager.get(server).at(pos).isEmpty();
         }
         return true;
+    }
+
+    /**
+     * Resolves the road surface block for a cell-local coordinate.
+     * The outer edge columns use {@code roadEdgeBlock}; the middle columns use
+     * {@code roadBlock}. For the default 5-wide road this is 3 pale-oak planks
+     * between 2 gray-concrete edge blocks.
+     */
+    public static net.minecraft.world.level.block.state.BlockState roadState(
+            CreativeConfig.PlotWorld settings, int localX, int localZ) {
+        if (settings.roadWidth <= 0) {
+            return blockState(settings.roadBlock);
+        }
+        final int lower = pathLower(settings);
+        final int upper = pathUpper(settings);
+        final int width = settings.roadWidth;
+        final boolean roadX = localX < lower || localX > upper;
+        final boolean roadZ = localZ < lower || localZ > upper;
+        if (!roadX && !roadZ) {
+            return blockState(settings.roadBlock);
+        }
+        final int indexX = roadX ? roadIndex(localX, lower, upper, width) : -1;
+        final int indexZ = roadZ ? roadIndex(localZ, lower, upper, width) : -1;
+        final boolean edge = (roadX && (indexX == 0 || indexX == width - 1))
+                || (roadZ && (indexZ == 0 || indexZ == width - 1));
+        return blockState(edge ? settings.roadEdgeBlock : settings.roadBlock);
+    }
+
+    public static net.minecraft.world.level.block.state.BlockState roadStateAtWorld(
+            CreativeConfig.PlotWorld settings, int blockX, int blockZ) {
+        final int size = cellSize(settings);
+        final int localX = Math.floorMod(blockX - settings.roadOffsetX, size);
+        final int localZ = Math.floorMod(blockZ - settings.roadOffsetZ, size);
+        return roadState(settings, localX, localZ);
+    }
+
+    private static int roadIndex(int local, int lower, int upper, int width) {
+        if (local < lower) {
+            // The left part of this cell belongs to the road strip crossing
+            // the previous cell boundary.
+            return width - lower + local;
+        }
+        return local - (upper + 1);
     }
 
     public static Cell cellAt(int blockX, int blockZ) {

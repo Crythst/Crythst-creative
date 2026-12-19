@@ -302,7 +302,6 @@ public final class PlotMergeService {
         final RegionBounds union = boundsOf(cells);
         final BlockState wallFilling = PlotWorld.blockState(settings.wallFillingBlock);
         final BlockState wallBlock = PlotWorld.blockState(settings.wallBlock);
-        final BlockState road = PlotWorld.blockState(settings.roadBlock);
         final BlockState air = Blocks.AIR.defaultBlockState();
         final int airTop = Math.max(settings.wallHeight, settings.plotHeight) + 2;
         final int fillStart = Math.min(settings.roadHeight, settings.plotHeight);
@@ -316,7 +315,8 @@ public final class PlotMergeService {
                 }
                 if (kind == PlotWorld.Kind.ROAD) {
                     changes.add(BlockChange.of(
-                            new BlockPos(x, settings.roadHeight, z), road));
+                            new BlockPos(x, settings.roadHeight, z),
+                            PlotWorld.roadStateAtWorld(settings, x, z)));
                     for (int y = settings.roadHeight + 1; y <= airTop; y++) {
                         changes.add(BlockChange.of(new BlockPos(x, y, z), air));
                     }

@@ -34,12 +34,12 @@ class PlotWorldGeneratorTest {
         final CreativeConfig.PlotWorld defaults = new CreativeConfig.PlotWorld();
         final PlotWorldGenerator generator = PlotWorldGenerator.fromConfig(defaults,
                 WorldGenSettings.EMPTY);
-        final int plotX = defaults.roadWidth / 2 + 1;
+        final int plotX = PlotWorld.pathLower(defaults) + 2;
         assertEquals(defaults.plotHeight, generator.surfaceHeightAt(0, plotX, plotX));
         assertEquals(defaults.roadHeight, generator.surfaceHeightAt(0, 0, 0));
         assertEquals(Blocks.GRASS_BLOCK.defaultBlockState(),
                 generator.blockAt(0, plotX, plotX, defaults.plotHeight));
-        assertEquals(Blocks.IRON_BLOCK.defaultBlockState(),
+        assertEquals(Blocks.PALE_OAK_PLANKS.defaultBlockState(),
                 generator.blockAt(0, 0, 0, defaults.roadHeight));
     }
 
@@ -60,13 +60,35 @@ class PlotWorldGeneratorTest {
     }
 
     @Test
+    void defaultRoadHasThreeCenterPlanksAndTwoConcreteEdges() {
+        final CreativeConfig.PlotWorld defaults = new CreativeConfig.PlotWorld();
+        assertEquals(256, defaults.plotSize);
+        assertEquals(5, defaults.roadWidth);
+        final PlotWorldGenerator generator = PlotWorldGenerator.fromConfig(defaults,
+                WorldGenSettings.EMPTY);
+        final int wallEast = defaults.roadOffsetX + PlotWorld.pathLower(defaults)
+                + defaults.plotSize + 1;
+        final int z = defaults.roadOffsetZ + PlotWorld.pathLower(defaults) + 5;
+        for (int i = 1; i <= 5; i++) {
+            final BlockState state = generator.blockAt(0, wallEast + i, z, defaults.roadHeight);
+            final BlockState expected = i == 1 || i == 5
+                    ? Blocks.CONCRETE.gray().defaultBlockState()
+                    : Blocks.PALE_OAK_PLANKS.defaultBlockState();
+            assertEquals(expected, state, "road column " + i);
+        }
+        final var bounds = PlotWorld.bounds(new PlotWorld.Cell(0, 0, false), defaults);
+        assertEquals(256, bounds.east() - bounds.west() + 1);
+        assertEquals(256, bounds.south() - bounds.north() + 1);
+    }
+
+    @Test
     void generatedChunkHasFloorAndAirAbove() {
         final CreativeConfig.PlotWorld defaults = new CreativeConfig.PlotWorld();
         final PlotWorldGenerator generator = PlotWorldGenerator.fromConfig(defaults,
                 WorldGenSettings.EMPTY);
         final FakeContext context = new FakeContext();
         generator.generate(context);
-        final int plotX = defaults.roadWidth / 2 + 1;
+        final int plotX = PlotWorld.pathLower(defaults) + 2;
         assertEquals(Blocks.GRASS_BLOCK.defaultBlockState(),
                 context.blocks.get(key(plotX, defaults.plotHeight, plotX)));
         org.junit.jupiter.api.Assertions.assertNull(

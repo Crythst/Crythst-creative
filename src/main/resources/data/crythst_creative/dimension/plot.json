@@ -12,7 +12,7 @@
       "height": 384,
       "sea_level": 63,
       "base_height": 90,
-      "plot_size": 128,
+      "plot_size": 256,
       "road_width": 5,
       "road_offset_x": 0,
       "road_offset_z": 0,
@@ -26,7 +26,8 @@
       "wall_filling_block": "minecraft:stone",
       "wall_block": "minecraft:stone_slab",
       "claimed_wall_block": "minecraft:quartz_slab",
-      "road_block": "minecraft:iron_block",
+      "road_block": "minecraft:pale_oak_planks",
+      "road_edge_block": "minecraft:gray_concrete",
       "plot_schematic": "",
       "road_schematic": "",
       "spawn_mobs": false

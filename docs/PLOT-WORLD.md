@@ -19,7 +19,7 @@ generated.
 {
   "enabledDimensions": ["minecraft:overworld", "crythst_creative:plot"],
   "plotWorld": {
-    "plotSize": 128,
+    "plotSize": 256,
     "roadWidth": 5,
     "roadOffsetX": 0,
     "roadOffsetZ": 0,
@@ -33,7 +33,11 @@ generated.
     "wallFillingBlock": "minecraft:stone",
     "wallBlock": "minecraft:stone_slab",
     "claimedWallBlock": "minecraft:quartz_slab",
-    "roadBlock": "minecraft:iron_block",
+    "roadBlock": "minecraft:pale_oak_planks",
+    "roadEdgeBlock": "minecraft:gray_concrete",
+    "plotLimit": 5,
+    "newPlayerPlotLimit": 1,
+    "playtimeUnlockHours": 20,
     "biome": "minecraft:forest",
     "plotSchematic": "",
     "roadSchematic": "",
@@ -46,21 +50,40 @@ The dimension datapack's `settings` object can override every plot key:
 `plot_size`, `road_width`, `road_offset_x`, `road_offset_z`, `plot_height`,
 `road_height`, `wall_height`, `plot_bedrock`, `place_top_block`,
 `plot_filling_block`, `plot_floor_block`, `wall_filling_block`, `wall_block`,
-`claimed_wall_block`, `road_block`, `plot_schematic`, `road_schematic`.
+`claimed_wall_block`, `road_block`, `road_edge_block`, `plot_schematic`,
+`road_schematic`.
 
 ## Layout
 
 ```text
-plotSize = 128, roadWidth = 5, plotHeight = 90, roadHeight = 90
+plotSize = 256, roadWidth = 5, plotHeight = 90, roadHeight = 90
 
-| road 5 | wall | plot 128 | wall | road 5 |
+| road 5 | wall | plot 256 | wall | road 5 |
         floor Y=90, road Y=90, wall top Y=91
 ```
 
-Defaults match the zakocraft PlotSquared `plotworld`/`Hugeworld` config:
-128×128 plots, road width 5, Y=90, forest biome, stone filling, grass floor,
-iron-block roads, stone-slab wall and quartz-slab claimed wall, creative world
-gamemode and natural mob spawning disabled.
+The 5-wide road is `gray_concrete, pale_oak_planks, pale_oak_planks,
+pale_oak_planks, gray_concrete` across its width (the outer two columns use
+`roadEdgeBlock`, the middle three use `roadBlock`). Intersections use the same
+rule on both axes, leaving a pale-oak 3×3 center with gray-concrete edges.
+
+Defaults: 256×256 plots, road width 5, Y=90, forest biome, stone filling, grass
+floor, pale-oak-plank/gray-concrete roads, stone-slab wall and quartz-slab
+claimed wall, creative world gamemode and natural mob spawning disabled.
+
+## Claim limits and playtime gate
+
+```text
+plotLimit = 5
+newPlayerPlotLimit = 1
+playtimeUnlockHours = 20
+```
+
+Each player may own at most `plotLimit` plots across all dimensions. Until the
+player's cumulative `PLAY_TIME` statistic reaches `playtimeUnlockHours` hours
+(total playtime, measured by Minecraft), the limit is `newPlayerPlotLimit`
+(default 1 plot). After 20 hours of total playtime the full limit of 5 unlocks.
+Players with the plot bypass permission / OP status are not limited.
 
 ## Commands
 
@@ -76,7 +99,6 @@ by default because it is the dedicated creative world.
 
 ## Notes
 
-- `merge`/`unmerge` are not implemented yet; they need road removal/rebuild.
 - Optional `plotSchematic` / `roadSchematic` paths load a Sponge/Axiom/vanilla
   blueprint and repeat its blocks over the plot or road cell (`plotSchematic` and
   `roadSchematic` are both used).

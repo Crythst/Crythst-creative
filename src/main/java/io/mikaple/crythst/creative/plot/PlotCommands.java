@@ -297,10 +297,37 @@ public final class PlotCommands {
                 }));
     }
 
+    private static boolean ensureClaimLimit(ServerPlayer player) {
+        final var settings = PlotWorld.settings();
+        final int limit = PlotClaimLimits.limit(player);
+        if (limit == Integer.MAX_VALUE) {
+            return true;
+        }
+        final int owned = PlotClaimLimits.ownedCount(player);
+        if (owned < limit) {
+            return true;
+        }
+        final long remaining = PlotClaimLimits.remainingUnlockTicks(player);
+        final StringBuilder message = new StringBuilder("Plot limit reached: ")
+                .append(owned).append('/').append(limit);
+        if (remaining > 0) {
+            final long minutes = (remaining + 1199L) / 1200L;
+            message.append("; full limit ").append(settings.plotLimit)
+                    .append(" unlocks after ")
+                    .append(settings.playtimeUnlockHours).append("h total playtime (")
+                    .append(minutes / 60).append('h').append(minutes % 60).append("m remaining)");
+        }
+        Messages.send(player, Messages.error(message.toString()));
+        return false;
+    }
+
     private static int claim(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         CommandSupport.require(context.getSource(), CreativePermissions.PLOT + ".claim");
         final ServerPlayer player = CommandSupport.player(context);
+        if (!ensureClaimLimit(player)) {
+            return 0;
+        }
         final PlotManager manager = PlotManager.get(CommandSupport.level(context));
         if (manager.at(player.blockPosition()).isPresent()) {
             Messages.send(player, Messages.error("You are already standing in a plot"));
@@ -343,6 +370,9 @@ public final class PlotCommands {
             throws CommandSyntaxException {
         CommandSupport.require(context.getSource(), CreativePermissions.PLOT + ".claim");
         final ServerPlayer player = CommandSupport.player(context);
+        if (!ensureClaimLimit(player)) {
+            return 0;
+        }
         if (!PlotWorld.isPlotWorld(player.level())) {
             Messages.send(player, Messages.error(
                     "Use /plot world first; /plot auto only works in the plot world"));
