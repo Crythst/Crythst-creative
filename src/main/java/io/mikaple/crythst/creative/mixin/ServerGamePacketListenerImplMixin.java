@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.mixin;
 
 import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
+import io.mikaple.crythst.creative.axiom.AxiomNoClip;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
@@ -48,6 +49,15 @@ public abstract class ServerGamePacketListenerImplMixin {
                                                            CallbackInfoReturnable<Boolean> callback) {
         if (entity instanceof ServerPlayer serverPlayer && axiomNoClip(serverPlayer)) {
             callback.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "handleMovePlayer", at = @At("HEAD"))
+    private void crythstCreative$syncAxiomNoClip(
+            net.minecraft.network.protocol.game.ServerboundMovePlayerPacket packet,
+            CallbackInfo callback) {
+        if (player != null) {
+            player.noPhysics = player.isSpectator() || axiomNoClip(player);
         }
     }
 
@@ -131,6 +141,6 @@ public abstract class ServerGamePacketListenerImplMixin {
     }
 
     private static boolean axiomNoClip(ServerPlayer player) {
-        return player != null && player.getAbilities().flying && AxiomModule.isActive(player);
+        return AxiomNoClip.enabled(player);
     }
 }

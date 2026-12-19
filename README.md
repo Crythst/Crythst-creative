@@ -37,6 +37,10 @@ Implemented:
   `/changepassword`/`/cpd`; `/premium` enables per-account Mojang login with a
   one-attempt offline fallback after a failed premium join, and loads Mojang
   skin/cape textures for premium-enabled accounts;
+- `/collision [on|off|status]` toggles player/entity collision per player
+  (disabled by default); Axiom no-clip is enforced server-side while flying;
+- TAB list header/footer with live online count, ping, TPS/MSPT and world, plus
+  a styled server-list MOTD (both configurable in `creative.json`);
   per-player cooldown (`openWeatherTimeCommands`, `weatherTimeCooldownSeconds`);
 - GSit-style seating: right-click stairs/slabs to sit, plus `/sit`, `/lay`
   and `/spin` with a fake-player NPC render layer for lay/spin;

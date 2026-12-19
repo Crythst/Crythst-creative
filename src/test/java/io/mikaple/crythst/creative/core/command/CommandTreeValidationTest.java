@@ -7,6 +7,7 @@ import io.mikaple.crythst.creative.ast.AstCommands;
 import io.mikaple.crythst.creative.axiom.AxiomCommands;
 import io.mikaple.crythst.creative.blueprint.BlueprintCommands;
 import io.mikaple.crythst.creative.brush.BrushCommands;
+import io.mikaple.crythst.creative.essential.CollisionCommands;
 import io.mikaple.crythst.creative.essential.EssentialCommands;
 import io.mikaple.crythst.creative.ezedits.EzEditsCommands;
 import io.mikaple.crythst.creative.favs.FavsCommands;
@@ -65,6 +66,7 @@ class CommandTreeValidationTest {
         PlotSubtickCommands.register(dispatcher);
         FlyCommand.register(dispatcher);
         EssentialCommands.register(dispatcher);
+        CollisionCommands.register(dispatcher);
         GSitCommands.register(dispatcher);
 
         final Set<CommandNode<CommandSourceStack>> reachable =
@@ -96,6 +98,18 @@ class CommandTreeValidationTest {
         assertNotNull(root.getChild("autodelay"), "/subtick autodelay is missing");
         assertNotNull(root.getChild("autodelay").getChild("seconds"),
                 "/subtick autodelay seconds argument is missing");
+    }
+
+    @Test
+    void collisionCommandExposesOnOffStatus() {
+        final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        CollisionCommands.register(dispatcher);
+        final CommandNode<CommandSourceStack> root = dispatcher.getRoot().getChild("collision");
+        assertNotNull(root, "/collision is missing");
+        assertNotNull(root.getCommand(), "/collision toggle is missing");
+        assertNotNull(root.getChild("on"), "/collision on is missing");
+        assertNotNull(root.getChild("off"), "/collision off is missing");
+        assertNotNull(root.getChild("status"), "/collision status is missing");
     }
 
     private static void collect(CommandNode<CommandSourceStack> node,

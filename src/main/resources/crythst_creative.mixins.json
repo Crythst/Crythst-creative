@@ -39,7 +39,12 @@
     "WeavingEffectMixin",
     "ArmorStandAccessor",
     "LivingEntityAccessor",
-    "ServerLoginPacketListenerImplMixin"
+    "ServerLoginPacketListenerImplMixin",
+    "PlayerNoClipMixin",
+    "EntityCollisionMixin",
+    "LivingEntityCollisionMixin",
+    "ServerPlayerCollisionMixin",
+    "MinecraftServerStatusMixin"
   ],
   "injectors": {
     "defaultRequire": 1

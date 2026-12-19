@@ -22,6 +22,7 @@ public final class EssentialModule implements CreativeModule {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, selection) -> {
             EssentialCommands.register(dispatcher);
             TeleportCommands.register(dispatcher);
+            CollisionCommands.register(dispatcher);
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -49,14 +50,18 @@ public final class EssentialModule implements CreativeModule {
             return true;
         });
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                PlayerEntityCollision.onJoin(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             EssentialRuntime.clear(handler.player.getUUID());
             UtilityCommandGate.clear(handler.player.getUUID());
+            PlayerEntityCollision.clear(handler.player.getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             EssentialStore.clear();
             EssentialRuntime.clearAll();
             UtilityCommandGate.clearAll();
+            PlayerEntityCollision.clearAll();
         });
     }
 }

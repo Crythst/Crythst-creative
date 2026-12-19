@@ -2,6 +2,7 @@ package io.mikaple.crythst.creative.core;
 
 import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.chat.ChatFormatModule;
+import io.mikaple.crythst.creative.core.display.TabListModule;
 import io.mikaple.crythst.creative.core.permission.VanillaPermissionsModule;
 import io.mikaple.crythst.creative.arceon.ArceonModule;
 import io.mikaple.crythst.creative.auth.AuthModule;
@@ -48,6 +49,7 @@ public final class CreativeModules {
             new EssentialModule(),
             new GSitModule(),
             new ChatFormatModule(),
+            new TabListModule(),
             new VanillaPermissionsModule()
     );
     private static final List<CreativeModule> INITIALIZED = new ArrayList<>();

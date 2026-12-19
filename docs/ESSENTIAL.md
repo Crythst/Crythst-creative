@@ -24,6 +24,7 @@ Implemented without an economy system.
 | `/repair` | admin; repairs the held item |
 | `/hat` | wear the held item |
 | `/afk [reason]` | clears automatically on chat |
+| `/collision [on|off|status]` | toggle player/entity collision; disabled by default |
 | `/near [radius]` | nearby players |
 
 ## Login and premium login

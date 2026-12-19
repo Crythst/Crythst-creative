@@ -61,6 +61,7 @@ public final class EssentialStore {
         public Map<String, List<Home>> homes = new LinkedHashMap<>();
         public Map<String, StoredLocation> warps = new LinkedHashMap<>();
         public Map<String, Boolean> tptoggle = new LinkedHashMap<>();
+        public Map<String, Boolean> entityCollision = new LinkedHashMap<>();
     }
 
     public static synchronized List<Home> homes(String player) {
@@ -122,6 +123,15 @@ public final class EssentialStore {
         data().tptoggle.put(key(player), next);
         save();
         return next;
+    }
+
+    public static synchronized boolean entityCollision(String player) {
+        return data().entityCollision.getOrDefault(key(player), false);
+    }
+
+    public static synchronized void setEntityCollision(String player, boolean enabled) {
+        data().entityCollision.put(key(player), enabled);
+        save();
     }
 
     public static synchronized Map<String, StoredLocation> warps() {
@@ -189,6 +199,9 @@ public final class EssentialStore {
             }
             if (data.tptoggle == null) {
                 data.tptoggle = new LinkedHashMap<>();
+            }
+            if (data.entityCollision == null) {
+                data.entityCollision = new LinkedHashMap<>();
             }
         } catch (IOException | RuntimeException error) {
             CrythstCreative.LOGGER.warn("Could not read {}; starting with empty home/warp data",

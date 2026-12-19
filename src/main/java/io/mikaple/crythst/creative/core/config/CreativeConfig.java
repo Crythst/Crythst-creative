@@ -37,6 +37,22 @@ public final class CreativeConfig {
     public boolean openWeatherTimeCommands = true;
     /** Per-player cooldown for /weather and /time set/add. */
     public int weatherTimeCooldownSeconds = 120;
+    /** Show the TAB list header/footer to players. */
+    public boolean tabListEnabled = true;
+    public List<String> tabHeader = new ArrayList<>(List.of(
+            "&b&l✦ &f&lCRYTHST CREATIVE &b&l✦",
+            "&8Fabric &7· &f26.4.1 &7· &fCreative Building Suite"));
+    public List<String> tabFooter = new ArrayList<>(List.of(
+            "&8&m                 &r &b服务信息 &r &8&m                 ",
+            "&f玩家 &a{online}&7/&f{max} &8│ &f延迟 &a{ping}ms &8│ &f世界 &b{world}",
+            "&fTPS &a{tps} &8│ &fMSPT &a{mspt}ms",
+            "&8/plot &7地皮 &8· &8/creative &7建造 &8· &8/subtick &7逐更新",
+            "&7✦ &fCrythst Creative &7· &8愿你的建筑灵感不断 &7✦"));
+    /** Override the server-list MOTD with a styled component. */
+    public boolean motdEnabled = true;
+    public List<String> motd = new ArrayList<>(List.of(
+            "&b&l✦ Crythst Creative &7· &f26.4.1 &b&l✦",
+            "&7地皮 &8· &fAxiom &8· &fWorldEdit &8· &f创造建造"));
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
@@ -103,6 +119,18 @@ public final class CreativeConfig {
                     "crythst.creative.gopaint"));
         }
         defaultPermissions.removeIf(value -> value == null || value.isBlank());
+        if (tabHeader == null) {
+            tabHeader = new ArrayList<>();
+        }
+        tabHeader.removeIf(line -> line == null);
+        if (tabFooter == null) {
+            tabFooter = new ArrayList<>();
+        }
+        tabFooter.removeIf(line -> line == null);
+        if (motd == null) {
+            motd = new ArrayList<>();
+        }
+        motd.removeIf(line -> line == null);
         if (plotWorld == null) {
             plotWorld = new PlotWorld();
         }
@@ -138,6 +166,11 @@ public final class CreativeConfig {
         copy.plotPhysicsBounds = plotPhysicsBounds;
         copy.openWeatherTimeCommands = openWeatherTimeCommands;
         copy.weatherTimeCooldownSeconds = weatherTimeCooldownSeconds;
+        copy.tabListEnabled = tabListEnabled;
+        copy.tabHeader = new ArrayList<>(tabHeader);
+        copy.tabFooter = new ArrayList<>(tabFooter);
+        copy.motdEnabled = motdEnabled;
+        copy.motd = new ArrayList<>(motd);
         final PlotWorld source = plotWorld;
         final PlotWorld target = new PlotWorld();
         target.plotSize = source.plotSize;

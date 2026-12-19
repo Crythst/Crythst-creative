@@ -114,12 +114,14 @@ runtime dependency (`suggests` in `fabric.mod.json`) and compiled as
 
 ## No-clip
 
-Axiom's no-clip capability is client-driven, but vanilla still teleports a
-player back when the received position collides with blocks. `ServerGamePacketListenerImplMixin`
-skips those movement-collision and speed rejections for an active Axiom player
-who is flying, matching AxiomPaper's `PlayerFailMoveEvent` bypass. Players must
-be in creative/spectator flight, and the server must have completed the Axiom
-handshake.
+Axiom's no-clip capability is client-driven, but vanilla still collides and
+teleports a player back when the received position intersects blocks.
+`ServerGamePacketListenerImplMixin` and `PlayerNoClipMixin` enforce no-clip on
+the server by applying `noPhysics` and skipping movement-collision/speed checks
+for an active Axiom player with `axiom.capability.no_clip` who is flying (and
+not riding, fall-flying, sleeping or swimming), matching the Axiom client's
+no-clip conditions. The Axiom handshake must be complete. Player/entity
+collision is separately controlled by `/collision` and is disabled by default.
 
 ## Permissions and retry
 
