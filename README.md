@@ -56,9 +56,11 @@ Implemented:
   restricted), with Servux Litematica paste/fill/delete tasks checked against
   plot build permissions/regions before they can write;
 - optional Ledger integration: when Ledger is installed, bulk edits made by the
-  shared edit engine are submitted through `LedgerApi#logAction` so they can be
-  searched and rolled back with normal Ledger commands (`ledgerLogging` in
-  `creative.json`, enabled by default);
+  shared edit engine and permitted Servux Litematica paste/fill/delete tasks
+  are submitted through `LedgerApi#logAction` (Servux actions are attributed to
+  the requesting player as `Servux <operation>`) so they can be searched and
+  rolled back with normal Ledger commands (`ledgerLogging` in `creative.json`,
+  enabled by default);
 - `/collision [on|off|status]` toggles player/entity collision per player
   (disabled by default); Axiom no-clip is enforced server-side while flying;
 - TAB list header/footer with live online count, ping, TPS/MSPT and world, plus

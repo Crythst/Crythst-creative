@@ -45,7 +45,8 @@
     "LivingEntityCollisionMixin",
     "ServerPlayerCollisionMixin",
     "MinecraftServerStatusMixin",
-    "MinecraftServerServuxGuardMixin"
+    "MinecraftServerServuxGuardMixin",
+    "LevelChunkServuxLedgerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -177,5 +177,8 @@ Servux is not bundled; install its Fabric mod separately.
 
 When Ledger 1.3.26+ is installed, changes produced by `EditEngine` are logged
 via Ledger's `ActionFactory`/`LedgerApi#logAction` (reflectively, so Ledger
-stays optional). Set `"ledgerLogging": false` in `config/crythst/creative.json`
-to disable this. Undo/redo also log their changes.
+stays optional). Servux task writes (Litematica paste/fill/delete block
+changes) are logged too, attributed to the requesting player with a
+`Servux <operation>` source label. Set `"ledgerLogging": false` in
+`config/crythst/creative.json` to disable creative/Servux edit logging.
+Undo/redo also log their changes.

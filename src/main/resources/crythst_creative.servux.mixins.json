@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "package": "io.mikaple.crythst.creative.mixin.servux",
+  "plugin": "io.mikaple.crythst.creative.servux.ServuxMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "TaskSchedulerMixin",
+    "TaskFillAreaMixin",
+    "TaskPasteMixin",
+    "TaskProcessChunkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
