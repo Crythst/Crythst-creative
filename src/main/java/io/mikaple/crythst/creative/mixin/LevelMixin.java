@@ -58,7 +58,7 @@ public abstract class LevelMixin {
         if (state.getBlock() instanceof net.minecraft.world.level.block.NetherPortalBlock
                 && !(level.getBlockState(pos).getBlock()
                 instanceof net.minecraft.world.level.block.NetherPortalBlock)
-                && PlotFlagRules.disabled(level, pos, "world.portal.create.deny")) {
+                && PlotFlagRules.denied(level, pos, "world.portal.create.deny")) {
             callback.setReturnValue(false);
             return;
         }

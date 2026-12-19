@@ -29,7 +29,7 @@ public abstract class NetherPortalTravelMixin {
         }
         if (entity instanceof ServerPlayer player
                 && !PlotPermissions.canBypass(player)
-                && PlotFlagRules.disabled(level, pos, "movement.portal.travel.deny")) {
+                && PlotFlagRules.denied(level, pos, "movement.portal.travel.deny")) {
             callback.setReturnValue(null);
         }
     }

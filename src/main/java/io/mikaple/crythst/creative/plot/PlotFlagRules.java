@@ -46,6 +46,12 @@ public final class PlotFlagRules {
         return plot != null && !plot.booleanFlag(flag);
     }
 
+    /** True only when a plot claims the position and the deny flag is enabled. */
+    public static boolean denied(Level level, BlockPos pos, String flag) {
+        final Plot plot = at(level, pos);
+        return plot != null && plot.booleanFlag(flag);
+    }
+
     public static String value(Level level, BlockPos pos, String flag) {
         final Plot plot = at(level, pos);
         return plot == null ? null : plot.flagValue(flag);
