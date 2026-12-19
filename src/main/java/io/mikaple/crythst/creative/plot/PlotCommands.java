@@ -28,6 +28,8 @@ import io.mikaple.crythst.creative.plot.flag.PlotFlag;
 import io.mikaple.crythst.creative.plot.tick.PlotTickRegions;
 import io.mikaple.crythst.api.world.RegionTickSettings;
 import io.mikaple.crythst.api.world.WorldRegion;
+import io.mikaple.crythst.integration.fabric.network.RegionTickSync;
+import io.mikaple.crythst.integration.fabric.network.SubtickServerNetworking;
 import io.mikaple.crythst.integration.minecraft.world.RegionTickControl;
 import io.mikaple.crythst.integration.minecraft.world.WorldRuntime;
 import io.mikaple.crythst.creative.plot.flag.PlotFlagRegistry;
@@ -811,9 +813,14 @@ public final class PlotCommands {
         if (freeze) {
             runtime.tickControl(region.name()).freeze();
         } else {
+            if (runtime.tickManager().subtickActive(region.name())) {
+                runtime.tickManager().stopSubtick(region);
+                SubtickServerNetworking.broadcast(player.level());
+            }
             runtime.tickControl(region.name()).unfreeze();
             runtime.put(region.withTickSettings(RegionTickControl.activeSettings(
                     region.tickSettings())));
+            RegionTickSync.notifyChanged(player.level());
         }
         Messages.send(player, Messages.success("Plot tick " + (freeze ? "frozen" : "unfrozen")));
         return 1;
@@ -1142,6 +1149,7 @@ public final class PlotCommands {
                 /plot schematic list|save <name>|saveall|paste [name]
                 /plot chat | gamemode status|bypass
                 /plot tick query|rate|step|sprint|freeze|unfreeze
+                /subtick step [count] | autostep | autostop | autodelay [seconds]
                 /fly [on|off|status]
                 """);
         final ServerPlayer player = context.getSource().getPlayer();

@@ -115,6 +115,7 @@ The bundled `gradle/glasew/glasew` binary is used by `./glasew` and `./gradlew`;
 /gb size 15 | /gb brush mountain | /gb toggle
 /plot world | /plot auto | /plot claim
 /plot tick [query] | rate <rps> | freeze | unfreeze | step <time> | sprint <time>
+/subtick [query] | step [count] | autostep | autostop | autodelay [seconds]
 /plot flag list | /plot flag info pvp
 //schematic list | info <file> | load <file> | paste [pos] | save <name> [sponge|vanilla|axiom]
 /creative dimensions

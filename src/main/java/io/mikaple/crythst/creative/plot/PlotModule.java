@@ -21,6 +21,7 @@ public final class PlotModule implements CreativeModule {
         WorldGenRegistry.registerIfAbsent(PlotWorld.GENERATOR_ID, PlotWorldGenerator.FACTORY);
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
             PlotCommands.register(dispatcher);
+            PlotSubtickCommands.register(dispatcher);
             FlyCommand.register(dispatcher);
         });
         PlotProtection.register();

@@ -15,6 +15,7 @@ import io.mikaple.crythst.creative.brush.BrushCommands;
 import io.mikaple.crythst.creative.ezedits.EzEditsCommands;
 import io.mikaple.crythst.creative.gopaint.GoPaintCommands;
 import io.mikaple.crythst.creative.plot.PlotCommands;
+import io.mikaple.crythst.creative.plot.PlotSubtickCommands;
 import io.mikaple.crythst.creative.worldedit.WorldEditCommands;
 import io.netty.buffer.Unpooled;
 import net.minecraft.SharedConstants;
@@ -129,6 +130,7 @@ class CreativeTokenArgumentTest {
         WorldEditCommands.register(dispatcher);
         BrushCommands.register(dispatcher);
         PlotCommands.register(dispatcher);
+        PlotSubtickCommands.register(dispatcher);
         AxiomCommands.register(dispatcher);
         AstCommands.register(dispatcher);
         ArceonCommands.register(dispatcher);
@@ -174,6 +176,7 @@ class CreativeTokenArgumentTest {
         WorldEditCommands.register(dispatcher);
         BrushCommands.register(dispatcher);
         PlotCommands.register(dispatcher);
+        PlotSubtickCommands.register(dispatcher);
         AxiomCommands.register(dispatcher);
         AstCommands.register(dispatcher);
         ArceonCommands.register(dispatcher);
@@ -208,6 +211,12 @@ class CreativeTokenArgumentTest {
         assertNotNull(pNode.getRedirect(), "/p is not a redirect");
         assertNotNull(pNode.getRedirect().getChild("h"), "/p h alias is missing");
         assertNotNull(root.getChild("plot").getChild("h"), "/plot h alias is missing");
+        final var subtickNode = root.getChild("subtick");
+        assertNotNull(subtickNode, "/subtick is missing");
+        assertNotNull(subtickNode.getChild("step"), "/subtick step is missing");
+        assertNotNull(subtickNode.getChild("autostep"), "/subtick autostep is missing");
+        assertNotNull(subtickNode.getChild("autostop"), "/subtick autostop is missing");
+        assertNotNull(subtickNode.getChild("autodelay"), "/subtick autodelay is missing");
     }
 
     private static boolean isVanilla(Class<?> type) {

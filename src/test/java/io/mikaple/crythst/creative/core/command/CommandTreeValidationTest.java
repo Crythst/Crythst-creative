@@ -15,6 +15,7 @@ import io.mikaple.crythst.creative.gopaint.GoPaintCommands;
 import io.mikaple.crythst.creative.gsit.GSitCommands;
 import io.mikaple.crythst.creative.plot.FlyCommand;
 import io.mikaple.crythst.creative.plot.PlotCommands;
+import io.mikaple.crythst.creative.plot.PlotSubtickCommands;
 import io.mikaple.crythst.creative.worldedit.WorldEditCommands;
 import io.mikaple.crythst.integration.minecraft.blueprint.BlueprintCommand;
 import net.minecraft.SharedConstants;
@@ -29,6 +30,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,6 +62,7 @@ class CommandTreeValidationTest {
         EzEditsCommands.register(dispatcher);
         GoPaintCommands.register(dispatcher);
         PlotCommands.register(dispatcher);
+        PlotSubtickCommands.register(dispatcher);
         FlyCommand.register(dispatcher);
         EssentialCommands.register(dispatcher);
         GSitCommands.register(dispatcher);
@@ -77,6 +80,22 @@ class CommandTreeValidationTest {
                         "redirect chain from " + node.getName() + " is not supported by the suggestion tree");
             }
         }
+    }
+
+    @Test
+    void plotSubtickCommandExposesAlignedSubcommands() {
+        final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        PlotSubtickCommands.register(dispatcher);
+        final CommandNode<CommandSourceStack> root = dispatcher.getRoot().getChild("subtick");
+        assertNotNull(root, "/subtick is missing");
+        assertNotNull(root.getChild("step"), "/subtick step is missing");
+        assertNotNull(root.getChild("step").getChild("count"),
+                "/subtick step count argument is missing");
+        assertNotNull(root.getChild("autostep"), "/subtick autostep is missing");
+        assertNotNull(root.getChild("autostop"), "/subtick autostop is missing");
+        assertNotNull(root.getChild("autodelay"), "/subtick autodelay is missing");
+        assertNotNull(root.getChild("autodelay").getChild("seconds"),
+                "/subtick autodelay seconds argument is missing");
     }
 
     private static void collect(CommandNode<CommandSourceStack> node,

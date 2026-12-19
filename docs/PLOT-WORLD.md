@@ -254,6 +254,23 @@ and removed when the plot is deleted. `WorldRuntime`/`RegionStore` persist the
 tick settings across restarts; `RegionTickControl` freeze/rate/sprint/step
 state is transient.
 
+### Plot subtick
+
+While a plot's tick region is frozen (`/plot tick freeze`), the plot owner or
+a trusted member standing in that plot can advance its updates one by one with
+`/subtick`. The semantics mirror Crythst's `/regiontick <region> subtick ...`:
+
+```text
+/subtick [query]               show live subtick state
+/subtick step [count]          execute 1..1000 pending updates (default 1)
+/subtick autostep              toggle automatic stepping
+/subtick autostop              toggle stopping autostep on block changes
+/subtick autodelay [seconds]   set (0.01..60s) or query autostep delay
+```
+
+The live subtick session is started lazily by the first `/subtick` command on
+the frozen plot and is stopped when the plot is unfrozen.
+
 ### Flight across plot boundaries
 
 `PlotFlagRuntime` only restores a gamemode or flight state when the previous
