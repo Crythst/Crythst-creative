@@ -1,8 +1,10 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.auth.AuthConfigs;
 import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.axiom.AxiomNoClip;
+import io.mikaple.crythst.creative.menu.MenuCommands;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
@@ -65,7 +67,8 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void crythstCreative$blockUnauthenticatedMove(
             net.minecraft.network.protocol.game.ServerboundMovePlayerPacket packet,
             CallbackInfo callback) {
-        if (player != null && !AuthService.isAuthenticated(player)) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && !AuthConfigs.get().allowMovement) {
             callback.cancel();
         }
     }
@@ -74,7 +77,21 @@ public abstract class ServerGamePacketListenerImplMixin {
     private void crythstCreative$blockUnauthenticatedVehicle(
             net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket packet,
             CallbackInfo callback) {
-        if (player != null && !AuthService.isAuthenticated(player)) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && !AuthConfigs.get().allowMovement) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handlePlayerAction", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$openMenuOnShiftF(
+            net.minecraft.network.protocol.game.ServerboundPlayerActionPacket packet,
+            CallbackInfo callback) {
+        if (player != null && AuthService.isAuthenticated(player)
+                && player.isShiftKeyDown()
+                && packet.getAction()
+                == net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND) {
+            MenuCommands.open(player);
             callback.cancel();
         }
     }
@@ -109,6 +126,104 @@ public abstract class ServerGamePacketListenerImplMixin {
     @Inject(method = "handleInteract", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$blockUnauthenticatedInteract(
             net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleContainerClick", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedContainerClick(
+            net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleContainerButtonClick", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedContainerButton(
+            net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handlePlaceRecipe", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedRecipe(
+            net.minecraft.network.protocol.game.ServerboundPlaceRecipePacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleSetCarriedItem", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedHotbar(
+            net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleEditBook", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedBook(
+            net.minecraft.network.protocol.game.ServerboundEditBookPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleSignUpdate", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedSign(
+            net.minecraft.network.protocol.game.ServerboundSignUpdatePacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleRenameItem", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedRename(
+            net.minecraft.network.protocol.game.ServerboundRenameItemPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleSetBeaconPacket", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedBeacon(
+            net.minecraft.network.protocol.game.ServerboundSetBeaconPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)
+                && AuthConfigs.get().protectInventoryBeforeLogin) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handlePlayerCommand", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedPlayerCommand(
+            net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleClientCommand", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedClientCommand(
+            net.minecraft.network.protocol.game.ServerboundClientCommandPacket packet,
             CallbackInfo callback) {
         if (player != null && !AuthService.isAuthenticated(player)) {
             callback.cancel();

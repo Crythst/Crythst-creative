@@ -7,9 +7,12 @@ Implemented without an economy system.
 | Command | Notes |
 | --- | --- |
 | `/register <password> <confirm>` / `/reg` | create an offline password account |
-| `/login <password>` / `/l` | log in with the password |
+| `/login <password>` / `/l` / `/log` | log in with the password |
+| `/logout` | end the current session |
+| `/unregister <password>` | confirm the password and remove your account |
 | `/changepassword <old> <new>` / `/cpd` | change the password |
 | `/premium [on|off]` | enable/disable per-account premium login |
+| `/authme reload|version|accounts [player]|unregister <player>|changepassword <player> <password>` | admin (`crythst.creative.auth.admin`) |
 | `/spawn` | world respawn point |
 | `/sethome [name]` / `/home [name]` / `/delhome <name>` / `/homes` | up to 10 homes, persisted |
 | `/warp <name>` / `/warps` | public warps |
@@ -26,13 +29,56 @@ Implemented without an economy system.
 | `/afk [reason]` | clears automatically on chat |
 | `/collision [on|off|status]` | toggle player/entity collision; disabled by default |
 | `/near [radius]` | nearby players |
+| `/msg <player> <message>` / `/tell` / `/w` / `/whisper` | private message (intercepted before vanilla) |
+| `/r <message>` / `/reply <message>` | reply to the last private conversation (180 s) |
+| `/god [on|off]` / `/god <player>` | damage immunity, persisted; other-player form needs admin |
+| `/keepinv` | keep inventory on death, persisted |
+| `/tpo <player>` / `/tphere <player>` / `/tpall` | admin teleport to/target/all players |
+| `/top` | teleport to the surface at your current X/Z |
+| `/resize <scale>` / `/resize <scale> <player>` / `/resize <scale> all` | scale 0.5–5.0 via vanilla `Attributes.SCALE`, persisted |
+| `/resizeplayers info [player]` | show scale, height and interaction ranges |
+| `/menu` / `/cd` / `/playermenu` (or Shift+F) | compact read-only server menu |
 
 ## Login and premium login
 
-Unauthenticated players cannot move, interact, chat or run other commands.
+Unauthenticated players cannot move, interact, click containers, edit
+books/signs, use items, change hotbar slots, swap hands or run other commands.
+Only the configured login/registration commands are available, mirroring
+AuthMe's `allowChat`, `allowMovement` and `allowedCommands` behavior.
+
 `/register` creates a salted PBKDF2 password account and logs the player in;
 `/login` authenticates an existing account. Accounts are stored in
-`config/crythst/auth.json`.
+`config/crythst/auth.json` (including registered name case, registration IP,
+last login IP/time, and session state). The AuthMe-aligned settings live in
+`config/crythst/auth-settings.json`:
+
+```json
+{
+  "registrationEnabled": true,
+  "allowChat": false,
+  "allowMovement": false,
+  "allowedCommands": ["login", "log", "l", "register", "reg", "changepassword", "cpd"],
+  "loginTimeoutSeconds": 30,
+  "reminderIntervalSeconds": 5,
+  "kickOnWrongPassword": true,
+  "maxRegPerIp": 10,
+  "minPasswordLength": 5,
+  "maxPasswordLength": 30,
+  "unsafePasswords": ["123456", "password", "qwerty", "12345", "54321", "123456789", "help"],
+  "sessionEnabled": true,
+  "sessionTimeoutMinutes": 10,
+  "preventOtherCase": true,
+  "protectInventoryBeforeLogin": true,
+  "applyBlindEffect": false,
+  "useWelcomeMessage": true,
+  "welcomeMessage": "Welcome, {player}!"
+}
+```
+
+Sessions automatically restore a login only from the same IP within the
+configured timeout. Login reminders repeat until timeout; if the timeout
+expires the connection is disconnected. Telegram/2FA, TOTP, captcha and email
+recovery are intentionally not implemented.
 
 After logging in, `/premium` enables per-account premium login. On the next
 connection the server uses the vanilla Mojang authentication handshake for that
@@ -88,3 +134,36 @@ The bare `/tp <player>` form is the player-friendly toggle-aware command; use
 - Sneak stands up and stops spinning.
 
 Seats are in-memory and are removed on disconnect, death or server stop.
+
+## Resize
+
+`/resize <scale>` applies the vanilla `minecraft:scale` player attribute and
+refreshes hitboxes; no Pehkui installation is required. Values are clamped to
+0.5–5.0, persisted per UUID in `config/crythst/essential.json`, and reapplied
+on join and respawn. `/resizeplayers info [player]` reports scale, current
+height and block/entity interaction ranges.
+
+## Menu
+
+The menu is opened with `/menu`, `/cd`, `/playermenu` or Shift+F (offhand key
+while sneaking). It uses its own 5-row layout (not the zakocraft PlayerMenu
+arrangement): gamemodes, flight, player/entity collision, `/tp` toggle, god
+mode, back/spawn, day/night, clear/rain, homes, plot list, nearby players and
+close. The container is virtual and read-only, so items cannot be taken,
+duplicated or moved; every action runs through normal server command or state
+helpers.
+
+## Optional Servux and Ledger integration
+
+Servux permission requests are bridged through Fabric Permission API:
+`servux:<path>` identifiers map to `crythst.creative.servux.<path>`. Default
+config grants basic data providers (`structure_bounding_boxes`, `litematic_data`,
+`hud_data`, `entity_data`, `tweaks_data` and HUD sub-nodes), while
+`servux:main.admin`, `servux:command.*`, NBT override/inventory and ender-item
+permissions remain restricted. Servux is not bundled; install its Fabric mod
+separately.
+
+When Ledger 1.3.26+ is installed, changes produced by `EditEngine` are logged
+via Ledger's `ActionFactory`/`LedgerApi#logAction` (reflectively, so Ledger
+stays optional). Set `"ledgerLogging": false` in `config/crythst/creative.json`
+to disable this. Undo/redo also log their changes.

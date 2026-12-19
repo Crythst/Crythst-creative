@@ -35,6 +35,9 @@ public final class CreativePermissions {
     /** Warp management, heal/feed/speed/repair and other staff utilities. */
     public static final String ESSENTIAL_ADMIN = ESSENTIAL + ".admin";
     public static final String GSIT = ROOT + ".gsit";
+    public static final String RESIZE = ROOT + ".resize";
+    public static final String AUTH_ADMIN = ROOT + ".auth.admin";
+    public static final String SERVUX = ROOT + ".servux";
 
     private CreativePermissions() {
     }
@@ -47,7 +50,7 @@ public final class CreativePermissions {
         return Perms.has(source, node);
     }
 
-    private static boolean defaultAllowed(String node) {
+    public static boolean defaultAllowed(String node) {
         for (String entry : CreativeConfigs.get().defaultPermissions) {
             if (entry.equals(node) || entry.equals("*")) {
                 return true;

@@ -248,10 +248,17 @@ Implemented:
 - [x] `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk`, `/near`
 - [x] open `/weather` and `/time` for players with a 2-minute cooldown
 - [x] persistent homes/warps in `config/crythst/essential.json`
+- [x] direct `/msg`/`/tell`/`/w`/`/whisper` and `/r`/`/reply`
+- [x] `/god`, `/keepinv`, `/tpo`, `/tphere`, `/tpall`, `/top`
+- [x] `/resize` and `/resizeplayers` via vanilla scale attribute
+- [x] AuthMe-aligned login (sessions, timeout, password policy, logout,
+      unregister, `/authme` admin; no 2FA/TOTP)
+- [x] compact server menu (`/menu`, `/cd`, `/playermenu`, Shift+F)
+- [x] Servux Fabric permission bridge and optional Ledger edit logging
 
 Still missing:
 
-- [ ] kits, mail, nicknames, messaging, economy (economy intentionally skipped)
+- [ ] kits, mail, nicknames, economy (economy intentionally skipped)
 - [ ] teleport warmups/cooldowns beyond weather/time
 - [ ] per-command cooldown configuration
 

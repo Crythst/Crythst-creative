@@ -16,8 +16,10 @@ import io.mikaple.crythst.creative.gobrush.GoBrushModule;
 import io.mikaple.crythst.creative.gopaint.GoPaintModule;
 import io.mikaple.crythst.creative.essential.EssentialModule;
 import io.mikaple.crythst.creative.gsit.GSitModule;
+import io.mikaple.crythst.creative.menu.MenuModule;
 import io.mikaple.crythst.creative.plot.PlotModule;
 import io.mikaple.crythst.creative.plot.tick.PlotTickModule;
+import io.mikaple.crythst.creative.servux.ServuxModule;
 import io.mikaple.crythst.creative.worldedit.WorldEditModule;
 
 import java.util.ArrayList;
@@ -48,6 +50,8 @@ public final class CreativeModules {
             new PlotTickModule(),
             new EssentialModule(),
             new GSitModule(),
+            new MenuModule(),
+            new ServuxModule(),
             new ChatFormatModule(),
             new TabListModule(),
             new VanillaPermissionsModule()

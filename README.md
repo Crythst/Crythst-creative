@@ -28,15 +28,36 @@ Implemented:
   surface-painting commands on top of the shared edit engine;
 - FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
 - Essentials-style utilities: `/spawn`, homes, warps, `/tp` + `/tptoggle`, `/tpa`, `/back`,
-  `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk` and `/near`
-  (no economy or kits);
+  `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk`, `/near`, direct
+  `/msg`/`/tell`/`/w`/`/whisper` + `/r`/`/reply`, `/god`, `/keepinv`, `/tpo`,
+  `/tphere`, `/tpall` and `/top` (no economy or kits);
+- ResizePlayers-style `/resize <scale> [player|all]` and
+  `/resizeplayers info [player]` using the vanilla player scale attribute
+  (no Pehkui dependency), persisted per player;
 - chat renders as `name > message`: the name is light blue-gray and clicking it
   suggests `/tp <name>`; `>` is gray; clicking the message copies it; hovering
   the name shows world, version and premium login status;
-- offline login accounts with `/register`/`/reg`, `/login`/`/l`,
-  `/changepassword`/`/cpd`; `/premium` enables per-account Mojang login with a
-  one-attempt offline fallback after a failed premium join, and loads Mojang
-  skin/cape textures for premium-enabled accounts;
+- AuthMe-aligned offline login without 2FA/TOTP: `/register`/`/reg`,
+  `/login`/`/l`/`/log`, `/changepassword`/`/cpd`, `/logout`, `/unregister`
+  and admin `/authme reload|version|accounts|unregister|changepassword`;
+  login timeout/reminders, IP-bound sessions, password length/unsafe-password
+  policy, registration-per-IP limit, wrong-password kick, login command
+  injection blocking and all core unauthenticated packet restrictions are
+  configurable in `config/crythst/auth-settings.json`; `/premium` enables
+  per-account Mojang login with a one-attempt offline fallback after a failed
+  premium join, and loads Mojang skin/cape textures for premium-enabled accounts;
+- compact server-side menu (`/menu`, `/cd`, `/playermenu`, or Shift+F) with a
+  read-only 5-row chest layout and direct actions for gamemode, flight,
+  collision, teleport toggle, god mode, back/spawn/time/weather, homes, plots
+  and nearby players;
+- optional Servux permission bridge: `servux:<path>` checks map to
+  `crythst.creative.servux.<path>` Crythst permission nodes (basic data
+  providers are default-granted; admin, command and sensitive NBT nodes are
+  restricted);
+- optional Ledger integration: when Ledger is installed, bulk edits made by the
+  shared edit engine are submitted through `LedgerApi#logAction` so they can be
+  searched and rolled back with normal Ledger commands (`ledgerLogging` in
+  `creative.json`, enabled by default);
 - `/collision [on|off|status]` toggles player/entity collision per player
   (disabled by default); Axiom no-clip is enforced server-side while flying;
 - TAB list header/footer with live online count, ping, TPS/MSPT and world, plus

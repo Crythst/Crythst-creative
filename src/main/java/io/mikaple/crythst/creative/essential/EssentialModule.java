@@ -5,6 +5,7 @@ import io.mikaple.crythst.creative.core.message.Messages;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -23,6 +24,9 @@ public final class EssentialModule implements CreativeModule {
             EssentialCommands.register(dispatcher);
             TeleportCommands.register(dispatcher);
             CollisionCommands.register(dispatcher);
+            ResizeCommands.register(dispatcher);
+            SocialCommands.register(dispatcher);
+            ExtraUtilityCommands.register(dispatcher);
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -50,18 +54,25 @@ public final class EssentialModule implements CreativeModule {
             return true;
         });
 
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                PlayerEntityCollision.onJoin(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            PlayerEntityCollision.onJoin(handler.player);
+            PlayerScale.applyStored(handler.player);
+            EssentialRuntime.loadGod(handler.player);
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+                PlayerScale.applyStored(newPlayer));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             EssentialRuntime.clear(handler.player.getUUID());
             UtilityCommandGate.clear(handler.player.getUUID());
             PlayerEntityCollision.clear(handler.player.getUUID());
+            SocialCommands.clear(handler.player.getUUID());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             EssentialStore.clear();
             EssentialRuntime.clearAll();
             UtilityCommandGate.clearAll();
             PlayerEntityCollision.clearAll();
+            SocialCommands.clearAll();
         });
     }
 }

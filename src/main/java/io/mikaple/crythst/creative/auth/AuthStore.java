@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +38,10 @@ public final class AuthStore {
         public String salt;
         public boolean premium;
         public boolean premiumFallbackOnce;
+        public String registeredName;
+        public String registrationIp;
+        public String lastIp;
+        public long lastLoginAt;
     }
 
     public static final class Data {
@@ -49,15 +54,105 @@ public final class AuthStore {
     }
 
     public static synchronized boolean register(String player, String password) {
+        return register(player, password, "");
+    }
+
+    public static synchronized boolean register(String player, String password, String ip) {
         final Account account = data().accounts.computeIfAbsent(key(player),
                 ignored -> new Account());
         if (account.passwordHash != null && !account.passwordHash.isBlank()) {
             return false;
         }
+        account.registeredName = player;
+        account.registrationIp = ip;
         account.salt = PasswordHash.newSalt();
         account.passwordHash = PasswordHash.hash(password, account.salt);
         save();
         return true;
+    }
+
+    public static synchronized int registrationsFromIp(String ip) {
+        if (ip == null || ip.isBlank()) {
+            return 0;
+        }
+        int count = 0;
+        for (Account account : data().accounts.values()) {
+            if (ip.equals(account.registrationIp)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public static synchronized boolean nameCaseMatches(String player) {
+        final Account account = data().accounts.get(key(player));
+        return account == null || account.registeredName == null
+                || account.registeredName.equals(player);
+    }
+
+    public static synchronized boolean sessionValid(String player, String ip,
+                                                    long timeoutMillis) {
+        final Account account = data().accounts.get(key(player));
+        if (account == null || account.passwordHash == null || account.passwordHash.isBlank()) {
+            return false;
+        }
+        if (timeoutMillis <= 0 || ip == null || ip.isBlank()
+                || !ip.equals(account.lastIp) || account.lastLoginAt <= 0) {
+            return false;
+        }
+        return System.currentTimeMillis() - account.lastLoginAt <= timeoutMillis;
+    }
+
+    public static synchronized void recordLogin(String player, String ip) {
+        final Account account = data().accounts.get(key(player));
+        if (account == null) {
+            return;
+        }
+        account.lastIp = ip;
+        account.lastLoginAt = System.currentTimeMillis();
+        save();
+    }
+
+    public static synchronized void clearSession(String player) {
+        final Account account = data().accounts.get(key(player));
+        if (account == null) {
+            return;
+        }
+        account.lastIp = null;
+        account.lastLoginAt = 0L;
+        save();
+    }
+
+    public static synchronized boolean deleteAccount(String player) {
+        if (data().accounts.remove(key(player)) == null) {
+            return false;
+        }
+        save();
+        return true;
+    }
+
+    public static synchronized boolean setPassword(String player, String password) {
+        final Account account = data().accounts.computeIfAbsent(key(player),
+                ignored -> new Account());
+        if (account.registeredName == null) {
+            account.registeredName = player;
+        }
+        account.salt = PasswordHash.newSalt();
+        account.passwordHash = PasswordHash.hash(password, account.salt);
+        save();
+        return true;
+    }
+
+    public static synchronized List<String> accountNames() {
+        return data().accounts.entrySet().stream()
+                .map(entry -> entry.getValue().registeredName == null
+                        ? entry.getKey() : entry.getValue().registeredName)
+                .sorted()
+                .toList();
+    }
+
+    public static synchronized boolean hasAccount(String player) {
+        return data().accounts.containsKey(key(player));
     }
 
     public static synchronized boolean verify(String player, String password) {

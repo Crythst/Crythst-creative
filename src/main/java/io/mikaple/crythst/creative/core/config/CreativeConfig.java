@@ -28,7 +28,20 @@ public final class CreativeConfig {
             "crythst.creative.ast",
             "crythst.creative.arceon",
             "crythst.creative.ezedits",
-            "crythst.creative.gopaint"));
+            "crythst.creative.gopaint",
+            "crythst.creative.resize",
+            "crythst.creative.servux.structure_bounding_boxes.data_provider",
+            "crythst.creative.servux.litematic_data.data_provider",
+            "crythst.creative.servux.litematic_data.paste",
+            "crythst.creative.servux.litematic_data.task.*",
+            "crythst.creative.servux.hud_data.data_provider",
+            "crythst.creative.servux.hud_data.weather",
+            "crythst.creative.servux.hud_data.seed",
+            "crythst.creative.servux.hud_data.logger",
+            "crythst.creative.servux.hud_data.logger.*",
+            "crythst.creative.servux.entity_data.data_provider",
+            "crythst.creative.servux.tweaks_data.data_provider",
+            "crythst.creative.servux.main.easy_place"));
     /** Let headless pistons remove only their own plot's boundary wall. */
     public boolean allowHeadlessPistonBoundaryBreak = true;
     /** Keep Crythst physics bodies inside the plot they belong to. */
@@ -37,6 +50,8 @@ public final class CreativeConfig {
     public boolean openWeatherTimeCommands = true;
     /** Per-player cooldown for /weather and /time set/add. */
     public int weatherTimeCooldownSeconds = 120;
+    /** Log creative EditEngine block changes to Ledger when Ledger is installed. */
+    public boolean ledgerLogging = true;
     /** Show the TAB list header/footer to players. */
     public boolean tabListEnabled = true;
     public List<String> tabHeader = new ArrayList<>(List.of(
@@ -115,7 +130,20 @@ public final class CreativeConfig {
                     "crythst.creative.ast",
                     "crythst.creative.arceon",
                     "crythst.creative.ezedits",
-                    "crythst.creative.gopaint"));
+                    "crythst.creative.gopaint",
+                    "crythst.creative.resize",
+                    "crythst.creative.servux.structure_bounding_boxes.data_provider",
+                    "crythst.creative.servux.litematic_data.data_provider",
+                    "crythst.creative.servux.litematic_data.paste",
+                    "crythst.creative.servux.litematic_data.task.*",
+                    "crythst.creative.servux.hud_data.data_provider",
+                    "crythst.creative.servux.hud_data.weather",
+                    "crythst.creative.servux.hud_data.seed",
+                    "crythst.creative.servux.hud_data.logger",
+                    "crythst.creative.servux.hud_data.logger.*",
+                    "crythst.creative.servux.entity_data.data_provider",
+                    "crythst.creative.servux.tweaks_data.data_provider",
+                    "crythst.creative.servux.main.easy_place"));
         }
         defaultPermissions.removeIf(value -> value == null || value.isBlank());
         if (tabHeader == null) {
@@ -165,6 +193,7 @@ public final class CreativeConfig {
         copy.plotPhysicsBounds = plotPhysicsBounds;
         copy.openWeatherTimeCommands = openWeatherTimeCommands;
         copy.weatherTimeCooldownSeconds = weatherTimeCooldownSeconds;
+        copy.ledgerLogging = ledgerLogging;
         copy.tabListEnabled = tabListEnabled;
         copy.tabHeader = new ArrayList<>(tabHeader);
         copy.tabFooter = new ArrayList<>(tabFooter);

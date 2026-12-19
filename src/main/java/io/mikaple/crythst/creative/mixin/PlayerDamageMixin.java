@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.essential.EssentialRuntime;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
@@ -19,6 +20,10 @@ public abstract class PlayerDamageMixin {
                                                 float amount,
                                                 CallbackInfoReturnable<Boolean> callback) {
         final ServerPlayer player = (ServerPlayer) (Object) this;
+        if (EssentialRuntime.isGod(player)) {
+            callback.setReturnValue(false);
+            return;
+        }
         if (PlotPermissions.canBypass(player)) {
             return;
         }

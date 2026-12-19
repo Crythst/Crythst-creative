@@ -14,5 +14,7 @@ Crythst Creative is released under the MIT License; see `LICENSE`.
 | Axiom client | All Rights Reserved | Not bundled. Optional client counterpart only. |
 | ViaVersion API | GPL-3.0 | Optional compile/runtime Axiom integration; not bundled. |
 | zstd-jni | BSD-2-Clause | Jar-in-jar compression runtime for Axiom payloads. |
+| Servux | LGPL-3.0 | Optional runtime mod; not bundled; permissions bridged via Fabric Permission API. |
+| Ledger | LGPL-3.0 | Optional runtime mod; not bundled; edit logging via its public API. |
 
 Axiom Paper Plugin material retains its MIT copyright notice.

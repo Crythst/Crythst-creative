@@ -80,6 +80,21 @@ public final class UtilityCommandGate {
         return true;
     }
 
+    /** Runs a command with full permission for internal menu actions. */
+    public static void performElevated(ServerPlayer player, String raw) {
+        if (player == null || player.level().getServer() == null) {
+            return;
+        }
+        final CommandSourceStack source = player.createCommandSourceStack()
+                .withMaximumPermission(PermissionSet.ALL_PERMISSIONS);
+        ELEVATING.set(true);
+        try {
+            player.level().getServer().getCommands().performPrefixedCommand(source, raw);
+        } finally {
+            ELEVATING.set(false);
+        }
+    }
+
     public static void clear(UUID uuid) {
         LAST_USE.remove(uuid);
     }

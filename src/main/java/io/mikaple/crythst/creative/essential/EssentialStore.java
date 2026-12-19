@@ -62,6 +62,9 @@ public final class EssentialStore {
         public Map<String, StoredLocation> warps = new LinkedHashMap<>();
         public Map<String, Boolean> tptoggle = new LinkedHashMap<>();
         public Map<String, Boolean> entityCollision = new LinkedHashMap<>();
+        public Map<String, Double> resizeScale = new LinkedHashMap<>();
+        public Map<String, Boolean> god = new LinkedHashMap<>();
+        public Map<String, Boolean> keepInventory = new LinkedHashMap<>();
     }
 
     public static synchronized List<Home> homes(String player) {
@@ -134,6 +137,37 @@ public final class EssentialStore {
         save();
     }
 
+    public static synchronized boolean hasResizeScale(String player) {
+        return data().resizeScale.containsKey(key(player));
+    }
+
+    public static synchronized double resizeScale(String player) {
+        return data().resizeScale.getOrDefault(key(player), 1.0D);
+    }
+
+    public static synchronized void setResizeScale(String player, double scale) {
+        data().resizeScale.put(key(player), scale);
+        save();
+    }
+
+    public static synchronized boolean god(String player) {
+        return data().god.getOrDefault(key(player), false);
+    }
+
+    public static synchronized void setGod(String player, boolean enabled) {
+        data().god.put(key(player), enabled);
+        save();
+    }
+
+    public static synchronized boolean keepInventory(String player) {
+        return data().keepInventory.getOrDefault(key(player), false);
+    }
+
+    public static synchronized void setKeepInventory(String player, boolean enabled) {
+        data().keepInventory.put(key(player), enabled);
+        save();
+    }
+
     public static synchronized Map<String, StoredLocation> warps() {
         return Map.copyOf(data().warps);
     }
@@ -202,6 +236,15 @@ public final class EssentialStore {
             }
             if (data.entityCollision == null) {
                 data.entityCollision = new LinkedHashMap<>();
+            }
+            if (data.resizeScale == null) {
+                data.resizeScale = new LinkedHashMap<>();
+            }
+            if (data.god == null) {
+                data.god = new LinkedHashMap<>();
+            }
+            if (data.keepInventory == null) {
+                data.keepInventory = new LinkedHashMap<>();
             }
         } catch (IOException | RuntimeException error) {
             CrythstCreative.LOGGER.warn("Could not read {}; starting with empty home/warp data",

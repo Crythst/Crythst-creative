@@ -20,6 +20,8 @@
   },
   "suggests": {
     "crythst_quasar": ">=${quasar_version}",
-    "viaversion": ">=5.0.0"
+    "viaversion": ">=5.0.0",
+    "servux": ">=0.13.1",
+    "ledger": ">=1.3.26"
   }
 }

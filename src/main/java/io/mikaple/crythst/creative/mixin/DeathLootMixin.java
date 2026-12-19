@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.essential.EssentialStore;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
@@ -18,8 +19,14 @@ public abstract class DeathLootMixin {
     @Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$keepPlotInventory(ServerLevel level, DamageSource source,
                                                    CallbackInfo callback) {
-        if (!((Object) this instanceof ServerPlayer player)
-                || PlotPermissions.canBypass(player)) {
+        if (!((Object) this instanceof ServerPlayer player)) {
+            return;
+        }
+        if (EssentialStore.keepInventory(player.getUUID().toString())) {
+            callback.cancel();
+            return;
+        }
+        if (PlotPermissions.canBypass(player)) {
             return;
         }
         final Plot plot = PlotFlagRules.at(level, player.blockPosition());

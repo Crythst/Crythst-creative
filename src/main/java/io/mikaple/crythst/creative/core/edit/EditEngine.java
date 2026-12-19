@@ -3,6 +3,8 @@ package io.mikaple.crythst.creative.core.edit;
 import io.mikaple.crythst.api.world.BlockChange;
 import io.mikaple.crythst.api.world.WorldEditOptions;
 import io.mikaple.crythst.api.world.WorldEditResult;
+import io.mikaple.crythst.creative.core.compat.LedgerCompat;
+import io.mikaple.crythst.creative.core.config.CreativeConfigs;
 import io.mikaple.crythst.creative.core.history.HistoryChange;
 import io.mikaple.crythst.creative.core.history.HistoryEntry;
 import io.mikaple.crythst.creative.core.mask.BlockMask;
@@ -115,8 +117,11 @@ public final class EditEngine {
         }
         final WorldEditResult result = PlotInfrastructureGuard.bypass(
                 () -> new WorldEditor(level, WorldEditOptions.defaults()).apply(changes));
-        if (result.changed() > 0 && !session.fastMode()) {
-            session.record(new HistoryEntry(level.dimension(), description, history));
+        if (result.changed() > 0) {
+            logToLedger(session, level, history);
+            if (!session.fastMode()) {
+                session.record(new HistoryEntry(level.dimension(), description, history));
+            }
         }
         return Result.from(result, skipped, visited);
     }
@@ -156,8 +161,11 @@ public final class EditEngine {
         }
         final WorldEditResult result = PlotInfrastructureGuard.bypass(
                 () -> new WorldEditor(level, options).apply(allowed));
-        if (result.changed() > 0 && !session.fastMode()) {
-            session.record(new HistoryEntry(level.dimension(), description, history));
+        if (result.changed() > 0) {
+            logToLedger(session, level, history);
+            if (!session.fastMode()) {
+                session.record(new HistoryEntry(level.dimension(), description, history));
+            }
         }
         return Result.from(result, skipped, visited);
     }
@@ -169,7 +177,7 @@ public final class EditEngine {
             changes.add(new BlockChange(change.pos(), change.before(),
                     change.beforeBlockEntity(), change.after()));
         }
-        return applyHistory(level, changes);
+        return applyHistory(session, level, changes);
     }
 
     /** Redoes one entry using its stored after values. */
@@ -179,17 +187,39 @@ public final class EditEngine {
             changes.add(new BlockChange(change.pos(), change.after(),
                     change.afterBlockEntity(), change.before()));
         }
-        return applyHistory(level, changes);
+        return applyHistory(session, level, changes);
     }
 
-    private static Result applyHistory(ServerLevel level, List<BlockChange> changes) {
+    private static Result applyHistory(CreativeSession session, ServerLevel level,
+                                       List<BlockChange> changes) {
         if (changes.isEmpty()) {
             return Result.EMPTY;
         }
+        final List<HistoryChange> history = new ArrayList<>(changes.size());
+        for (BlockChange change : changes) {
+            final BlockState current = level.getBlockState(change.pos());
+            history.add(new HistoryChange(change.pos(), current,
+                    captureBlockEntity(level, change.pos(), current),
+                    change.state(), change.blockEntityData()));
+        }
         final WorldEditResult result = PlotInfrastructureGuard.bypass(
                 () -> new WorldEditor(level, WorldEditOptions.defaults()).apply(changes));
+        if (result.changed() > 0) {
+            logToLedger(session, level, history);
+        }
         return new Result(result.changed(), changes.size(), 0,
                 result.limitReached(), result.elapsedNanos());
+    }
+
+    private static void logToLedger(CreativeSession session, ServerLevel level,
+                                   List<HistoryChange> history) {
+        if (session == null || history.isEmpty() || !CreativeConfigs.get().ledgerLogging
+                || !LedgerCompat.available()) {
+            return;
+        }
+        final ServerPlayer player = level.getServer() == null ? null
+                : level.getServer().getPlayerList().getPlayer(session.playerId());
+        LedgerCompat.logBlockChanges(level, player, history);
     }
 
     private static boolean worldEditAllowed(CreativeSession session, ServerLevel level,

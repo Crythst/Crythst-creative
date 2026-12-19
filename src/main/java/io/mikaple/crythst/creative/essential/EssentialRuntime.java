@@ -17,6 +17,7 @@ public final class EssentialRuntime {
     private static final Map<UUID, StoredLocation> BACK = new HashMap<>();
     private static final Map<UUID, TpaRequest> REQUESTS = new HashMap<>();
     private static final Set<UUID> AFK = new HashSet<>();
+    private static final Set<UUID> GOD = new HashSet<>();
 
     private EssentialRuntime() {
     }
@@ -113,16 +114,43 @@ public final class EssentialRuntime {
         return AFK.contains(player.getUUID());
     }
 
+    public static boolean isGod(ServerPlayer player) {
+        return GOD.contains(player.getUUID());
+    }
+
+    public static boolean toggleGod(ServerPlayer player) {
+        final boolean enabled = !GOD.contains(player.getUUID());
+        setGod(player, enabled);
+        return enabled;
+    }
+
+    public static void setGod(ServerPlayer player, boolean enabled) {
+        if (enabled) {
+            GOD.add(player.getUUID());
+        } else {
+            GOD.remove(player.getUUID());
+        }
+        EssentialStore.setGod(player.getUUID().toString(), enabled);
+    }
+
+    public static void loadGod(ServerPlayer player) {
+        if (EssentialStore.god(player.getUUID().toString())) {
+            GOD.add(player.getUUID());
+        }
+    }
+
     public static void clear(UUID uuid) {
         BACK.remove(uuid);
         REQUESTS.remove(uuid);
         REQUESTS.entrySet().removeIf(entry -> entry.getValue().requester().equals(uuid));
         AFK.remove(uuid);
+        GOD.remove(uuid);
     }
 
     public static void clearAll() {
         BACK.clear();
         REQUESTS.clear();
         AFK.clear();
+        GOD.clear();
     }
 }

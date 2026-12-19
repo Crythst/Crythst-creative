@@ -8,12 +8,16 @@ import io.mikaple.crythst.creative.axiom.AxiomCommands;
 import io.mikaple.crythst.creative.blueprint.BlueprintCommands;
 import io.mikaple.crythst.creative.brush.BrushCommands;
 import io.mikaple.crythst.creative.essential.CollisionCommands;
+import io.mikaple.crythst.creative.essential.ExtraUtilityCommands;
+import io.mikaple.crythst.creative.essential.ResizeCommands;
+import io.mikaple.crythst.creative.essential.SocialCommands;
 import io.mikaple.crythst.creative.essential.EssentialCommands;
 import io.mikaple.crythst.creative.ezedits.EzEditsCommands;
 import io.mikaple.crythst.creative.favs.FavsCommands;
 import io.mikaple.crythst.creative.gobrush.GoBrushCommands;
 import io.mikaple.crythst.creative.gopaint.GoPaintCommands;
 import io.mikaple.crythst.creative.gsit.GSitCommands;
+import io.mikaple.crythst.creative.menu.MenuCommands;
 import io.mikaple.crythst.creative.plot.FlyCommand;
 import io.mikaple.crythst.creative.plot.PlotCommands;
 import io.mikaple.crythst.creative.plot.PlotSubtickCommands;
@@ -67,6 +71,10 @@ class CommandTreeValidationTest {
         FlyCommand.register(dispatcher);
         EssentialCommands.register(dispatcher);
         CollisionCommands.register(dispatcher);
+        ResizeCommands.register(dispatcher);
+        SocialCommands.register(dispatcher);
+        ExtraUtilityCommands.register(dispatcher);
+        MenuCommands.register(dispatcher);
         GSitCommands.register(dispatcher);
 
         final Set<CommandNode<CommandSourceStack>> reachable =
@@ -110,6 +118,27 @@ class CommandTreeValidationTest {
         assertNotNull(root.getChild("on"), "/collision on is missing");
         assertNotNull(root.getChild("off"), "/collision off is missing");
         assertNotNull(root.getChild("status"), "/collision status is missing");
+    }
+
+
+    @Test
+    void extendedEssentialsAndMenuCommandsAreRegistered() {
+        final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        io.mikaple.crythst.creative.auth.AuthCommands.register(dispatcher);
+        ResizeCommands.register(dispatcher);
+        SocialCommands.register(dispatcher);
+        ExtraUtilityCommands.register(dispatcher);
+        MenuCommands.register(dispatcher);
+        for (String command : List.of("resize", "resizeplayers", "r", "reply", "god",
+                "keepinv", "tpo", "tphere", "tpall", "top", "menu", "cd", "playermenu",
+                "logout", "unregister", "authme")) {
+            assertNotNull(dispatcher.getRoot().getChild(command), "/" + command + " is missing");
+        }
+        final CommandNode<CommandSourceStack> authme = dispatcher.getRoot().getChild("authme");
+        assertNotNull(authme.getChild("reload"), "/authme reload is missing");
+        assertNotNull(authme.getChild("accounts"), "/authme accounts is missing");
+        assertNotNull(authme.getChild("unregister"), "/authme unregister is missing");
+        assertNotNull(authme.getChild("changepassword"), "/authme changepassword is missing");
     }
 
     private static void collect(CommandNode<CommandSourceStack> node,
