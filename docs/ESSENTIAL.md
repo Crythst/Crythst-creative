@@ -6,6 +6,10 @@ Implemented without an economy system.
 
 | Command | Notes |
 | --- | --- |
+| `/register <password> <confirm>` / `/reg` | create an offline password account |
+| `/login <password>` / `/l` | log in with the password |
+| `/changepassword <old> <new>` / `/cpd` | change the password |
+| `/premium [on|off]` | enable/disable per-account premium login |
 | `/spawn` | world respawn point |
 | `/sethome [name]` / `/home [name]` / `/delhome <name>` / `/homes` | up to 10 homes, persisted |
 | `/warp <name>` / `/warps` | public warps |
@@ -21,6 +25,24 @@ Implemented without an economy system.
 | `/hat` | wear the held item |
 | `/afk [reason]` | clears automatically on chat |
 | `/near [radius]` | nearby players |
+
+## Login and premium login
+
+Unauthenticated players cannot move, interact, chat or run other commands.
+`/register` creates a salted PBKDF2 password account and logs the player in;
+`/login` authenticates an existing account. Accounts are stored in
+`config/crythst/auth.json`.
+
+After logging in, `/premium` enables per-account premium login. On the next
+connection the server uses the vanilla Mojang authentication handshake for that
+player only, so a successful premium login needs no `/login` command. If
+premium authentication fails once, the next connection automatically falls back
+to offline login for one attempt (where `/login` or `/register` is accepted),
+then premium authentication is tried again.
+
+Chat name hover shows the current dimension/world, server version and premium
+login status. The `>` separator is gray; clicking the name suggests
+`/tp <name>`, and clicking the message copies it.
 
 Homes, warps and `/tptoggle` preferences are stored in
 `config/crythst/essential.json` and keep their dimension, position and

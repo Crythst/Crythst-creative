@@ -31,7 +31,11 @@ Implemented:
   `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk` and `/near`
   (no economy or kits);
 - chat renders as `name > message`: the name is light blue-gray and clicking it
-  suggests `/tp <name>`; `>` is gray; clicking the message copies it;
+  suggests `/tp <name>`; `>` is gray; clicking the message copies it; hovering
+  the name shows world, version and premium login status;
+- offline login accounts with `/register`/`/reg`, `/login`/`/l`,
+  `/changepassword`/`/cpd`; `/premium` enables per-account Mojang login with a
+  one-attempt offline fallback after a failed premium join;
   per-player cooldown (`openWeatherTimeCommands`, `weatherTimeCooldownSeconds`);
 - GSit-style seating: right-click stairs/slabs to sit, plus `/sit`, `/lay`
   and `/spin` with a fake-player NPC render layer for lay/spin;

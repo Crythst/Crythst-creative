@@ -38,7 +38,8 @@
     "LecternMenuMixin",
     "WeavingEffectMixin",
     "ArmorStandAccessor",
-    "LivingEntityAccessor"
+    "LivingEntityAccessor",
+    "ServerLoginPacketListenerImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.plot;
 
+import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.core.message.Messages;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -159,7 +160,7 @@ public final class PlotPlayerRuntime {
             return true;
         }
         final Component formatted = io.mikaple.crythst.creative.core.chat.ChatFormat.formatComponent(
-                sender.getScoreboardName(), message);
+                sender.getScoreboardName(), message, AuthService.hoverLines(sender));
         for (ServerPlayer recipient : sender.level().getServer().getPlayerList().getPlayers()) {
             if (recipient.level() != sender.level()) {
                 continue;

@@ -7,6 +7,8 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 
+import java.util.List;
+
 /** Shared server chat formatting. */
 public final class ChatFormat {
     /** Light blue with a slight gray cast. */
@@ -28,14 +30,21 @@ public final class ChatFormat {
      * clicking the message copies its content to the clipboard.
      */
     public static Component formatComponent(String playerName, String message) {
+        return formatComponent(playerName, message, List.of());
+    }
+
+    public static Component formatComponent(String playerName, String message,
+                                            List<String> hoverLines) {
         final String name = safe(playerName);
         final String text = safe(message);
+        final Component nameHover = hoverLines == null || hoverLines.isEmpty()
+                ? Component.literal("点击建议 /tp " + name)
+                : Component.literal(String.join("\n", hoverLines));
 
         final MutableComponent namePart = Component.literal(name).withStyle(style -> style
                 .withColor(NAME_TEXT_COLOR)
                 .withClickEvent(new ClickEvent.SuggestCommand("/tp " + name))
-                .withHoverEvent(new HoverEvent.ShowText(
-                        Component.literal("点击建议 /tp " + name))));
+                .withHoverEvent(new HoverEvent.ShowText(nameHover)));
         final Component separator = Component.literal(" > ").withStyle(ChatFormatting.GRAY);
         final MutableComponent messagePart = Component.literal(text).withStyle(style -> style
                 .withClickEvent(new ClickEvent.CopyToClipboard(text))

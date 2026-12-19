@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
@@ -50,11 +51,72 @@ public abstract class ServerGamePacketListenerImplMixin {
         }
     }
 
+    @Inject(method = "handleMovePlayer", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedMove(
+            net.minecraft.network.protocol.game.ServerboundMovePlayerPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleMoveVehicle", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedVehicle(
+            net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handlePlayerAction", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedAction(
+            net.minecraft.network.protocol.game.ServerboundPlayerActionPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleUseItemOn", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedUseOn(
+            net.minecraft.network.protocol.game.ServerboundUseItemOnPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleUseItem", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedUse(
+            net.minecraft.network.protocol.game.ServerboundUseItemPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "handleInteract", at = @At("HEAD"), cancellable = true)
+    private void crythstCreative$blockUnauthenticatedInteract(
+            net.minecraft.network.protocol.game.ServerboundInteractPacket packet,
+            CallbackInfo callback) {
+        if (player != null && !AuthService.isAuthenticated(player)) {
+            callback.cancel();
+        }
+    }
+
     @Inject(method = "handleSetCreativeModeSlot", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$preventCreativeNbtCopy(ServerboundSetCreativeModeSlotPacket packet,
                                                        CallbackInfo callback) {
         final ServerPlayer serverPlayer = player;
-        if (serverPlayer == null || PlotPermissions.canBypass(serverPlayer)) {
+        if (serverPlayer == null) {
+            return;
+        }
+        if (!AuthService.isAuthenticated(serverPlayer)) {
+            callback.cancel();
+            return;
+        }
+        if (PlotPermissions.canBypass(serverPlayer)) {
             return;
         }
         final Plot plot = PlotFlagRules.at(serverPlayer.level(), serverPlayer.blockPosition());

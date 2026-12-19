@@ -4,6 +4,7 @@ import io.mikaple.crythst.creative.CrythstCreative;
 import io.mikaple.crythst.creative.core.chat.ChatFormatModule;
 import io.mikaple.crythst.creative.core.permission.VanillaPermissionsModule;
 import io.mikaple.crythst.creative.arceon.ArceonModule;
+import io.mikaple.crythst.creative.auth.AuthModule;
 import io.mikaple.crythst.creative.ast.AstModule;
 import io.mikaple.crythst.creative.axiom.AxiomModule;
 import io.mikaple.crythst.creative.blueprint.BlueprintModule;
@@ -41,6 +42,7 @@ public final class CreativeModules {
             new ArceonModule(),
             new EzEditsModule(),
             new GoPaintModule(),
+            new AuthModule(),
             new PlotModule(),
             new PlotTickModule(),
             new EssentialModule(),

@@ -1,6 +1,7 @@
 package io.mikaple.crythst.creative.core.chat;
 
 import io.mikaple.crythst.creative.core.CreativeModule;
+import io.mikaple.crythst.creative.auth.AuthService;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.minecraft.network.chat.Component;
 
@@ -21,7 +22,8 @@ public final class ChatFormatModule implements CreativeModule {
                 return true;
             }
             final Component formatted = ChatFormat.formatComponent(
-                    sender.getScoreboardName(), message.signedContent());
+                    sender.getScoreboardName(), message.signedContent(),
+                    AuthService.hoverLines(sender));
             sender.level().getServer().getPlayerList().broadcastSystemMessage(formatted, false);
             return false;
         });

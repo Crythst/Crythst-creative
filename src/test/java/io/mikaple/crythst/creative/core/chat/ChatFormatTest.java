@@ -21,4 +21,15 @@ class ChatFormatTest {
         assertEquals("/tp Steve",
                 ((net.minecraft.network.chat.ClickEvent.SuggestCommand) click).command());
     }
+
+    @Test
+    void hoverLinesReplaceDefaultHoverText() {
+        final var component = ChatFormat.formatComponent("Steve", "hello",
+                java.util.List.of("World: minecraft:overworld", "Version: 26.4.1",
+                        "Premium login: disabled"));
+        final var hover = (net.minecraft.network.chat.HoverEvent.ShowText)
+                component.getStyle().getHoverEvent();
+        assertEquals("World: minecraft:overworld\nVersion: 26.4.1\nPremium login: disabled",
+                hover.value().getString());
+    }
 }

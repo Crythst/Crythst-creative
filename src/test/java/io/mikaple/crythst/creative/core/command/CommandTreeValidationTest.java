@@ -53,6 +53,7 @@ class CommandTreeValidationTest {
         FavsCommands.register(dispatcher);
         GoBrushCommands.register(dispatcher);
         BlueprintCommands.register(dispatcher);
+        io.mikaple.crythst.creative.auth.AuthCommands.register(dispatcher);
         AxiomCommands.register(dispatcher);
         AstCommands.register(dispatcher, null);
         ArceonCommands.register(dispatcher);

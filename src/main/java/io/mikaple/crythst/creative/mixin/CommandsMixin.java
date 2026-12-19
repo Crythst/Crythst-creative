@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.auth.AuthService;
 import io.mikaple.crythst.creative.core.message.Messages;
 import io.mikaple.crythst.creative.essential.TeleportCommands;
 import io.mikaple.crythst.creative.essential.UtilityCommandGate;
@@ -22,6 +23,19 @@ public abstract class CommandsMixin {
                                                    CallbackInfo callback) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             return;
+        }
+        if (!AuthService.isAuthenticated(player)) {
+            String normalized = command.trim();
+            while (normalized.startsWith("/")) {
+                normalized = normalized.substring(1).trim();
+            }
+            final String root = normalized.isEmpty() ? ""
+                    : normalized.split("\\s+", 2)[0].toLowerCase(java.util.Locale.ROOT);
+            if (!AuthService.isAllowedWhenUnauthenticated(root)) {
+                source.sendFailure(Messages.error("Please login or register first"));
+                callback.cancel();
+                return;
+            }
         }
         if (!PlotPermissions.canBypass(player)) {
             final Plot plot = PlotFlagRules.at(player.level(), player.blockPosition());
