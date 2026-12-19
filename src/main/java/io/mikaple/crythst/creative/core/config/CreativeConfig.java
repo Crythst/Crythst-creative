@@ -46,13 +46,12 @@ public final class CreativeConfig {
             "&8&m                 &r &b服务信息 &r &8&m                 ",
             "&f玩家 &a{online}&7/&f{max} &8│ &f延迟 &a{ping}ms &8│ &f世界 &b{world}",
             "&fTPS &a{tps} &8│ &fMSPT &a{mspt}ms",
-            "&8/plot &7地皮 &8· &8/creative &7建造 &8· &8/subtick &7逐更新",
-            "&7✦ &fCrythst Creative &7· &8愿你的建筑灵感不断 &7✦"));
+            "&7✦ &f自由创造 &7· &8愿你的建筑灵感不断 &7✦"));
     /** Override the server-list MOTD with a styled component. */
     public boolean motdEnabled = true;
     public List<String> motd = new ArrayList<>(List.of(
-            "&b&l✦ Crythst Creative &7· &f26.4.1 &b&l✦",
-            "&7地皮 &8· &fAxiom &8· &fWorldEdit &8· &f创造建造"));
+            "&b&l✦ Crythst Creative &b&l✦",
+            "&7欢迎来到创造世界 &8· &f尽情建造你的作品"));
     public PlotWorld plotWorld = new PlotWorld();
 
     public static final class PlotWorld {
