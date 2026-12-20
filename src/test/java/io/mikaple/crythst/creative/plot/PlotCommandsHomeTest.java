@@ -21,6 +21,14 @@ class PlotCommandsHomeTest {
     }
 
     @Test
+    void numberedHomeRequiresPositiveIndex() {
+        assertTrue(PlotCommands.isHomeCommand("/p home 1"));
+        assertFalse(PlotCommands.isHomeCommand("/p home 0"));
+        assertFalse(PlotCommands.isHomeCommand("/p home -3"));
+        assertFalse(PlotCommands.isHomeCommand("/p home abc"));
+    }
+
+    @Test
     void ignoresOtherPlotCommandsAndVanillaNamespace() {
         assertFalse(PlotCommands.isHomeCommand("/p"));
         assertFalse(PlotCommands.isHomeCommand("/p info"));

@@ -758,12 +758,14 @@ public final class PlotCommands {
             }
             return Optional.of(owned.get(index - 1));
         }
-        final ServerLevel current = player.level();
-        final Optional<Plot> here = PlotManager.get(current).at(player.blockPosition());
-        if (here.isPresent()) {
+        final List<Plot> owned = ownedPlots(player);
+        final Optional<Plot> here = PlotManager.get(player.level())
+                .at(player.blockPosition());
+        if (here.isPresent() && here.get().isOwner(player.getUUID(),
+                player.getScoreboardName())) {
             return here;
         }
-        return ownedPlots(player).stream().findFirst();
+        return owned.stream().findFirst();
     }
 
     private static List<Plot> ownedPlots(ServerPlayer player) {
