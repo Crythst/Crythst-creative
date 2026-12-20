@@ -16,6 +16,7 @@ Implemented without an economy system.
 | `/spawn` | teleport to the world respawn point |
 | `/setspawn` / `/spawn set` | set the world respawn point to your current position and rotation (requires `crythst.creative.essential.admin`) |
 | `/suicide` | kill yourself through the normal death path (also works with god mode or plot damage-deny flags enabled) |
+| `/cooldown` | show your own overworld cooldown status, playtime and operator bypass state |
 | `/sethome [name]` / `/home [name]` / `/delhome <name>` / `/homes` | up to 10 homes, persisted |
 | `/warp <name>` / `/warps` | public warps |
 | `/setwarp <name>` / `/delwarp <name>` | require `crythst.creative.essential.admin` |

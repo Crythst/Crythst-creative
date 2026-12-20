@@ -8,7 +8,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.mikaple.crythst.creative.core.command.CommandSupport;
 import io.mikaple.crythst.creative.core.message.Messages;
+import io.mikaple.crythst.creative.core.config.CreativeConfigs;
 import io.mikaple.crythst.creative.core.permission.CreativePermissions;
+import io.mikaple.crythst.creative.core.permission.NewPlayerCooldown;
 import io.mikaple.crythst.creative.essential.EssentialStore.Home;
 import io.mikaple.crythst.creative.essential.EssentialStore.StoredLocation;
 import net.minecraft.commands.CommandSourceStack;
@@ -62,6 +64,7 @@ public final class EssentialCommands {
                         source, CreativePermissions.ESSENTIAL_ADMIN)))
                 .executes(EssentialCommands::setSpawn));
         dispatcher.register(Commands.literal("suicide").executes(EssentialCommands::suicide));
+        dispatcher.register(Commands.literal("cooldown").executes(EssentialCommands::cooldown));
 
         dispatcher.register(Commands.literal("sethome")
                 .executes(context -> setHome(context, "home"))
@@ -193,6 +196,35 @@ public final class EssentialCommands {
         Messages.send(player, Messages.info("You killed yourself"));
         EssentialRuntime.suicide(player);
         return 1;
+    }
+
+    private static int cooldown(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final int hours = CreativeConfigs.get().newPlayerCooldownHours;
+        final long playtime = NewPlayerCooldown.playtimeTicks(player);
+        final long required = NewPlayerCooldown.requiredTicks(hours);
+        final boolean bypass = NewPlayerCooldown.bypasses(player);
+        final boolean restricted = NewPlayerCooldown.restricted(player);
+        final StringBuilder text = new StringBuilder()
+                .append("Overworld cooldown: ").append(restricted ? "ACTIVE" : "inactive")
+                .append(" | dimension ").append(player.level().dimension().identifier())
+                .append(" | playtime ").append(formatTicks(playtime))
+                .append(" / ").append(hours).append("h")
+                .append(" | operator bypass ").append(bypass ? "yes" : "no");
+        if (restricted) {
+            text.append(" | remaining ").append(formatTicks(Math.max(0L, required - playtime)));
+        }
+        Messages.send(player, Messages.info(text.toString()));
+        return 1;
+    }
+
+    private static String formatTicks(long ticks) {
+        final long totalSeconds = Math.max(0L, ticks) / 20L;
+        final long h = totalSeconds / 3600L;
+        final long m = (totalSeconds % 3600L) / 60L;
+        final long s = totalSeconds % 60L;
+        return h + "h" + m + "m" + s + "s";
     }
 
     private static int setHome(CommandContext<CommandSourceStack> context, String name)
