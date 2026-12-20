@@ -57,8 +57,7 @@ public final class CreativeConfig {
     public boolean defaultOverworldSuperflat = true;
     /**
      * Cumulative playtime hours before overworld building and interaction are
-     * unlocked for a player. Default permissions always stay active. Set to 0
-     * to disable the overworld restriction.
+     * unlocked for a new player. Default permissions always stay active.
      */
     public int newPlayerCooldownHours = 50;
     /** Log creative EditEngine block changes to Ledger when Ledger is installed. */
