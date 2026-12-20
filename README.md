@@ -201,7 +201,9 @@ Plugin-style aliases are registered as well: `/worldedit`, `/fawe`,
 `/p` is the short form of `/plot` (bare `/p` shows info), so `/p h`,
 `/p v <player>`, `/p f list`, `/p s floor stone`, `/p t <player>` etc. work.
 `/p home` (and `/plot home`) finds your plot across loaded worlds and works
-from any dimension, including dimensions outside the creative allowlist.
+from any dimension, including dimensions outside the creative allowlist;
+`/p home <number>` / `/plot home <number>` selects your Nth owned plot
+(1-based).
 Other PlotSquared aliases such as `/p l`, `/p d`, `/p owner`, `/p del` are
 also available.
 

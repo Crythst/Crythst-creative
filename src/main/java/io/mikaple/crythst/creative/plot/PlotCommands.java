@@ -104,7 +104,10 @@ public final class PlotCommands {
                                         .executes(PlotCommands::setComponent))))
                 .then(Commands.literal("info").executes(PlotCommands::info))
                 .then(Commands.literal("list").executes(PlotCommands::list))
-                .then(Commands.literal("home").executes(PlotCommands::home))
+                .then(Commands.literal("home")
+                        .executes(PlotCommands::home)
+                        .then(Commands.argument("number", IntegerArgument.integer(1, 100000))
+                                .executes(PlotCommands::homeNumber)))
                 .then(Commands.literal("visit")
                         .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
                                 .executes(PlotCommands::visit)))
@@ -684,12 +687,22 @@ public final class PlotCommands {
      * can return to their plot from any world.
      */
     public static boolean tryHandleHome(CommandSourceStack source, String raw) {
-        if (!(source.getEntity() instanceof ServerPlayer player) || !isHomeCommand(raw)) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
             return false;
         }
-        final Optional<Plot> plot = homePlot(player);
+        final String[] parts = homeCommandParts(raw);
+        if (parts == null) {
+            return false;
+        }
+        final Integer index = homeIndex(parts);
+        if (parts.length == 3 && index == null) {
+            return false;
+        }
+        final Optional<Plot> plot = homePlot(player, index);
         if (plot.isEmpty()) {
-            Messages.send(player, Messages.error("You do not own a plot"));
+            Messages.send(player, Messages.error(index == null
+                    ? "You do not own a plot"
+                    : "You do not own plot #" + index));
             return true;
         }
         teleportToPlot(player, plot.get());
@@ -698,61 +711,105 @@ public final class PlotCommands {
 
     /** Pure syntax check for the home shortcut, exposed for unit tests. */
     static boolean isHomeCommand(String raw) {
+        final String[] parts = homeCommandParts(raw);
+        if (parts == null) {
+            return false;
+        }
+        return parts.length == 2 || (parts.length == 3 && homeIndex(parts) != null);
+    }
+
+    private static String[] homeCommandParts(String raw) {
         String value = raw == null ? "" : raw.trim();
         while (value.startsWith("/")) {
             value = value.substring(1).trim();
         }
         if (value.isEmpty()) {
-            return false;
+            return null;
         }
         final String[] parts = value.split("\\s+");
-        if (parts.length != 2 || parts[0].indexOf(':') >= 0) {
-            return false;
+        if (parts.length < 2 || parts.length > 3 || parts[0].indexOf(':') >= 0) {
+            return null;
         }
         final String root = parts[0].toLowerCase(Locale.ROOT);
         final String sub = parts[1].toLowerCase(Locale.ROOT);
-        return PLOT_ROOTS.contains(root) && (sub.equals("home") || sub.equals("h"));
+        if (!PLOT_ROOTS.contains(root) || (!sub.equals("home") && !sub.equals("h"))) {
+            return null;
+        }
+        return parts;
     }
 
-    private static Optional<Plot> homePlot(ServerPlayer player) {
+    private static Integer homeIndex(String[] parts) {
+        if (parts.length != 3) {
+            return null;
+        }
+        try {
+            final int index = Integer.parseInt(parts[2]);
+            return index >= 1 ? index : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static Optional<Plot> homePlot(ServerPlayer player, Integer index) {
+        if (index != null) {
+            final List<Plot> owned = ownedPlots(player);
+            if (index < 1 || index > owned.size()) {
+                return Optional.empty();
+            }
+            return Optional.of(owned.get(index - 1));
+        }
         final ServerLevel current = player.level();
         final Optional<Plot> here = PlotManager.get(current).at(player.blockPosition());
         if (here.isPresent()) {
             return here;
         }
+        return ownedPlots(player).stream().findFirst();
+    }
+
+    private static List<Plot> ownedPlots(ServerPlayer player) {
+        final List<Plot> owned = new ArrayList<>();
+        final ServerLevel current = player.level();
         final MinecraftServer server = current.getServer();
         if (server == null) {
-            return firstOwned(current, player);
+            owned.addAll(firstOwned(current, player));
+            return owned;
         }
         final ServerLevel plotLevel = server.getLevel(PlotWorld.DIMENSION);
         if (plotLevel != null) {
-            final Optional<Plot> plot = firstOwned(plotLevel, player);
-            if (plot.isPresent()) {
-                return plot;
-            }
+            owned.addAll(firstOwned(plotLevel, player));
         }
         for (ServerLevel level : server.getAllLevels()) {
             if (level == plotLevel) {
                 continue;
             }
-            final Optional<Plot> plot = firstOwned(level, player);
-            if (plot.isPresent()) {
-                return plot;
-            }
+            owned.addAll(firstOwned(level, player));
         }
-        return Optional.empty();
+        return owned;
     }
 
-    private static Optional<Plot> firstOwned(ServerLevel level, ServerPlayer player) {
+    private static List<Plot> firstOwned(ServerLevel level, ServerPlayer player) {
         return PlotManager.get(level).store()
-                .ownedBy(player.getUUID(), player.getScoreboardName()).stream().findFirst();
+                .ownedBy(player.getUUID(), player.getScoreboardName());
     }
 
     private static int home(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final Plot plot = homePlot(player).orElseThrow(NO_PLOT::create);
+        final Plot plot = homePlot(player, null).orElseThrow(NO_PLOT::create);
         teleportToPlot(player, plot);
+        return 1;
+    }
+
+    private static int homeNumber(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final int index = IntegerArgument.getInteger(context, "number");
+        final Optional<Plot> plot = homePlot(player, index);
+        if (plot.isEmpty()) {
+            Messages.send(player, Messages.error("You do not own plot #" + index));
+            return 0;
+        }
+        teleportToPlot(player, plot.get());
         return 1;
     }
 

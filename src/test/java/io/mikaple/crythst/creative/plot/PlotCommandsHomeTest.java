@@ -15,6 +15,9 @@ class PlotCommandsHomeTest {
         assertTrue(PlotCommands.isHomeCommand("/plots home"));
         assertTrue(PlotCommands.isHomeCommand("/ps h"));
         assertTrue(PlotCommands.isHomeCommand("  //P   HOME  "));
+        assertTrue(PlotCommands.isHomeCommand("/p home 1"));
+        assertTrue(PlotCommands.isHomeCommand("/plot home 2"));
+        assertTrue(PlotCommands.isHomeCommand("/p h 25"));
     }
 
     @Test
@@ -23,6 +26,9 @@ class PlotCommandsHomeTest {
         assertFalse(PlotCommands.isHomeCommand("/p info"));
         assertFalse(PlotCommands.isHomeCommand("/plot auto"));
         assertFalse(PlotCommands.isHomeCommand("/p home extra"));
+        assertFalse(PlotCommands.isHomeCommand("/p home 0"));
+        assertFalse(PlotCommands.isHomeCommand("/p home -1"));
+        assertFalse(PlotCommands.isHomeCommand("/p home 1 extra"));
         assertFalse(PlotCommands.isHomeCommand("/minecraft:p home"));
         assertFalse(PlotCommands.isHomeCommand(""));
         assertFalse(PlotCommands.isHomeCommand(null));

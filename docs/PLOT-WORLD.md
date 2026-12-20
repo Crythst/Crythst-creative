@@ -92,6 +92,7 @@ Players with the plot bypass permission / OP status are not limited.
 /plot auto                  claim the nearest free plot and teleport there
 /plot claim                 claim the plot square you are standing in
 /plot home | /p home        teleport to your plot from any world
+/plot home <number>         teleport to your Nth owned plot (1-based)
 /plot info | flag ...       normal plot commands
 ```
 
