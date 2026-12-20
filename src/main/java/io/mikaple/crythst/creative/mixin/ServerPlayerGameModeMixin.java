@@ -1,5 +1,6 @@
 package io.mikaple.crythst.creative.mixin;
 
+import io.mikaple.crythst.creative.core.permission.NewPlayerCooldown;
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
 import net.minecraft.world.InteractionHand;
@@ -29,9 +30,13 @@ public abstract class ServerPlayerGameModeMixin {
     @Shadow
     protected ServerPlayer player;
 
-    @Inject(method = "destroyBlock", at = @At("HEAD"))
+    @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$beginOperatorBreak(BlockPos pos,
                                                     CallbackInfoReturnable<Boolean> callback) {
+        if (NewPlayerCooldown.restricted(player)) {
+            callback.setReturnValue(false);
+            return;
+        }
         if (PlotPermissions.canBypass(player)) {
             PlotInfrastructureGuard.begin();
         }
@@ -40,15 +45,19 @@ public abstract class ServerPlayerGameModeMixin {
     @Inject(method = "destroyBlock", at = @At("RETURN"))
     private void crythstCreative$endOperatorBreak(BlockPos pos,
                                                   CallbackInfoReturnable<Boolean> callback) {
-        if (PlotPermissions.canBypass(player)) {
+        if (PlotPermissions.canBypass(player) && !NewPlayerCooldown.restricted(player)) {
             PlotInfrastructureGuard.end();
         }
     }
 
-    @Inject(method = "useItem", at = @At("HEAD"))
+    @Inject(method = "useItem", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$beginOperatorItemUse(ServerPlayer player, Level level,
                                                       ItemStack stack, InteractionHand hand,
                                                       CallbackInfoReturnable<InteractionResult> callback) {
+        if (NewPlayerCooldown.restricted(player)) {
+            callback.setReturnValue(InteractionResult.FAIL);
+            return;
+        }
         if (PlotPermissions.canBypass(player)) {
             PlotInfrastructureGuard.begin();
         }
@@ -58,16 +67,20 @@ public abstract class ServerPlayerGameModeMixin {
     private void crythstCreative$endOperatorItemUse(ServerPlayer player, Level level,
                                                     ItemStack stack, InteractionHand hand,
                                                     CallbackInfoReturnable<InteractionResult> callback) {
-        if (PlotPermissions.canBypass(player)) {
+        if (PlotPermissions.canBypass(player) && !NewPlayerCooldown.restricted(player)) {
             PlotInfrastructureGuard.end();
         }
     }
 
-    @Inject(method = "useItemOn", at = @At("HEAD"))
+    @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
     private void crythstCreative$beginOperatorBlockUse(ServerPlayer player, Level level,
                                                        ItemStack stack, InteractionHand hand,
                                                        BlockHitResult hit,
                                                        CallbackInfoReturnable<InteractionResult> callback) {
+        if (NewPlayerCooldown.restricted(player)) {
+            callback.setReturnValue(InteractionResult.FAIL);
+            return;
+        }
         if (PlotPermissions.canBypass(player)) {
             PlotInfrastructureGuard.begin();
         }
@@ -78,7 +91,7 @@ public abstract class ServerPlayerGameModeMixin {
                                                      ItemStack stack, InteractionHand hand,
                                                      BlockHitResult hit,
                                                      CallbackInfoReturnable<InteractionResult> callback) {
-        if (PlotPermissions.canBypass(player)) {
+        if (PlotPermissions.canBypass(player) && !NewPlayerCooldown.restricted(player)) {
             PlotInfrastructureGuard.end();
         }
     }

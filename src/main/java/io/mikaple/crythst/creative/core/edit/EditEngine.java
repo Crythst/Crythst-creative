@@ -243,11 +243,11 @@ public final class EditEngine {
         final ServerPlayer player = level.getServer() == null ? null
                 : level.getServer().getPlayerList().getPlayer(session.playerId());
         final String name = player == null ? "" : player.getScoreboardName();
-        if (player != null && PlotPermissions.canBypass(player)) {
-            return true;
-        }
         if (player != null && NewPlayerCooldown.restrictedIn(player, level.dimension())) {
             return false;
+        }
+        if (player != null && PlotPermissions.canBypass(player)) {
+            return true;
         }
         final Plot plot = PlotManager.get(level).at(pos).orElse(null);
         if (plot == null) {

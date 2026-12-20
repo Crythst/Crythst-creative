@@ -66,14 +66,14 @@ public final class PlotProtection {
 
     /** Whether Axiom/command-style edits may change this position for the player. */
     public static boolean canModifyBlock(ServerPlayer player, Level level, BlockPos pos) {
-        if (PlotPermissions.canBypass(player)) {
-            return true;
-        }
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return true;
         }
         if (NewPlayerCooldown.restrictedIn(player, server.dimension())) {
             return false;
+        }
+        if (PlotPermissions.canBypass(player)) {
+            return true;
         }
         if (PlotWorld.isPlotWorld(server) && PlotWorld.isInfrastructure(server, pos)) {
             return false;
@@ -94,14 +94,14 @@ public final class PlotProtection {
      */
     public static boolean canModifyRegion(ServerPlayer player, Level level,
                                           int minX, int minZ, int maxX, int maxZ) {
-        if (PlotPermissions.canBypass(player)) {
-            return true;
-        }
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return true;
         }
         if (NewPlayerCooldown.restrictedIn(player, server.dimension())) {
             return false;
+        }
+        if (PlotPermissions.canBypass(player)) {
+            return true;
         }
         final List<Plot> plots = PlotManager.get(server).store().plots();
         return coversRegion(PlotWorld.isPlotWorld(server), plots,
