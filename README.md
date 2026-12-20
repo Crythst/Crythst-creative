@@ -33,7 +33,8 @@ Implemented:
   texture/surface/noisegen/deformation/spline and goPaint
   surface-painting commands on top of the shared edit engine;
 - FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
-- Essentials-style utilities: `/spawn`, homes, warps, `/tp` + `/tptoggle`, `/tpa`, `/back`,
+- Essentials-style utilities: `/spawn`, homes, warps, `/tp <player>` and
+  `/tp <x> <y> <z> [world]` + `/tptoggle`, `/tpa`, `/back`,
   `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk`, `/near`, direct
   `/msg`/`/tell`/`/w`/`/whisper` + `/r`/`/reply`, `/god`, `/keepinv`, `/tpo`,
   `/tphere`, `/tpall` and `/top`; `/gamemode <mode> [player]` and shortcuts
@@ -198,6 +199,8 @@ Plugin-style aliases are registered as well: `/worldedit`, `/fawe`,
 
 `/p` is the short form of `/plot` (bare `/p` shows info), so `/p h`,
 `/p v <player>`, `/p f list`, `/p s floor stone`, `/p t <player>` etc. work.
+`/p home` (and `/plot home`) finds your plot across loaded worlds and works
+from any dimension, including dimensions outside the creative allowlist.
 Other PlotSquared aliases such as `/p l`, `/p d`, `/p owner`, `/p del` are
 also available.
 

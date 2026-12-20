@@ -18,6 +18,7 @@ Implemented without an economy system.
 | `/warp <name>` / `/warps` | public warps |
 | `/setwarp <name>` / `/delwarp <name>` | require `crythst.creative.essential.admin` |
 | `/tp <player>` | teleport to another player if they allow it |
+| `/tp <x> <y> <z> [world]` | teleport to coordinates; world is optional and accepts dimension ids or aliases such as `overworld`, `nether`, `end` and `plot` |
 | `/tptoggle` | allow or deny other players using `/tp` to reach you |
 | `/tpa <player>` / `/tpahere <player>` | 60-second requests |
 | `/tpaccept [player]` / `/tpdeny` | accept or reject |
@@ -150,10 +151,14 @@ through the explicit namespace:
 /minecraft:teleport ...
 ```
 
-The bare `/tp <player>` form is the player-friendly toggle-aware command; use
-`/minecraft:tp` or `/teleport` for the untouched vanilla command. Vanilla
-keep-inventory (`/gamerule keepInventory`) is enabled when the server starts
-by default; disable it with `"defaultKeepInventory": false` if desired.
+The bare `/tp <player>` form is the player-friendly toggle-aware command;
+`/tp <x> <y> <z> [world]` teleports to coordinates in the current world or an
+optional target world (`overworld`/`world`, `nether`, `end`, `plot`, or any
+loaded dimension id such as `crythst_creative:plot`). Relative `~` and
+`~offset` coordinates are also accepted. Use `/minecraft:tp` or `/teleport` for
+the untouched vanilla command. Vanilla keep-inventory (`/gamerule keepInventory`)
+is enabled when the server starts by default; disable it with
+`"defaultKeepInventory": false` if desired.
 
 ```json
 "openWeatherTimeCommands": true,

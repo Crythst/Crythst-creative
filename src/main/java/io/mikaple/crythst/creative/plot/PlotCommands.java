@@ -41,6 +41,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -75,6 +76,12 @@ public final class PlotCommands {
             new DynamicCommandExceptionType(name -> Component.literal("Unknown plot flag: " + name));
     private static final DynamicCommandExceptionType UNKNOWN_PLAYER =
             new DynamicCommandExceptionType(name -> Component.literal("Player not online: " + name));
+    private static final List<String> PLOT_ROOT_ALIASES = List.of("plots", "plotme", "plotsquared",
+            "plot2", "p2", "ps", "2", "plotz", "ap");
+    private static final java.util.Set<String> PLOT_ROOTS = java.util.Set.of(
+            "plot", "p", "plots", "plotme", "plotsquared", "plot2", "p2", "ps", "2",
+            "plotz", "ap");
+
     private PlotCommands() {
     }
 
@@ -224,8 +231,7 @@ public final class PlotCommands {
                 .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel())))
                 .redirect(plotNode);
         dispatcher.register(pAlias);
-        for (String plotAlias : List.of("plots", "plotme", "plotsquared",
-                "plot2", "p2", "ps", "2", "plotz", "ap")) {
+        for (String plotAlias : PLOT_ROOT_ALIASES) {
             dispatcher.register(Commands.literal(plotAlias)
                     .requires(CommandSupport.requirement(source -> CreativeDimensions.isEnabled(source.getLevel())))
                     .redirect(plotNode));
@@ -672,14 +678,80 @@ public final class PlotCommands {
         return 1;
     }
 
+    /**
+     * Handles bare {@code /p home}, {@code /p h}, {@code /plot home} and the
+     * plot-root aliases before dimension gating and command parsing, so players
+     * can return to their plot from any world.
+     */
+    public static boolean tryHandleHome(CommandSourceStack source, String raw) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || !isHomeCommand(raw)) {
+            return false;
+        }
+        final Optional<Plot> plot = homePlot(player);
+        if (plot.isEmpty()) {
+            Messages.send(player, Messages.error("You do not own a plot"));
+            return true;
+        }
+        teleportToPlot(player, plot.get());
+        return true;
+    }
+
+    /** Pure syntax check for the home shortcut, exposed for unit tests. */
+    static boolean isHomeCommand(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        while (value.startsWith("/")) {
+            value = value.substring(1).trim();
+        }
+        if (value.isEmpty()) {
+            return false;
+        }
+        final String[] parts = value.split("\\s+");
+        if (parts.length != 2 || parts[0].indexOf(':') >= 0) {
+            return false;
+        }
+        final String root = parts[0].toLowerCase(Locale.ROOT);
+        final String sub = parts[1].toLowerCase(Locale.ROOT);
+        return PLOT_ROOTS.contains(root) && (sub.equals("home") || sub.equals("h"));
+    }
+
+    private static Optional<Plot> homePlot(ServerPlayer player) {
+        final ServerLevel current = player.level();
+        final Optional<Plot> here = PlotManager.get(current).at(player.blockPosition());
+        if (here.isPresent()) {
+            return here;
+        }
+        final MinecraftServer server = current.getServer();
+        if (server == null) {
+            return firstOwned(current, player);
+        }
+        final ServerLevel plotLevel = server.getLevel(PlotWorld.DIMENSION);
+        if (plotLevel != null) {
+            final Optional<Plot> plot = firstOwned(plotLevel, player);
+            if (plot.isPresent()) {
+                return plot;
+            }
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level == plotLevel) {
+                continue;
+            }
+            final Optional<Plot> plot = firstOwned(level, player);
+            if (plot.isPresent()) {
+                return plot;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<Plot> firstOwned(ServerLevel level, ServerPlayer player) {
+        return PlotManager.get(level).store()
+                .ownedBy(player.getUUID(), player.getScoreboardName()).stream().findFirst();
+    }
+
     private static int home(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         final ServerPlayer player = CommandSupport.player(context);
-        final PlotManager manager = PlotManager.get(player.level());
-        final Optional<Plot> here = manager.at(player.blockPosition());
-        final Plot plot = here.or(() -> manager.store().ownedBy(player.getUUID(), player.getScoreboardName()).stream()
-                        .findFirst())
-                .orElseThrow(NO_PLOT::create);
+        final Plot plot = homePlot(player).orElseThrow(NO_PLOT::create);
         teleportToPlot(player, plot);
         return 1;
     }
@@ -1234,12 +1306,22 @@ public final class PlotCommands {
         return target;
     }
 
-    private static void teleportToPlot(ServerPlayer player, Plot plot) {
+    private static boolean teleportToPlot(ServerPlayer player, Plot plot) {
+        final MinecraftServer server = player.level().getServer();
+        final ServerLevel level = server == null ? null : server.getLevel(plot.dimension());
+        if (level == null) {
+            Messages.send(player, Messages.error("That plot's world is not loaded"));
+            return false;
+        }
         final BlockPos center = plot.center();
-        final ServerLevel level = player.level();
         final int y = Math.max(center.getY(),
                 level.getHeight(Heightmap.Types.MOTION_BLOCKING, center.getX(), center.getZ()) + 1);
-        player.teleportTo(center.getX() + 0.5, y, center.getZ() + 0.5);
+        if (!player.teleportTo(level, center.getX() + 0.5, y, center.getZ() + 0.5,
+                java.util.Set.of(), player.getYRot(), player.getXRot(), false)) {
+            Messages.send(player, Messages.error("Could not teleport to " + plot.describe()));
+            return false;
+        }
         Messages.send(player, Messages.success("Teleported to " + plot.describe()));
+        return true;
     }
 }

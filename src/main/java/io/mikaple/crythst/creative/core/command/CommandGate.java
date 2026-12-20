@@ -7,6 +7,7 @@ import io.mikaple.crythst.creative.essential.SocialCommands;
 import io.mikaple.crythst.creative.essential.TeleportCommands;
 import io.mikaple.crythst.creative.essential.UtilityCommandGate;
 import io.mikaple.crythst.creative.plot.Plot;
+import io.mikaple.crythst.creative.plot.PlotCommands;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
 import net.minecraft.commands.CommandSourceStack;
@@ -34,6 +35,9 @@ public final class CommandGate {
         if (!AuthService.isAuthenticated(player)
                 && !AuthService.isAllowedWhenUnauthenticated(root)) {
             source.sendFailure(Messages.error("Please login or register first"));
+            return true;
+        }
+        if (PlotCommands.tryHandleHome(source, raw)) {
             return true;
         }
         if (!PlotPermissions.canBypass(player)) {
