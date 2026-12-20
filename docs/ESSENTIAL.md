@@ -119,10 +119,10 @@ creative edit commands such as WorldEdit/brushes/Axiom do not modify overworld
 blocks. Everything unrelated to overworld building/interaction, including
 commands, chat, movement, inventories and building in the plot world, keeps
 working normally. After the playtime threshold is reached, overworld building
-and interaction unlock automatically. Operators and explicit Crythst permission
-grants (for example `crythst.creative.plot.bypass`) are not restricted.
-Configure the duration with `"newPlayerCooldownHours": 50` in `creative.json`
-(`0` disables it).
+and interaction unlock automatically. The restriction applies to every player
+(including operators and bypass-permission holders); set
+`"newPlayerCooldownHours": 0` in `creative.json` to disable it entirely, and
+default it is `50`.
 
 ## Command tree
 
