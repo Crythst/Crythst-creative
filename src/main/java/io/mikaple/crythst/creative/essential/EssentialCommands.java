@@ -61,6 +61,7 @@ public final class EssentialCommands {
                 .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(
                         source, CreativePermissions.ESSENTIAL_ADMIN)))
                 .executes(EssentialCommands::setSpawn));
+        dispatcher.register(Commands.literal("suicide").executes(EssentialCommands::suicide));
 
         dispatcher.register(Commands.literal("sethome")
                 .executes(context -> setHome(context, "home"))
@@ -183,6 +184,14 @@ public final class EssentialCommands {
         Messages.send(player, Messages.success("Spawn set to "
                 + spawn.pos().getX() + ", " + spawn.pos().getY() + ", " + spawn.pos().getZ()
                 + " in " + spawn.dimension().identifier()));
+        return 1;
+    }
+
+    private static int suicide(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        Messages.send(player, Messages.info("You killed yourself"));
+        EssentialRuntime.suicide(player);
         return 1;
     }
 

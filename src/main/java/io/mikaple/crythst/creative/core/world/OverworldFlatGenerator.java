@@ -7,6 +7,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 
 import java.util.List;
 import java.util.Map;
@@ -29,7 +31,8 @@ import java.util.Optional;
 
 /**
  * Server-side default overworld generation: a superflat world with three
- * layers of white concrete and one top layer of white stained glass.
+ * layers of white concrete and one top layer of white stained glass, with
+ * vanilla structure generation disabled.
  *
  * <p>Only the dedicated server changes its generator; the client keeps normal
  * world generation and does not need any worldgen registry or data changes.
@@ -65,8 +68,10 @@ public final class OverworldFlatGenerator {
     public static ChunkGenerator createGenerator(HolderLookup.Provider registries) {
         final HolderGetter<Biome> biomes = registries.lookupOrThrow(Registries.BIOME);
         final Holder<Biome> plains = biomes.getOrThrow(Biomes.PLAINS);
+        // An empty Optional would make vanilla use every registered structure
+        // set; an explicit empty holder set disables structure generation.
         final FlatLevelGeneratorSettings settings = new FlatLevelGeneratorSettings(
-                Optional.empty(), plains, List.of());
+                Optional.of(HolderSet.<StructureSet>empty()), plains, List.of());
         settings.getLayersInfo().addAll(defaultLayers());
         settings.updateLayers();
         return new FlatLevelSource(settings);

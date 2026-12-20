@@ -20,6 +20,9 @@ public abstract class PlayerDamageMixin {
                                                 float amount,
                                                 CallbackInfoReturnable<Boolean> callback) {
         final ServerPlayer player = (ServerPlayer) (Object) this;
+        if (EssentialRuntime.isSuiciding(player)) {
+            return;
+        }
         if (EssentialRuntime.isGod(player)) {
             callback.setReturnValue(false);
             return;

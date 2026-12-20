@@ -114,8 +114,33 @@ public final class EssentialRuntime {
         return AFK.contains(player.getUUID());
     }
 
+    private static final ThreadLocal<UUID> SUICIDE = new ThreadLocal<>();
+
     public static boolean isGod(ServerPlayer player) {
         return GOD.contains(player.getUUID());
+    }
+
+    /**
+     * Kills the player through the normal death path, bypassing god mode and
+     * plot damage-deny flags only for this single self-inflicted hit.
+     */
+    public static void suicide(ServerPlayer player) {
+        final UUID previous = SUICIDE.get();
+        SUICIDE.set(player.getUUID());
+        try {
+            player.kill(player.level());
+        } finally {
+            if (previous == null) {
+                SUICIDE.remove();
+            } else {
+                SUICIDE.set(previous);
+            }
+        }
+    }
+
+    public static boolean isSuiciding(ServerPlayer player) {
+        final UUID uuid = SUICIDE.get();
+        return uuid != null && uuid.equals(player.getUUID());
     }
 
     public static boolean toggleGod(ServerPlayer player) {

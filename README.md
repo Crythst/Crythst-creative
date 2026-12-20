@@ -26,14 +26,15 @@ Implemented:
   interaction (client actions and creative edit commands) are locked during a
   50-hour `PLAY_TIME` cooling-off period and unlock automatically afterwards;
 - dedicated-server overworld generation uses a server-side superflat preset:
-  3 layers of white concrete and 1 top layer of white stained glass (client
-  world generation and integrated singleplayer are unchanged);
+  3 layers of white concrete and 1 top layer of white stained glass, with
+  vanilla structures disabled (client world generation and integrated
+  singleplayer are unchanged);
 - Armor Stand Tools (`/ast`, presets/equip/ride/lock/mirror), Arceon tools
   (arch/resize/rope/shadow/river/revolve/text/road/smoothsnow), ezEdits
   texture/surface/noisegen/deformation/spline and goPaint
   surface-painting commands on top of the shared edit engine;
 - FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
-- Essentials-style utilities: `/spawn`, `/setspawn` (or `/spawn set`), homes, warps, `/tp <player>` and
+- Essentials-style utilities: `/spawn`, `/setspawn` (or `/spawn set`), `/suicide`, homes, warps, `/tp <player>` and
   `/tp <x> <y> <z> [world]` + `/tptoggle`, `/tpa`, `/back`,
   `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk`, `/near`, direct
   `/msg`/`/tell`/`/w`/`/whisper` + `/r`/`/reply`, `/god`, `/keepinv`, `/tpo`,

@@ -103,6 +103,7 @@ class CommandTreeValidationTest {
         assertNotNull(spawn.getCommand(), "/spawn teleport is missing");
         assertNotNull(spawn.getChild("set"), "/spawn set is missing");
         assertNotNull(dispatcher.getRoot().getChild("setspawn"), "/setspawn is missing");
+        assertNotNull(dispatcher.getRoot().getChild("suicide"), "/suicide is missing");
     }
 
     @Test
