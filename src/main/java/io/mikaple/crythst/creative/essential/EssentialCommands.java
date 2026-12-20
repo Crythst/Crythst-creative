@@ -44,12 +44,23 @@ public final class EssentialCommands {
             new SimpleCommandExceptionType(Component.literal("Home limit reached"));
     private static final SimpleCommandExceptionType TELEPORT_FAILED =
             new SimpleCommandExceptionType(Component.literal("Could not teleport to that location"));
+    private static final SimpleCommandExceptionType SET_SPAWN_FAILED =
+            new SimpleCommandExceptionType(Component.literal("Could not set spawn"));
 
     private EssentialCommands() {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("spawn").executes(EssentialCommands::spawn));
+        dispatcher.register(Commands.literal("spawn")
+                .executes(EssentialCommands::spawn)
+                .then(Commands.literal("set")
+                        .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(
+                                source, CreativePermissions.ESSENTIAL_ADMIN)))
+                        .executes(EssentialCommands::setSpawn)));
+        dispatcher.register(Commands.literal("setspawn")
+                .requires(CommandSupport.requirement(source -> CreativePermissions.allowed(
+                        source, CreativePermissions.ESSENTIAL_ADMIN)))
+                .executes(EssentialCommands::setSpawn));
 
         dispatcher.register(Commands.literal("sethome")
                 .executes(context -> setHome(context, "home"))
@@ -154,6 +165,24 @@ public final class EssentialCommands {
         player.teleportTo(level, spawn.pos().getX() + 0.5, spawn.pos().getY(),
                 spawn.pos().getZ() + 0.5, java.util.Set.of(), spawn.yaw(), spawn.pitch(), false);
         Messages.send(player, Messages.success("Teleported to spawn"));
+        return 1;
+    }
+
+    private static int setSpawn(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        final ServerPlayer player = CommandSupport.player(context);
+        final MinecraftServer server = player.level().getServer();
+        if (server == null) {
+            throw SET_SPAWN_FAILED.create();
+        }
+        final ServerLevel level = player.level();
+        final LevelData.RespawnData spawn = LevelData.RespawnData.of(
+                level.dimension(), player.blockPosition(),
+                player.getYRot(), player.getXRot());
+        server.setRespawnData(spawn);
+        Messages.send(player, Messages.success("Spawn set to "
+                + spawn.pos().getX() + ", " + spawn.pos().getY() + ", " + spawn.pos().getZ()
+                + " in " + spawn.dimension().identifier()));
         return 1;
     }
 

@@ -95,6 +95,17 @@ class CommandTreeValidationTest {
     }
 
     @Test
+    void spawnCommandsAreRegistered() {
+        final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        EssentialCommands.register(dispatcher);
+        final CommandNode<CommandSourceStack> spawn = dispatcher.getRoot().getChild("spawn");
+        assertNotNull(spawn, "/spawn is missing");
+        assertNotNull(spawn.getCommand(), "/spawn teleport is missing");
+        assertNotNull(spawn.getChild("set"), "/spawn set is missing");
+        assertNotNull(dispatcher.getRoot().getChild("setspawn"), "/setspawn is missing");
+    }
+
+    @Test
     void plotSubtickCommandExposesAlignedSubcommands() {
         final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         PlotSubtickCommands.register(dispatcher);

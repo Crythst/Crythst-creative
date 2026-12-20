@@ -33,7 +33,7 @@ Implemented:
   texture/surface/noisegen/deformation/spline and goPaint
   surface-painting commands on top of the shared edit engine;
 - FAVS extras: `/vs clone`, `/vs stencil`, `/vs tree`, `/vs entity`;
-- Essentials-style utilities: `/spawn`, homes, warps, `/tp <player>` and
+- Essentials-style utilities: `/spawn`, `/setspawn` (or `/spawn set`), homes, warps, `/tp <player>` and
   `/tp <x> <y> <z> [world]` + `/tptoggle`, `/tpa`, `/back`,
   `/heal`, `/feed`, `/speed`, `/repair`, `/hat`, `/afk`, `/near`, direct
   `/msg`/`/tell`/`/w`/`/whisper` + `/r`/`/reply`, `/god`, `/keepinv`, `/tpo`,

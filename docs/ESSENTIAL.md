@@ -13,7 +13,8 @@ Implemented without an economy system.
 | `/changepassword <old> <new>` / `/cpd` | change the password |
 | `/premium [on|off]` | enable/disable per-account premium login |
 | `/authme reload|version|accounts [player]|unregister <player>|changepassword <player> <password>` | admin (`crythst.creative.auth.admin`) |
-| `/spawn` | world respawn point |
+| `/spawn` | teleport to the world respawn point |
+| `/setspawn` / `/spawn set` | set the world respawn point to your current position and rotation (requires `crythst.creative.essential.admin`) |
 | `/sethome [name]` / `/home [name]` / `/delhome <name>` / `/homes` | up to 10 homes, persisted |
 | `/warp <name>` / `/warps` | public warps |
 | `/setwarp <name>` / `/delwarp <name>` | require `crythst.creative.essential.admin` |
