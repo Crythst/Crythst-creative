@@ -3,6 +3,7 @@ package io.mikaple.crythst.creative.mixin;
 import io.mikaple.crythst.creative.core.permission.NewPlayerCooldown;
 import io.mikaple.crythst.creative.plot.PlotInfrastructureGuard;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -34,6 +35,7 @@ public abstract class ServerPlayerGameModeMixin {
     private void crythstCreative$beginOperatorBreak(BlockPos pos,
                                                     CallbackInfoReturnable<Boolean> callback) {
         if (NewPlayerCooldown.restricted(player)) {
+            resyncBlock(pos);
             callback.setReturnValue(false);
             return;
         }
@@ -78,11 +80,19 @@ public abstract class ServerPlayerGameModeMixin {
                                                        BlockHitResult hit,
                                                        CallbackInfoReturnable<InteractionResult> callback) {
         if (NewPlayerCooldown.restricted(player)) {
+            resyncBlock(hit.getBlockPos());
+            resyncBlock(hit.getBlockPos().relative(hit.getDirection()));
             callback.setReturnValue(InteractionResult.FAIL);
             return;
         }
         if (PlotPermissions.canBypass(player)) {
             PlotInfrastructureGuard.begin();
+        }
+    }
+
+    private void resyncBlock(net.minecraft.core.BlockPos pos) {
+        if (player != null && player.connection != null && pos != null) {
+            player.connection.send(new ClientboundBlockUpdatePacket(player.level(), pos));
         }
     }
 

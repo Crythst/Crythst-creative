@@ -31,6 +31,7 @@ public final class EssentialModule implements CreativeModule {
             ExtraUtilityCommands.register(dispatcher);
             GameModeCommands.register(dispatcher);
             ReplacedVanillaCommands.registerAliases(dispatcher);
+            TeleportCommands.registerRoot(dispatcher);
         });
 
         ServerLifecycleEvents.SERVER_STARTED.register(CreativeGameRules::applyDefaults);

@@ -109,13 +109,40 @@ class ReplacedVanillaCommandsTest {
     }
 
     @Test
+    void customTpRootReplacesVanillaRedirectAndKeepsVanillaAlias() {
+        final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        Commands.registerVanillaCommands(dispatcher, Commands.CommandSelection.ALL,
+                Commands.createValidationContext());
+        ReplacedVanillaCommands.registerAliases(dispatcher);
+        io.mikaple.crythst.creative.essential.TeleportCommands.registerRoot(dispatcher);
+
+        final RootCommandNode<CommandSourceStack> root = dispatcher.getRoot();
+        final CommandNode<CommandSourceStack> tp = root.getChild("tp");
+        assertNotNull(tp, "/tp root is missing");
+        assertNull(tp.getRedirect(), "/tp must not redirect to vanilla /teleport");
+        assertNotNull(tp.getChild("x"), "/tp x/player argument is missing");
+        assertNotNull(tp.getChild("x").getCommand(), "/tp <player> must be executable");
+        final CommandNode<CommandSourceStack> y = tp.getChild("x").getChild("y");
+        assertNotNull(y, "/tp x y is missing");
+        final CommandNode<CommandSourceStack> z = y.getChild("z");
+        assertNotNull(z, "/tp x y z is missing");
+        assertNotNull(z.getCommand(), "/tp x y z must be executable");
+        assertNotNull(z.getChild("world"), "/tp x y z world is missing");
+        assertNotNull(z.getChild("world").getCommand(), "/tp x y z world must be executable");
+        assertSame(root.getChild("teleport"),
+                root.getChild("minecraft:tp").getRedirect(),
+                "/minecraft:tp must still point to vanilla /teleport");
+        assertNotNull(SuggestionBox.fromFullTree(dispatcher));
+    }
+
+    @Test
     void replacedRootsAreExposedOnlyForTheirIntendedPlayers() {
         assertTrue(ReplacedVanillaCommands.visibleRoot("gamemode", true, true, true));
         assertFalse(ReplacedVanillaCommands.visibleRoot("gamemode", true, false, true));
         assertTrue(ReplacedVanillaCommands.visibleRoot("weather", true, true, true));
         assertTrue(ReplacedVanillaCommands.visibleRoot("time", true, true, true));
         assertFalse(ReplacedVanillaCommands.visibleRoot("time", true, true, false));
-        assertTrue(ReplacedVanillaCommands.visibleRoot("tp", true, false, false));
+        assertFalse(ReplacedVanillaCommands.visibleRoot("tp", true, false, false));
         assertFalse(ReplacedVanillaCommands.visibleRoot("tp", false, true, true));
         assertFalse(ReplacedVanillaCommands.visibleRoot("teleport", true, true, true));
         assertFalse(ReplacedVanillaCommands.visibleRoot("other", true, true, true));

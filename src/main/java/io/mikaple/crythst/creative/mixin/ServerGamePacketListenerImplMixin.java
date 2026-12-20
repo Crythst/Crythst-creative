@@ -11,13 +11,17 @@ import io.mikaple.crythst.creative.menu.MenuCommands;
 import io.mikaple.crythst.creative.plot.Plot;
 import io.mikaple.crythst.creative.plot.PlotFlagRules;
 import io.mikaple.crythst.creative.plot.PlotPermissions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -143,7 +147,40 @@ public abstract class ServerGamePacketListenerImplMixin {
             return;
         }
         if (NewPlayerCooldown.restricted(player) && blocksInOverworldCooldown(packet.getAction())) {
+            resyncBlocks(packet.getSequence(), packet.getPos());
             callback.cancel();
+        }
+    }
+
+    /**
+     * Rejected client actions were predicted locally. Acknowledge the sequence
+     * and send the authoritative block state back so the client does not keep
+     * a ghost block.
+     */
+    private void resyncBlocks(int sequence, BlockPos... positions) {
+        final ServerPlayer target = player;
+        if (target == null) {
+            return;
+        }
+        final ServerLevel level = target.level();
+        final Runnable task = () -> {
+            if (target.connection == null) {
+                return;
+            }
+            if (sequence >= 0) {
+                target.connection.ackBlockChangesUpTo(sequence);
+            }
+            for (BlockPos pos : positions) {
+                if (pos != null) {
+                    target.connection.send(new ClientboundBlockUpdatePacket(level, pos));
+                }
+            }
+        };
+        final var server = level.getServer();
+        if (server != null && !server.isSameThread()) {
+            server.execute(task);
+        } else {
+            task.run();
         }
     }
 
@@ -162,6 +199,11 @@ public abstract class ServerGamePacketListenerImplMixin {
             CallbackInfo callback) {
         if (player != null && (!AuthService.isAuthenticated(player)
                 || NewPlayerCooldown.restricted(player))) {
+            if (NewPlayerCooldown.restricted(player)) {
+                final BlockHitResult hit = packet.hitResult();
+                final BlockPos clicked = hit.getBlockPos();
+                resyncBlocks(packet.sequence(), clicked, clicked.relative(hit.getDirection()));
+            }
             callback.cancel();
         }
     }
@@ -172,6 +214,9 @@ public abstract class ServerGamePacketListenerImplMixin {
             CallbackInfo callback) {
         if (player != null && (!AuthService.isAuthenticated(player)
                 || NewPlayerCooldown.restricted(player))) {
+            if (NewPlayerCooldown.restricted(player)) {
+                resyncBlocks(packet.sequence());
+            }
             callback.cancel();
         }
     }

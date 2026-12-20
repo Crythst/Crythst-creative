@@ -130,10 +130,12 @@ overworld cooling-off period. Configure the duration with
 
 The replaced vanilla commands (`/gamemode`, `/weather`, `/time`, `/tp`,
 `/msg`, `/tell`, `/w`, plus the `/whisper` alias) are included in the
-per-player command tree sent to clients with their vanilla syntax where the
-player is allowed to use the player-facing replacement. The vanilla parse tree
-keeps its original OP requirements, so the untouched commands remain available
-through `/minecraft:gamemode`, `/minecraft:weather`, `/minecraft:time`,
+per-player command tree sent to clients where the player is allowed to use
+the player-facing replacement. `/tp` sends its own tree for
+`/tp <player>` and `/tp <x> <y> <z> [world]`; the vanilla `/teleport` redirect
+subtree is not sent to clients. The vanilla parse tree keeps its original OP
+requirements, so the untouched commands remain available through
+`/minecraft:gamemode`, `/minecraft:weather`, `/minecraft:time`,
 `/minecraft:tp`, `/minecraft:teleport` and `/minecraft:msg`.
 
 Homes, warps and `/tptoggle` preferences are stored in

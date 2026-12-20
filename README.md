@@ -53,9 +53,9 @@ Implemented:
   `/say`, `/msg`, `/tell`, `/w`, `/whisper`, `/r`, `/teammsg`, `/tellraw`,
   etc.), so creative building commands no longer trigger `disconnect.spam`;
 - replaced vanilla commands (`/gamemode`, `/weather`, `/time`, `/tp`, `/msg`,
-  `/tell`, `/w`) are sent in the per-player command tree with their vanilla
-  syntax for eligible players, and the original commands remain available via
-  `/minecraft:<command>` with vanilla OP permissions;
+  `/tell`, `/w`) are sent in the per-player command tree for eligible players;
+  `/tp` uses its own custom tree, while the original commands remain available
+  via `/minecraft:<command>` with vanilla OP permissions;
 - keep-inventory is enabled by default when the server starts
   (`defaultKeepInventory` in `creative.json`), on top of the per-player
   `/keepinv` toggle;

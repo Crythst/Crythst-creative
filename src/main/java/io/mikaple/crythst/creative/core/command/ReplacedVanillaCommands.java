@@ -73,7 +73,9 @@ public final class ReplacedVanillaCommands {
         return switch (rootName) {
             case "gamemode" -> gamemodeAllowed;
             case "weather", "time" -> openWeatherTimeCommands;
-            case "tp" -> true;
+            // The bare /tp command is replaced by TeleportCommands with its own
+            // tree; the vanilla /teleport redirect must not be sent to clients.
+            case "tp" -> false;
             default -> false;
         };
     }
