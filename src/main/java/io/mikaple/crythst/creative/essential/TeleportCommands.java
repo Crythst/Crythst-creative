@@ -13,9 +13,11 @@ import io.mikaple.crythst.creative.core.command.CommandSuggestions;
 import io.mikaple.crythst.creative.core.message.Messages;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.PatternStringArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -31,12 +33,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Pattern;
 
 /**
  * Player-friendly {@code /tp <player>}, {@code /tp <x> <y> <z> [world]} and
  * {@code /tptoggle}.
  */
 public final class TeleportCommands {
+    private static final PatternStringArgument TOKEN_ARGUMENT = new PatternStringArgument(
+            Pattern.compile("\\S+"),
+            Optional.of(Component.literal("Expected a value")));
+
     private TeleportCommands() {
     }
 
@@ -53,19 +60,21 @@ public final class TeleportCommands {
         removeRootChild(dispatcher, "tp");
 
         final RequiredArgumentBuilder<CommandSourceStack, String> world =
-                Commands.argument("world", StringArgument.string())
+                Commands.argument("world", TOKEN_ARGUMENT.toBrigadier())
                         .suggests(CommandSuggestions.serverOnly(TeleportCommands::suggestWorlds))
                         .executes(context -> executeCoordinates(context,
                                 StringArgument.getString(context, "world")));
         final RequiredArgumentBuilder<CommandSourceStack, String> z =
-                Commands.argument("z", StringArgument.string())
+                Commands.argument("z", TOKEN_ARGUMENT.toBrigadier())
+                        .suggests(CommandSuggestions.serverOnly(TeleportCommands::suggestCoordinate))
                         .executes(context -> executeCoordinates(context, null))
                         .then(world);
         final RequiredArgumentBuilder<CommandSourceStack, String> y =
-                Commands.argument("y", StringArgument.string())
+                Commands.argument("y", TOKEN_ARGUMENT.toBrigadier())
+                        .suggests(CommandSuggestions.serverOnly(TeleportCommands::suggestCoordinate))
                         .then(z);
         final RequiredArgumentBuilder<CommandSourceStack, String> x =
-                Commands.argument("x", StringArgument.string())
+                Commands.argument("x", TOKEN_ARGUMENT.toBrigadier())
                         .suggests(CommandSuggestions.serverOnly(TeleportCommands::suggestTargets))
                         .executes(TeleportCommands::executePlayer)
                         .then(y);
@@ -113,8 +122,16 @@ public final class TeleportCommands {
     private static CompletableFuture<Suggestions> suggestTargets(MinecraftServer server,
                                                                  CommandContext<? extends SuggestionContext> context,
                                                                  SuggestionsBuilder builder) {
-        return SuggestionContext.suggest(
-                context.getSource().onlinePlayerNames(), builder);
+        final Set<String> suggestions = new LinkedHashSet<>(
+                context.getSource().onlinePlayerNames());
+        suggestions.add("~");
+        return SuggestionContext.suggest(new ArrayList<>(suggestions), builder);
+    }
+
+    private static CompletableFuture<Suggestions> suggestCoordinate(MinecraftServer server,
+                                                                    CommandContext<? extends SuggestionContext> context,
+                                                                    SuggestionsBuilder builder) {
+        return SuggestionContext.suggest(List.of("~"), builder);
     }
 
     private static CompletableFuture<Suggestions> suggestWorlds(MinecraftServer server,

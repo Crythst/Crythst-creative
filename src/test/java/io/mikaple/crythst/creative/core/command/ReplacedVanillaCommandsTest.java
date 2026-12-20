@@ -132,7 +132,20 @@ class ReplacedVanillaCommandsTest {
         assertSame(root.getChild("teleport"),
                 root.getChild("minecraft:tp").getRedirect(),
                 "/minecraft:tp must still point to vanilla /teleport");
-        assertNotNull(SuggestionBox.fromFullTree(dispatcher));
+        final SuggestionBox box = SuggestionBox.fromFullTree(dispatcher);
+        assertNotNull(box);
+        final SuggestionContext player = new TestSuggestionContext(
+                LevelBasedPermissionSet.ALL);
+        for (String command : List.of("tp Steve", "tp 1 2 3", "tp 1 2 3 plot",
+                "tp ~ ~ ~", "tp -10.5 64 20.25",
+                "tp 1 2 3 minecraft:overworld",
+                "tp 1 2 3 crythst_creative:plot")) {
+            final var parsed = box.parse(command, player);
+            assertTrue(parsed.parseResults().getExceptions().isEmpty(),
+                    command + " should parse in the suggestion tree");
+            assertFalse(parsed.parseResults().getReader().canRead(),
+                    command + " should consume the whole command in the suggestion tree");
+        }
     }
 
     @Test
